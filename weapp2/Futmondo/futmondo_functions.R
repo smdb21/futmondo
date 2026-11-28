@@ -816,6 +816,29 @@ format_table_date <- function(value) {
   return(formatted)
 }
 
+clause_expiration_column <- function(values, now = Sys.time(), timezone = fm_display_timezone()) {
+  expires <- fm_time(values)
+  seconds <- as.numeric(difftime(expires, now, units = "secs"))
+  valid <- is.finite(seconds)
+  minutes <- floor(seconds / 60)
+  hours <- minutes %/% 60
+  labels <- rep("", length(seconds))
+  labels[valid & seconds <= 0] <- "Expired"
+  labels[valid & seconds > 0 & minutes == 0] <- "<1m"
+  short <- valid & minutes >= 1 & hours == 0
+  labels[short] <- paste0(minutes[short], "m")
+  today <- valid & hours >= 1 & hours < 24
+  labels[today] <- sprintf("%dh %dm", hours[today], minutes[today] %% 60)
+  days <- valid & hours >= 24
+  labels[days] <- sprintf("%dd %dh", hours[days] %/% 24, hours[days] %% 24)
+  exact <- unname(format(expires, "%d/%m/%Y %H:%M:%S %Z", tz = timezone))
+
+  colDef(name = "Clause Expiration", align = "center", cell = function(value, index) {
+    if (!valid[index]) return("")
+    shiny::tags$span(title = exact[index], labels[index])
+  })
+}
+
 # Vectorized Currency Formatter in Euros
 format_table_currency <- function(value) {
   if (is.null(value)) return("")
@@ -1154,13 +1177,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   }
 
   if ("clause_date" %in% colnames(table)) {
-    columns[["clause_date"]] <- colDef(
-      name = "Clause Expiration",
-      align = "center",
-      cell = function(value) {
-        format_table_date(value)
-      }
-    )
+    columns[["clause_date"]] <- clause_expiration_column(table$clause_date)
   }
 
   if ("clause_transferDate" %in% colnames(table)) {

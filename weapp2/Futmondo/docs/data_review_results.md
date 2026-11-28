@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Player table clause expiration (2026-11-28)
+
+All 13 championship column checks passed, including known deadlines across Madrid’s autumn clock change, the final minute, elapsed deadlines and missing values. The offline Shiny lifecycle passed 14 checks and eight tabs. At 1440 and 390 px, Chromium rendered the countdown, exposed the exact local timestamp as its native tooltip and sorted the synthetic rows by the underlying date. Verification used local fixtures.
+
+The renderer formats a column in one pass over the existing data and introduces no timer, API call or database operation. Across five warmed runs on 527 synthetic dated rows, median server-side cell preparation took 29 ms versus 148 ms for the previous date formatter.
+
 ## Current-round lineup locks (2026-11-28)
 
 Chromium exercised the owned-team pitches in Classification and Lineup at 390 and 1440 px using synthetic data. Explicit locks and elapsed kickoffs displayed an accessible 🔒, including on the bench. An unconfirmed fixture suppressed the swap button and lock. An unchecked XI added no player text. A manual check displayed the bench verdict. Both layouts fit the viewport. The live substitution, club XI and offline Shiny lifecycle checks passed (14 lifecycle checks and eight tabs).

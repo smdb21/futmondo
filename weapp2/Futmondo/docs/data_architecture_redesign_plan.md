@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Player table clause expiration (2026-11-28)
+
+Implemented and verified locally. Player tables show the time remaining until the published clause deadline, with the exact local timestamp on hover. [Player table behavior](players_table_module.md#clause-expiration-countdown-2026-11-28)
+
 ## Current-round lineup locks (2026-11-28)
 
 The owned-team pitch in Classification and Lineup shows a lock at kickoff or when Futmondo locks the player. Team-sheet labels appear after a fixture check. [Verification](data_review_results.md#current-round-lineup-locks-2026-11-28)

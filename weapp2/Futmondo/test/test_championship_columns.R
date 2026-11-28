@@ -55,6 +55,22 @@ check('clause dates use the source instant and remain distinct from lock expiry'
   identical(rows$id[players_table_active_clause(rows)],c('000123','unlisted')),
   columns$effective_market_price$cell(125)==format_table_currency(125))
 })
+check('clause expiration cells show elapsed time to the deadline and its exact local instant',{
+  now <- fm_time('2026-10-24T23:30:10Z')
+  values <- c('2026-10-27T04:30:15+01:00', '2026-10-25T02:45:10+01:00',
+    '2026-10-24T23:59:10Z', '2026-10-24T23:30:11Z', '2026-10-24T23:30:10Z',
+    '2026-10-24T23:30:09Z', NA_character_, '', 'invalid')
+  column <- clause_expiration_column(values, now, 'Europe/Madrid')
+  cells <- lapply(seq_along(values), function(i) column$cell(values[i], i))
+  labels <- vapply(cells[1:6], function(cell) unname(cell$children[[1]]), character(1))
+  stopifnot(identical(labels, c('2d 4h', '2h 15m', '29m', '<1m', 'Expired', 'Expired')),
+    identical(cells[[1]]$attribs$title, '27/10/2026 04:30:15 CET'),
+    cells[[2]]$attribs$title == '25/10/2026 02:45:10 CET',
+    cells[[6]]$attribs$title == '25/10/2026 01:30:09 CEST',
+    identical(cells[7:9], list('', '', '')))
+  shared <- get_reactable_columns_for_players(data.frame(clause_date = values))$clause_date
+  stopifnot(shared$name == 'Clause Expiration', shared$cell(values[1], 1)$attribs$title == cells[[1]]$attribs$title)
+})
 # Replay local captured response bodies only; never issue their saved requests.
 check('authoritative capture keeps every provided clause transfer date',{
  entries<-jsonlite::fromJSON('app.futmondo.com.market_new.har',simplifyVector=FALSE)$log$entries
