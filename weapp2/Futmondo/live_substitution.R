@@ -127,6 +127,50 @@ live_sub_button <- function(ns,event,label,...) {
     label,...)
 }
 
+# Render the manual checks shared by the two owned pitches. The existing server
+# eligibility timer controls the buttons; the shared browser clock paints the time.
+live_sub_xi_controls <- function(rows,ns,key,now=Sys.time()) {
+  if(!nrow(rows))return(NULL)
+  now <- as.numeric(now)
+  kickoff <- as.numeric(fm_time(rows$kickoff))
+  closed <- rows$available_at>=kickoff
+  waiting <- !closed & rows$available_at>now
+  fixture <- paste(rows$home_name,"vs",rows$away_name)
+  status <- rep("Ready to check",nrow(rows))
+  status[closed] <- "No more checks before kickoff"
+  status[waiting] <- vapply(rows$available_at[waiting],function(t)
+    paste("Check opens at",fm_format_datetime(t)),character(1))
+  club <- function(name,logo){
+    url <- lineup_fixture_crest_url(logo)
+    initials <- toupper(substr(name,1L,3L))
+    shiny::span(class="fm-xi-club",`aria-hidden`="true",
+      if(nzchar(url))shiny::tags$img(src=url,alt="",width=22,height=22,
+        onerror="this.hidden=true; this.nextElementSibling.hidden=false"),
+      shiny::span(hidden=if(nzchar(url))"hidden",initials))
+  }
+  shiny::div(class="fm-club-xi-checks",
+    lapply(seq_len(nrow(rows)),function(i){
+      label <- paste("Check club XI ·",fixture[i])
+      if(waiting[i]||closed[i])label <- paste(label,status[i],sep=" · ")
+      content <- shiny::tagList(club(rows$home_name[i],rows$home_logo[i]),club(rows$away_name[i],rows$away_logo[i]),
+        shiny::icon(if(waiting[i]||closed[i])"lock" else "clipboard-check"),
+        if(waiting[i]){
+          seconds <- ceiling(rows$available_at[i]-now)
+          shiny::span(class="fm-browser-countdown",`data-format`="minutes",`data-deadline`=rows$available_at[i],
+            `data-server-now`=now,sprintf("%02d:%02d",seconds%/%60,seconds%%60))
+        })
+      if(waiting[i]||closed[i])
+        shiny::span(class="fm-xi-locked",role=if(waiting[i])"timer" else "img",title=label,`aria-label`=label,content)
+      else live_sub_button(ns,list(key=key,kind="club_xi",fixture=rows$match_id[i]),content,title=label,`aria-label`=label)
+    }),
+    shiny::tags$details(class="fm-xi-help",
+      shiny::tags$summary(title="Club XI check help",`aria-label`="Club XI check help","?"),
+      shiny::div(shiny::tags$ul(lapply(seq_along(fixture),function(i)
+        shiny::tags$li(shiny::strong(fixture[i])," · ",status[i]))),
+        shiny::p("The lock shows how long you have to wait in minutes and seconds. When the clipboard appears, tap it to check the announced XI."),
+        shiny::p("The first check opens 90 minutes before kickoff. If the XI is unresolved, you can check once more in the final 30 minutes, at least 15 minutes after the first check. A lock without a countdown means there are no more checks before kickoff."))))
+}
+
 # Independent round state lets both views share one confirmation and readback.
 live_sub_round_state <- function(root,key) {
   records <- root$userData$live_subs
@@ -267,7 +311,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
       feed <- club_sheet()
       round_fixtures <- fixtures()
       eligible_fixtures <- club_xi_checkable(feed,o$lineup$players,round_fixtures,holds=state$xi_holds)
-      if(identical(feed$status,"ready")){
+      if(mvp_text(feed$status) %in% c("ready","calendar_pending")){
         starts <- as.numeric(fm_time(round_fixtures$kickoff))-5400
         remaining <- c(starts,eligible_fixtures$available_at)-as.numeric(Sys.time())
         later_windows <- remaining[is.finite(remaining)&remaining>0]
@@ -307,16 +351,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
           unsupported="StrikerAPI coverage is not configured for this competition.",
           calendar_pending="Waiting for the synced fixture calendar.",
           offline="Club XI checks require factual sync.",loading="Waiting for synced club team sheets.")),
-        if(nrow(eligible_fixtures))shiny::div(class="fm-club-xi-checks",lapply(seq_len(nrow(eligible_fixtures)),function(i){
-          f <- eligible_fixtures[i,,drop=FALSE]
-          label <- paste0("Check club XI · ",f$home_name," vs ",f$away_name)
-          if(f$available_at>as.numeric(Sys.time())){
-            reason <- if(f$available_at>=as.numeric(fm_time(f$kickoff)))"No more checks before kickoff" else
-              paste("Available",fm_format_datetime(f$available_at))
-            return(shiny::tags$button(type="button",class="btn btn-default",disabled="disabled",paste(label,"·",reason)))
-          }
-          button("club_xi",label,fixture=f$match_id)
-        })),
+        live_sub_xi_controls(eligible_fixtures,session$ns,s$key),
         if(identical(state$xi_note$key,s$key) &&
            !isTRUE(feed$matches[[state$xi_note$fixture]]$checked>=state$xi_note$at))
           shiny::div(role="status",state$xi_note$message),
@@ -351,7 +386,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
           holds[[f$match_id]] <- list(kickoff=f$kickoff,until=until)
           state$xi_holds <- holds
           update(switch(status,limit_reached="Both checks for this fixture have been used.",
-            retry_later=paste("The next check is available",fm_format_datetime(until)),
+            retry_later="This fixture is still in its waiting period.",
             requested="Club XI check requested.",
             busy="A check was requested recently. Allow a moment for the saved result.",
             outside_window="This fixture is outside the pre-kickoff window.","Club XI check unavailable."))

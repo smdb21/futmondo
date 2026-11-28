@@ -530,3 +530,7 @@ Futmondo’s web client displays both club scores during a match and after full 
 ## Checking a match on opening · 2026-11-28
 
 Futmondo’s guide describes tapping a live or completed fixture to see player points. The official client and a recorded match detail request identify the match by its source ID. LigaRadar now checks the opened fixture on demand, keeps the score visible during loading, and offers a manual update. This extends the existing Lineup match view in the login inventory. The current official signed-in layout was not compared visually. [Official match-card guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)
+
+## Club XI countdown · 2026-11-28
+
+Futmondo documents a countdown to the next round on its Lineup screen. LigaRadar’s locked club XI timer counts down to the next permitted manual team-sheet check for a specific fixture. The existing Advanced club XI feature covers this presentation change. The official comparison used the published lineup guide and release notes. [Official lineup release notes](https://magazine.futmondo.com/novedades-en-la-nueva-app-de-futmondo/) · [Official manual coach guide](https://help.futmondo.com/article/158-entrenador-manual)

@@ -84,6 +84,21 @@ stopifnot(!live_sub_verified(raw,pair),live_sub_verified(swapped,pair))
 cat("PASS live ownership, round and pair guards, exact one-pair POST, native rejection, readback of both slots\n")
 
 
+# Render all three XI states at an exact clock value without performing acquisition.
+check_rows <- rows[c(1,2,1),]
+check_rows$home_name <- "Elche";check_rows$away_name <- "Atlético de Madrid"
+check_rows$home_logo <- "home.png";check_rows$away_logo <- ""
+check_rows$available_at <- c(as.numeric(clock)+75,as.numeric(clock),Inf)
+controls <- xml2::read_html(as.character(live_sub_xi_controls(check_rows,identity,"test",clock)))
+buttons <- xml2::xml_find_all(controls,"//button")
+locked <- xml2::xml_find_all(controls,"//*[@class='fm-xi-locked']")
+stopifnot(length(buttons)==1L,grepl("club_xi",xml2::xml_attr(buttons[1],"data-event")),
+  length(locked)==2L,all(is.na(xml2::xml_attr(locked,"onclick"))),all(is.na(xml2::xml_attr(locked,"data-event"))),
+  xml2::xml_text(xml2::xml_find_first(locked[1],".//*[@data-format='minutes']"))=="01:15",
+  grepl("No more checks",xml2::xml_attr(locked[2],"aria-label")),length(xml2::xml_find_all(locked[2],".//*[@data-deadline]"))==0L,
+  length(xml2::xml_find_all(controls,"//summary[@aria-label='Club XI check help']"))==1L)
+cat("PASS countdown, ready action, exhausted check, crest fallback and accessible help\n")
+
 if("--browser" %in% commandArgs(TRUE)){
   matches$matches[[3]] <- list(id="fixture3",status="P",date=stamp(clock-60),
     homeTeam=list(id="three"),awayTeam=list(id="four"))
@@ -132,6 +147,7 @@ if("--browser" %in% commandArgs(TRUE)){
       a=list(id=m$awayTeam$id,name=m$awayTeam$id),info=list(date=m$date))))))
   # The two pitches consume the same verified, provider-independent player IDs.
   xi_checks <- reactiveVal(0L)
+  xi_deadline <- NULL
   club_xi_request <- function(s,fixture,owner){
     stopifnot(identical(fixture$match_id,"fixture1"))
     xi_checks(xi_checks()+1L)
@@ -147,8 +163,12 @@ if("--browser" %in% commandArgs(TRUE)){
       m
     })
     sheet <- setNames(sheet,fixtures$rows$match_id)
-    if(!xi_checks())sheet$fixture1 <- NULL
-    list(status="ready",matches=sheet)
+    if(!xi_checks()){
+      if(is.null(xi_deadline))xi_deadline <<- as.numeric(Sys.time())+8
+      sheet$fixture1$status <- "pending"
+      sheet$fixture1$retry_at <- xi_deadline
+    }
+    list(status=if(xi_checks())"ready" else "calendar_pending",matches=sheet)
   })
   all_rounds <- rounds[rounds$round_id!="split",]
   all_rounds$begin_process <- stamp(clock+c(-3600,-86400,86400))
@@ -171,7 +191,7 @@ if("--browser" %in% commandArgs(TRUE)){
       reject(simpleError("synthetic timeout after acceptance"))
     },.35))
   }
-  ui <- fluidPage(tags$head(includeCSS("www/custom_style.css")),textOutput("counts"),textOutput("xi_checks"),
+  ui <- fluidPage(tags$head(includeCSS("www/custom_style.css"),includeScript("www/worker-state.js")),textOutput("counts"),textOutput("xi_checks"),textOutput("xi_attempted"),
     tabsetPanel(id="screen",tabPanel("Lineup",lineup_UI("lineup")),
       tabPanel("Classification",classification_UI("classification"))))
   server <- function(input,output,session){
@@ -181,6 +201,7 @@ if("--browser" %in% commandArgs(TRUE)){
     classification_Server("classification",reactive(identical(input$screen,"Classification")),login,league,team,
       reactive(data.frame(teamid="own",teamname="My team",points=12)),round_calendar=calendar)
     output$xi_checks <- renderText(xi_checks())
+    output$xi_attempted <- renderText(identical(input[["lineup-live-action"]]$kind,"club_xi"))
     output$counts <- renderText({invalidateLater(100);paste(length(calls),writes,saves,reads)})
   }
   shiny::runApp(shinyApp(ui,server),host="127.0.0.1",port=as.integer(Sys.getenv("FUTMONDO_LIVE_TEST_PORT","8597")),launch.browser=FALSE)

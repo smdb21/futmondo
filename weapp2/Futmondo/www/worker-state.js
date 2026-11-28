@@ -12,11 +12,14 @@
     document.querySelectorAll('.fm-browser-countdown').forEach(function (node) {
       if (!node.dataset.offset) node.dataset.offset = String(Number(node.dataset.serverNow) * 1000 - Date.now());
       if (!node.getClientRects().length) return;
-      var seconds = Math.max(0, Math.floor(Number(node.dataset.deadline) - (Date.now() + Number(node.dataset.offset)) / 1000));
+      var compact = node.dataset.format === 'minutes';
+      var remaining = Number(node.dataset.deadline) - (Date.now() + Number(node.dataset.offset)) / 1000;
+      var seconds = Math.max(0, compact ? Math.ceil(remaining) : Math.floor(remaining));
       if (!Number.isFinite(seconds)) return;
       var days = Math.floor(seconds / 86400), hours = Math.floor(seconds / 3600) % 24;
       var mins = Math.floor(seconds / 60) % 60, secs = seconds % 60;
-      var label = (days ? days + 'd ' : '') + hours + 'h ' + String(mins).padStart(2, '0') + 'm ' + String(secs).padStart(2, '0') + 's';
+      var label = compact ? String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(secs).padStart(2, '0') :
+        (days ? days + 'd ' : '') + hours + 'h ' + String(mins).padStart(2, '0') + 'm ' + String(secs).padStart(2, '0') + 's';
       if (node.textContent !== label) node.textContent = label;
     });
   }

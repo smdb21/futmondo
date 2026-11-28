@@ -2884,3 +2884,7 @@ Deployed and verified against the production calendar on November 28. The existi
 ## Checking a match on opening · 2026-11-28
 
 Implemented the interactive single-fixture check for live and historical Lineup cards and applied the production match observation table. The score remains visible while the server retrieves player points for the selected match. [Behavior and persistence](lineup_module.md#checking-an-individual-match--2026-11-28)
+
+## Club XI countdown · 2026-11-28
+
+Implemented compact club XI controls on the two owned current-round pitches. Users can see how long remains until a check opens and tap **?** for the fixture and timing details. [Lineup module](lineup_module.md#announced-club-starting-elevens)
