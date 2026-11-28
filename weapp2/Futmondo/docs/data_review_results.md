@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Current-round lineup locks (2026-11-28)
+
+Chromium exercised the owned-team pitches in Classification and Lineup at 390 and 1440 px using synthetic data. Explicit locks and elapsed kickoffs displayed an accessible 🔒, including on the bench. An unconfirmed fixture suppressed the swap button and lock. An unchecked XI added no player text. A manual check displayed the bench verdict. Both layouts fit the viewport. The live substitution, club XI and offline Shiny lifecycle checks passed (14 lifecycle checks and eight tabs).
+
+The pitch reuses the saved fixture and lineup observations and existing kickoff timer. It evaluates at most 15 slots per update. Opening the mobile pitch and requesting the synthetic XI made zero Futmondo substitution reads or writes before confirmation. No database queries or provider requests were added. Production deployment was not exercised.
+
 ## Olasagasti player card (2026-11-27)
 
 The saved championship catalog and player summary both contained Olasagasti's portrait, Levante, midfield role, 117 points, €15,379,650 value and +€331,152 change. His last five scores were 5, 4, 9, 10 and 17. The summary held all 14 rounds while the saved player-match feed ended at Round 13. Replaying the stored Best XI and calendar through the revised projection matched his Round 14 score of 17 to Levante–Racing on November 27 at 20:00 UTC. All 14 scores then had dates.

@@ -1690,6 +1690,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--fm-text); }
 .fm-lineup-name[data-position="MID"] { border-bottom-color: #80BFFF; }
 .fm-lineup-name[data-position="FWD"] { border-bottom-color: #FF6B6B; }
 .fm-lineup-empty .fm-lineup-name { color: #c8d7c7; border-bottom-style: dashed; } .fm-lineup-empty .fm-lineup-portrait { opacity: .5; }
+.fm-lineup-lock { position: absolute; right: 0; bottom: 0; font-size: 13px; line-height: 1.2; }
 .fm-lineup-change { position: absolute; top: 3px; left: 0; width: 23px; height: 23px; border-radius: 50%; color: white; background: #1e9959; font: bold 19px/23px sans-serif; }
 .fm-lineup-out .fm-lineup-change { background: #d9444c; }
 .fm-lineup-bench { background: #162e2a; border: 1px solid #4f7263; border-radius: 6px; margin-top: 12px; padding: 10px; }

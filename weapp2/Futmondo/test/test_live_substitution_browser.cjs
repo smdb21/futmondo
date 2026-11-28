@@ -14,6 +14,17 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       const live = page.locator('#lineup-live-pitch');
       await live.locator('.fm-lineup-layout').waitFor();
       assert.ok(await live.evaluate(n=>n.scrollWidth <= n.clientWidth+1));
+      async function checkLocks(pitch) {
+        for (const name of ['Locked','Started','Locked reserve']) {
+          const tile = pitch.locator(`[data-player-id="${name}"]`);
+          assert.equal(await tile.getByRole('img',{name:'Substitutions locked'}).innerText(),'🔒');
+          assert.equal(await tile.getByRole('button').count(),0);
+        }
+        const unknown = pitch.locator('[data-player-id="Unknown"]');
+        assert.equal(await unknown.locator('.fm-lineup-lock,button').count(),0);
+        assert.doesNotMatch(await pitch.innerText(),/Club XI not checked|Locked by Futmondo|Match has started|Fixture (status unconfirmed|unavailable)|No eligible substitute/);
+      }
+      await checkLocks(live);
       if(width===390){
         assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
         await live.getByRole('button',{name:'Check club XI · one vs other'}).click();
@@ -36,6 +47,7 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       await page.getByRole('button',{name:'My team',exact:true}).click();
       const modal = page.locator('.modal');
       await modal.locator('.fm-lineup-pitch [data-player-id="Reserve"]').waitFor();
+      await checkLocks(modal);
       await modal.getByText('Confirmed starter',{exact:true}).waitFor();
       await modal.getByRole('button',{name:'Substitute Reserve'}).waitFor();
       assert.ok(await modal.locator('.fm-lineup-layout').evaluate(n=>n.scrollWidth<=n.clientWidth+1));

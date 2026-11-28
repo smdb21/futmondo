@@ -85,6 +85,18 @@ cat("PASS live ownership, round and pair guards, exact one-pair POST, native rej
 
 
 if("--browser" %in% commandArgs(TRUE)){
+  matches$matches[[3]] <- list(id="fixture3",status="P",date=stamp(clock-60),
+    homeTeam=list(id="three"),awayTeam=list(id="four"))
+  matches$matches[[4]] <- list(id="fixture4",status="?",date=stamp(clock+7200),
+    homeTeam=list(id="unknown"),awayTeam=list(id="five"))
+  explicit <- player("Locked",1,"one","delantero")
+  explicit$locked <- TRUE
+  started <- player("Started",2,"three","centrocampista")
+  unknown <- player("Unknown",3,"unknown","centrocampista")
+  for_bench <- player("Locked reserve",0,"three","defensa")
+  raw$players <- c(raw$players,list(explicit,started,unknown))
+  swapped$players <- c(swapped$players,list(explicit,started,unknown))
+  raw$bench$players[[2]] <- swapped$bench$players[[2]] <- for_bench
   browser_db <- NULL;reads <- writes <- saves <- 0L;calls <- character();response <- raw
   # A second browser session restores the acknowledged synthetic database record.
   browser_snapshot <- function(answer){

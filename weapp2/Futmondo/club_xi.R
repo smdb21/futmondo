@@ -130,11 +130,7 @@ club_xi_label <- function(feed, player, fixtures, now=Sys.time()) {
   if(length(row)!=1L)return(NULL)
   f <- fixtures[row,,drop=FALSE]
   m <- feed$matches[[f$match_id]]
-  delta <- as.numeric(difftime(fm_time(f$kickoff),now,units="mins"))
-  if(!lineup_match_same_fixture(m,f)){
-    if(!is.finite(delta)||delta>90||delta< -120)return(NULL)
-    return(list(text="Club XI not checked",warning=FALSE,title="Use Check club XI to look up this fixture."))
-  }
+  if(!lineup_match_same_fixture(m,f))return(NULL)
   verdict <- m$players[[mvp_text(player$id)]]
   observed <- fm_number(m$observed)
   if(identical(m$status,"confirmed") && is.finite(observed) && observed<=as.numeric(now)){

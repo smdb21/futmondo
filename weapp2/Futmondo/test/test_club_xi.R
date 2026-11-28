@@ -43,6 +43,8 @@ collect <- function(prior=NULL,clock=now,rows=fixtures,check=fetch)
   club_xi_collect(rows,prior,ctx,clock,saved,check,request)
 player <- function(id)list(id=id,teamId="home")
 badge <- function(f,id="f12",clock=now)club_xi_label(f,player(id),fixtures,clock)
+unchecked <- list(status="ready",matches=list())
+stopifnot(is.null(badge(unchecked)))
 result <- collect()
 stopifnot(identical(reads,"get_championship_players"),checks==1,
   identical(badge(result)$text,"On club bench"),badge(result)$warning,badge(result,"f13")$warning,

@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Current-round lineup locks (2026-11-28)
+
+The owned-team pitch in Classification and Lineup shows a lock at kickoff or when Futmondo locks the player. Team-sheet labels appear after a fixture check. [Verification](data_review_results.md#current-round-lineup-locks-2026-11-28)
+
 ## Olasagasti player card (2026-11-27)
 
 Classification MVP cards now resolve player details from the saved catalog and championship summary, and can date a newly scored match using the exact fixture ID in the Best XI. Verified locally against the reported player's stored observations and a mobile browser fixture. [Card behavior](selected_player_module.md#player-details-from-classification-2026-11-27) · [Checks](data_review_results.md#olasagasti-player-card-2026-11-27)

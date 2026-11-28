@@ -148,7 +148,7 @@ round_lineup_player_score <- function(player,point_system="press",status="") {
   }
   list(points=points,provisional=is.finite(points)&&(provisional||status%in%c("running","playing")))
 }
-round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press",status="",pitch_role="",live=FALSE) {
+round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press",status="",pitch_role="",live=FALSE,locked=FALSE) {
   occupied<-is.list(player)&&nzchar(mvp_text(player$id))
   changed<-occupied&&isTRUE(player$changed)
   # Pitch slots identify the assigned role, including secondary-position starts.
@@ -182,6 +182,8 @@ round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press"
     shiny::div(class="fm-lineup-portrait",
       if(safe_image(photo))shiny::tags$img(src=photo,alt="",loading="lazy",onerror="this.style.display='none'")
       else shiny::span(class="fm-lineup-silhouette",if(occupied)"●"else "+",`aria-hidden`="true"),
+      if(occupied&&isTRUE(locked))shiny::span(class="fm-lineup-lock",role="img",
+        `aria-label`="Substitutions locked",title="Substitutions locked","🔒"),
       if(changed)shiny::span(class="fm-lineup-change",title=if(bench)"Substituted out"else"Substituted in",
         `aria-label`=if(bench)"Substituted out"else"Substituted in",if(bench)"↓"else"↑")),
     shiny::div(class="fm-lineup-name",`data-position`=if(occupied)position else "",
@@ -191,7 +193,7 @@ round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press"
         width=11,height=11,loading="lazy",decoding="async",onerror="this.style.display='none'"),
       shiny::span(class="fm-lineup-label",title=label,if(occupied)lineup_player_label(label)else label)))
 }
-round_lineup_pitch_ui <- function(answer, starter_control=NULL) {
+round_lineup_pitch_ui <- function(answer, starter_control=NULL, locked_slots=NULL) {
   lineup<-normalize_round_lineup(answer)
   ends<-cumsum(lineup$rows);starts<-c(1L,head(ends,-1L)+1L)
   shiny::div(class="fm-round-lineup",
@@ -205,13 +207,13 @@ round_lineup_pitch_ui <- function(answer, starter_control=NULL) {
         shiny::div(class=lineup_pitch_row_class(role,count),`data-position`=role,style=paste0("--lineup-count:",count),
           lapply(seq.int(starts[row],ends[row]),function(i){
             tile<-round_lineup_player_ui(lineup$players[[i]],index=i,
-            point_system=lineup$pointSystem,status=lineup$status,pitch_role=role)
+            point_system=lineup$pointSystem,status=lineup$status,pitch_role=role,locked=locked_slots[i])
             if(is.function(starter_control))starter_control(tile,i) else tile
           }))
       })),
     shiny::div(class="fm-lineup-bench",shiny::h4("Substitutes"),shiny::div(class="fm-lineup-bench-row",
       lapply(seq_len(4L),function(i)round_lineup_player_ui(lineup$bench[[i]],bench=TRUE,index=i,
-        point_system=lineup$pointSystem,status=lineup$status,live=is.function(starter_control)))))),
+        point_system=lineup$pointSystem,status=lineup$status,live=is.function(starter_control),locked=locked_slots[11L+i]))))),
     if(is.function(starter_control))fm_info(class="fm-lineup-legend","* Provisional points · ↑ Substituted in · ↓ Substituted out · — Points unavailable.") else
     fm_info(class="fm-lineup-legend","* Provisional points · ↑ Substituted in · ↓ Substituted out · — Points unavailable. Bench order is 1–4. Substitutes can only cover their main position; secondary positions do not count."))
 }

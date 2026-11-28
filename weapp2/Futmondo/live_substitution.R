@@ -36,23 +36,22 @@ live_sub_options <- function(answer, fixtures, now=Sys.time()) {
   ids <- vapply(players,function(p)mvp_text(p$id),character(1))
   if(anyDuplicated(ids[nzchar(ids)]))issue <- "Conflicting player identities"
   slots <- lapply(players,function(p){
-    date <- NA_real_
+    club <- mvp_text(p$teamId)
+    row <- which(nzchar(club) & (fixtures$home_id %in% club | fixtures$away_id %in% club))
+    date <- if(length(row)==1L)as.numeric(fm_time(fixtures$kickoff[row])) else NA_real_
+    status <- if(length(row)==1L)tolower(mvp_text(fixtures$status[row])) else ""
+    started <- (is.finite(date) && date<=as.numeric(now)) ||
+      status %in% c("f","started","live","running","finished")
+    locked <- isTRUE(p$locked) || started
     reason <- if(is.null(p)||!nzchar(mvp_text(p$id))) "Empty slot" else issue
     if(is.null(reason)){
-      club <- mvp_text(p$teamId)
-      row <- which(nzchar(club) & (fixtures$home_id %in% club | fixtures$away_id %in% club))
-      if(isTRUE(p$locked))reason <- "Locked by Futmondo"
+      if(locked)reason <- "Substitution locked"
       else if(!identical(p$locked,FALSE))reason <- "Player lock unavailable"
       else if(length(row)!=1L)reason <- "Fixture unavailable"
-      else {
-        date <- as.numeric(fm_time(fixtures$kickoff[row]))
-        status <- tolower(mvp_text(fixtures$status[row]))
-        if(!is.finite(date))reason <- "Kickoff unavailable"
-        else if(date<=as.numeric(now)||status %in% c("f","started","live","running","finished"))reason <- "Match has started"
-        else if(!status %in% c("p","scheduled","pending"))reason <- "Fixture status unconfirmed"
-      }
+      else if(!is.finite(date))reason <- "Kickoff unavailable"
+      else if(!status %in% c("p","scheduled","pending"))reason <- "Fixture status unconfirmed"
     }
-    list(issue=reason,kickoff=date)
+    list(issue=reason,kickoff=if(locked)NA_real_ else date,locked=locked)
   })
   roles <- if(is.null(issue))lineup_slot_roles(lineup$strategy) else rep("",11L)
   bench_roles <- lapply(lineup$bench,function(p)analytics_player_positions(data.frame(
@@ -281,11 +280,11 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
         if(!is.null(badge))tile <- htmltools::tagAppendChildren(tile,
           shiny::tags$small(class=if(badge$warning)"fm-club-xi-warning" else "fm-live-sub-reason",
             title=badge$title,badge$text))
-        issue <- o$slots[[i]]$issue
-        if(is.null(issue)&&!length(o$choices[[i]]))issue <- "No eligible substitute"
-        htmltools::tagAppendChildren(tile,if(is.null(issue)&&is.null(pending))
-          live_sub_button(session$ns,event("starter",player=player$id),shiny::icon("right-left"),
-            title=paste("Substitute",player$name),`aria-label`=paste("Substitute",player$name)) else shiny::tags$small(class="fm-live-sub-reason",issue))
+        if(is.null(pending)&&length(o$choices[[i]]))
+          tile <- htmltools::tagAppendChildren(tile,live_sub_button(session$ns,event("starter",player=player$id),
+            shiny::icon("right-left"),title=paste("Substitute",player$name),
+            `aria-label`=paste("Substitute",player$name)))
+        tile
       }
       i <- match(sel$out %||% "",vapply(o$lineup$players,function(p)mvp_text(p$id),character(1)))
       chooser <- if(!is.null(sel)&&!is.na(i)&&is.null(pending)){
@@ -303,12 +302,11 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
           button("cancel","Cancel"))
       }
       shiny::tagList(if(isTRUE(as.numeric(Sys.time())>=data$valid_until))fm_info("Showing the last synced round lineup."),
-        shiny::div(class="fm-lineup-fixtures-note",switch(feed$status,
+        if(!identical(feed$status,"ready"))shiny::div(class="fm-lineup-fixtures-note",switch(feed$status,
           not_configured="Club XI checks require a StrikerAPI connection.",
           unsupported="StrikerAPI coverage is not configured for this competition.",
           calendar_pending="Waiting for the synced fixture calendar.",
-          offline="Club XI checks require factual sync.",loading="Waiting for synced club team sheets.",
-          "Club team sheets · Check a fixture within 90 minutes of kickoff.")),
+          offline="Club XI checks require factual sync.",loading="Waiting for synced club team sheets.")),
         if(nrow(eligible_fixtures))shiny::div(class="fm-club-xi-checks",lapply(seq_len(nrow(eligible_fixtures)),function(i){
           f <- eligible_fixtures[i,,drop=FALSE]
           label <- paste0("Check club XI · ",f$home_name," vs ",f$away_name)
@@ -322,7 +320,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
         if(identical(state$xi_note$key,s$key) &&
            !isTRUE(feed$matches[[state$xi_note$fixture]]$checked>=state$xi_note$at))
           shiny::div(role="status",state$xi_note$message),
-        round_lineup_pitch_ui(data$answer,controls),chooser,
+        round_lineup_pitch_ui(data$answer,controls,vapply(o$slots,function(slot)slot$locked,logical(1))),chooser,
         if(identical(state$feedback$key,s$key))shiny::div(role="status",state$feedback$message),
         if(identical(pending$key,s$key)&&isTRUE(pending$uncertain))button("verify","Check official lineup"),
         if(identical(state$save_failed$key,s$key))button("persist","Retry saving the observed lineup"))
