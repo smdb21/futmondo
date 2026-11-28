@@ -526,3 +526,7 @@ Futmondo documents a clock icon on its Lineup page for opening live and finished
 ## Live match results on Lineup · 2026-11-28
 
 Futmondo’s web client displays both club scores during a match and after full time. Its guide describes opening match cards during and after play. LigaRadar shows those shared results under the lineup, supports earlier rounds, and reuses the saved league calendar while player points load independently. The public client, existing match capture and offline card behavior were checked. The login inventory continues to describe the existing lineup feature. [Official web client](https://app.futmondo.com/main.dart.js) · [Official match-card guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo)
+
+## Checking a match on opening · 2026-11-28
+
+Futmondo’s guide describes tapping a live or completed fixture to see player points. The official client and a recorded match detail request identify the match by its source ID. LigaRadar now checks the opened fixture on demand, keeps the score visible during loading, and offers a manual update. This extends the existing Lineup match view in the login inventory. The current official signed-in layout was not compared visually. [Official match-card guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)

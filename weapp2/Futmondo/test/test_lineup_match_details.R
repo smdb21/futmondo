@@ -81,7 +81,8 @@ fm_worker_saved_resource <- function(handler,args,context){
     identical(context$scoring_version,ctx$scoring_version))
   switch(handler,get_finished_rounds=rounds,get_lineup_match_details=saved_sheet,stop('Unexpected stored read'))
 }
-mvp_api_answer <- function(login,url,query){
+mvp_api_answer <- function(login,url,query,request_answer){
+  stopifnot(as.character(jsonlite::toJSON(request_answer))=='{}')
   stopifnot(identical(url,'https://api.futmondo.com/2/match/fetchmatch'),identical(names(query),'matchId'))
   id <- query$matchId
   read_ids <<- c(read_ids,id)
@@ -111,7 +112,8 @@ original_rounds <- rounds
 backfill <- league_fixture_matches(list(list(`_id`='started',matches=lapply(1:8,
   function(i)make_game(paste0('backfill-',i),now-10000,'F')))))
 attr(rounds,'fixture_calendar')$matches <- backfill
-mvp_api_answer <- function(login,url,query){
+mvp_api_answer <- function(login,url,query,request_answer){
+  stopifnot(as.character(jsonlite::toJSON(request_answer))=='{}')
   read_ids <<- c(read_ids,query$matchId)
   list(status='unavailable')
 }
@@ -149,6 +151,11 @@ fm_async_http <- fm_async_read_http <- futmondo_post <- mvp_api_answer <- functi
   source_requests <<- source_requests+1L
   stop('Unexpected network acquisition')
 }
+# Exercise the worker-only fallback and calendar while the interactive source is unavailable.
+real_match_store <- lineup_match_store
+real_match_fetch <- lineup_match_fetch
+lineup_match_store <- function(...)promises::promise_resolve(NULL)
+lineup_match_fetch <- function(...)promises::promise_reject(simpleError('Offline fixture'))
 # Current round also restores the pitch from its separate saved lineup record.
 fetch_adapter <- async_adapter_fetch
 async_adapter_fetch <- function(fn,...) {
@@ -167,7 +174,7 @@ settle <- function(session)for(i in 1:25){later::run_now(0);session$flushReact()
 shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_token=function()auth,
   championship_id=function()'league',user_team_id=function()'team',round_catalog=function()rounds,
   clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
-  settle(session);before<-draft()
+  settle(session);before<-draft();stopifnot(!length(history_choices()))
   cards<-xml2::read_html(output$fixtures$html)
   card<-function(id)xml2::xml_text(xml2::xml_find_first(cards,paste0('.//li[@data-match-id="',id,'"]')))
   stopifnot(grepl('1 – 0',card('final')),grepl('Finished',card('final')),
@@ -197,7 +204,7 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   stopifnot(is.null(match_pick()),grepl('Current-round matches · Round 14',html),
     grepl('future-id',html),!grepl('data-match-id="final"',html,fixed=TRUE),source_requests==0L)
 })
-cat('PASS match cards and modal restore durable observations, reuse across cards and perform no source calls\n')
+cat('PASS worker fallback restores durable observations and reuses the rolling sheet across cards\n')
 
 round_state <- shiny::reactiveVal(rounds)
 factual_read_adapter <- function(...)function(...)list(data=NULL)
@@ -206,7 +213,7 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
   settle(session)
   session$setInputs(match_open=list(id='live',round='started'));settle(session)
-  stopifnot(grepl('14′ · 0 – 0',output$match_header$html))
+  stopifnot(grepl('14′',output$match_header$html),grepl('0 – 0',output$match_header$html))
   past<-make_game('previous',now-7*86400,'F');past$h$score<-3L;past$a$score<-1L
   newer<-records;newer[[1]]$matches[[2]]$h$score<-1L;newer[[1]]$matches[[2]]$info$min<-22L
   revised<-dplyr::bind_rows(round_state(),data.frame(round_id='prior',round_number=12L,begin_process=stamp(now-7*86400),is_finished=TRUE))
@@ -214,11 +221,87 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   calendar$matches<-league_fixture_matches(c(newer,list(list(`_id`='prior',matches=list(past)))))
   attr(revised,'fixture_calendar')<-calendar
   round_state(revised);settle(session)
-  stopifnot(grepl('22′ · 1 – 0',output$match_header$html),grepl('Round 12',output$fixture_history_control$html))
+  stopifnot(grepl('22′',output$match_header$html),grepl('1 – 0',output$match_header$html),grepl('Round 12',output$fixture_history_control$html))
   session$setInputs(match_close=1,results_round='prior');settle(session)
   stopifnot(grepl('Past results · Round 12',output$fixtures$html),grepl('3 – 1',output$fixtures$html),source_requests==0L)
 })
-cat('PASS calendar alone displays and updates live, final, historical and scoreless fixtures without player data or browser acquisition\n')
+cat('PASS calendar displays live, final, historical and scoreless fixtures while match detail is unavailable\n')
+
+# Exercise the real on-open HTTP envelope, persistence encoder and UI controls.
+lineup_match_store <- real_match_store
+lineup_match_fetch <- real_match_fetch
+get_sb_url <- function()'https://offline.invalid'
+get_sb_key <- function()'synthetic'
+reads <- writes <- fetches <- 0L
+stored <- NULL
+release_match <- NULL
+fail_write <- FALSE
+fm_async_read_http <- function(url,method,headers,owner,priority,timeout){
+  q <- httr::parse_url(url)$query
+  stopifnot(method=='GET',q$match_id=='eq.live',q$round_id=='eq.started',
+    q$account_id==paste0('eq.',ctx$account_id),q$competition_id=='eq.competition',
+    q$season=='eq.source-season',q$championship_id=='eq.league',q$scoring_version==paste0('eq.',ctx$scoring_version))
+  reads <<- reads+1L
+  rows <- if(is.null(stored))list()else list(list(payload=stored$payload))
+  promises::promise_resolve(list(content=charToRaw(fm_worker_json(rows))))
+}
+fm_async_http <- function(url,method,body,headers,owner,priority,before_dispatch=NULL,timeout=15){
+  payload <- jsonlite::fromJSON(body,simplifyVector=FALSE)
+  if(startsWith(url,'https://api.futmondo.com/')){
+    stopifnot(method=='POST',url=='https://api.futmondo.com/2/match/fetchmatch',
+      identical(payload$query,list(matchId='live')),identical(payload$header$token,'synthetic'),
+      grepl('"answer":{}',body,fixed=TRUE),priority=='interactive',before_dispatch())
+    fetches <<- fetches+1L
+    return(promises::promise(function(resolve,reject)release_match<<-function(minute){
+      game <- raw_game('live',TRUE);game$info$min <- minute
+      resolve(list(content=charToRaw(fm_worker_json(list(answer=list(match=game))))))
+    }))
+  }
+  stopifnot(method=='POST',grepl('/rest/v1/lineup_match_details',url,fixed=TRUE),
+    identical(payload$match_id,'live'),isTRUE(payload$complete),!grepl('synthetic',body,fixed=TRUE))
+  writes <<- writes+1L
+  if(fail_write)return(promises::promise_reject(simpleError('Test write unavailable')))
+  stored <<- payload
+  promises::promise_resolve(list(content=raw()))
+}
+shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_token=function()auth,
+  championship_id=function()'league',user_team_id=function()'team',round_catalog=function()rounds,
+  clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
+  settle(session)
+  session$setInputs(match_open=list(id='future-id',round='future'));settle(session)
+  stopifnot(reads==0L,fetches==0L)
+  session$setInputs(match_open=list(id='live',round='started'));settle(session)
+  stopifnot(fetches==1L,reads==1L,match_busy())
+  session$setInputs(match_update=as.double(match_pick()$sequence));settle(session)
+  stopifnot(fetches==1L)
+  release_match(51L);settle(session)
+  stopifnot(!match_busy(),writes==1L,grepl('51′',output$match_header$html),
+    grepl('0 – 1',output$match_header$html),grepl('Home 1',output$match_players$html),
+    grepl('51′',output$fixtures$html),grepl('Update now',output$match_update_control$html))
+  now <<- now+1
+  session$setInputs(match_close=1);settle(session)
+  session$setInputs(match_open=list(id='live',round='started'));settle(session)
+  stopifnot(!match_busy(),reads==2L,fetches==1L,checked_match()$minute==51L)
+  session$setInputs(match_update=as.double(match_pick()$sequence));settle(session)
+  stopifnot(match_busy(),fetches==2L,reads==2L)
+  fail_write <<- TRUE
+  release_match(55L);settle(session)
+  stopifnot(checked_match()$minute==55L,writes==2L,grepl('Retry save',output$match_update_control$html))
+  fail_write <<- FALSE
+  session$setInputs(match_update=as.double(match_pick()$sequence));settle(session)
+  stopifnot(writes==3L,fetches==2L,!isTRUE(attr(checked_match(),'save_failed')))
+  session$setInputs(match_update=as.double(match_pick()$sequence));settle(session)
+  session$setInputs(match_close=2);settle(session)
+  session$setInputs(match_open=list(id='future-id',round='future'));settle(session)
+  release_match(57L);settle(session)
+  stopifnot(match_pick()$row$match_id=='future-id',is.null(checked_match()),writes==4L,fetches==3L)
+  now <<- now+31
+  session$setInputs(match_open=list(id='live',round='started'));settle(session)
+  stopifnot(match_busy(),checked_match()$minute==57L,reads==3L,fetches==4L)
+  release_match(58L);settle(session)
+  stopifnot(!match_busy(),checked_match()$minute==58L,writes==5L)
+})
+cat('PASS targeted async check, fresh durable replay, forced refresh, duplicate suppression, retry save and late completion\n')
 
 # The split fixture list and editable XI advance independently in the module.
 base_time <- now

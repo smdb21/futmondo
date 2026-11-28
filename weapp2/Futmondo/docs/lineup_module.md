@@ -8,8 +8,8 @@ The fixture cards show the next scheduled round and the latest started round.
 A card opens a keyboard-accessible dialog with the latest saved status, score,
 reported minute and player points for both clubs. Players appear in source
 lineup order followed by substitutes who played. The upcoming card can show its
-saved kickoff immediately. Started matches show the observation time and any
-missing points while background sync catches up. The two club lists stack on
+saved kickoff immediately. Opening a started match checks its details and shows
+the saved score during the check. The two club lists stack on
 narrow screens.
 
 The browser capture on 2026-11-23 includes an authenticated POST to
@@ -51,10 +51,8 @@ fixtures. Complete final results are reused, checked for corrections at
 six-hour intervals until the first successful check at least 48 hours after
 kickoff, and retained while their round remains in view. The worker retains
 the last successful detail during failed refreshes and retries on later
-sweeps. The collection window follows the two visible rounds. The browser
-subscribes to stored data only for an open started match and shares the
-snapshot across cards. Refresh timing follows the worker's configured cadence
-and queue, including its default 30-minute base interval.
+sweeps. The collection window follows the two visible rounds. The foreground
+match check also serves historical cards outside that window.
 
 ## Compact lineup pitch (2026-11-23)
 
@@ -614,3 +612,11 @@ The official calendar request is an authenticated POST to `/2/league/matches` wi
 `league_fixture_matches()` version 3 adds `home_score`, `away_score` and `minute` to the existing scoped database calendar. Empty fields remain unknown. Earlier snapshot formats remain readable and the factual worker upgrades them on acquisition. `lineup_fixture_result()` uses these fields independently of the player-points job. An open dialog can also use a matching saved detail. Selecting a past round or opening a card requires no Futmondo request.
 
 `league_fixture_score_check()` identifies the next kickoff or a two-minute check during the first four hours after an unfinished fixture’s kickoff. The worker shortens the calendar’s validity and advances its own due time only when earlier than the normal sweep. Final fixtures leave the accelerated schedule. Worker availability, queue delay and Futmondo’s publication time determine when a change reaches the screen.
+
+## Checking an individual match · 2026-11-28
+
+Opening a current or past fixture after kickoff requests a check. The scoreboard keeps the last published score and minute visible, with the kickoff and score observation times below. The two lists show points by club and scoring mode. **Update now** checks the selected match directly in the interactive HTTP lane. The footer stays visible as the lists scroll. A future fixture shows its kickoff and waits until kickoff to acquire details. The reported phase still determines whether a zero score can be shown.
+
+`lineup_match_check()` reuses complete fresh worker details or reads the indexed private match record. When a source check is due, `lineup_match_fetch()` sends the same read observed in the official client, with an empty JSON object in the request's `answer` field. A manual update skips the freshness check. The callback validates the fixture, renders the returned points and score, then saves asynchronously. Duplicate clicks during a pending request share the check. Closing the dialog or changing the selected context prevents a late result from updating the screen. A failed save offers **Retry save** for the displayed observation.
+
+`lineup_match_store()` addresses a single row in `lineup_match_details` by account, championship, competition, season, scoring version, round and match. The payload includes both club IDs, kickoff, source update time, observation time and completeness. The database keeps the newer observation on concurrent writes. Complete live data is fresh for 30 seconds. Partial foreground responses can be reused for 15 seconds. Complete finals are fresh for six hours, or a year when observed at least 48 hours after kickoff. Explicit updates remain available throughout.

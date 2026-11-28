@@ -40,7 +40,17 @@ lineup_UI <- function(id) {
       .fm-match-clubs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
       .fm-match-clubs h4,.fm-match-clubs td:first-child{overflow-wrap:anywhere}
       .fm-match-clubs td:last-child,.fm-match-clubs th:last-child{text-align:right;font-variant-numeric:tabular-nums}
-      .fm-match-header{font-size:18px;font-weight:600}
+      .fm-match-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(6px,2vw,20px);align-items:center;padding:14px 4px;text-align:center}
+      .fm-match-board-team{display:grid;justify-items:center;gap:6px;min-width:0;font-weight:600;overflow-wrap:anywhere}
+      .fm-match-board-team img{object-fit:contain}
+      .fm-match-board-score{display:block;white-space:nowrap;font-size:clamp(24px,5vw,36px);line-height:1.2;font-variant-numeric:tabular-nums}
+      .fm-match-board-status{display:block;font-size:13px;margin-top:4px}
+      .fm-match-meta{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;color:var(--fm-muted,#647067);font-size:12px}
+      .fm-match-points-heading{border-top:1px solid var(--fm-border,#d8e2da);padding-top:14px;margin:16px 0 6px;font-size:16px}
+      .fm-match-feedback{font-size:13px;margin:4px 0}
+      .fm-match-footer{display:inline-flex;align-items:center;gap:8px}
+      .modal-content:has(.fm-match-footer){display:flex;flex-direction:column;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
+      .modal-content:has(.fm-match-footer) .modal-body{overflow-y:auto;min-height:0}
       @media(max-width:600px){.fm-match-clubs{grid-template-columns:minmax(0,1fr)}}
       .fm-lineup-fixture-time{display:block;font-size:12px;color:var(--fm-muted,#647067);margin-bottom:6px}
       .fm-lineup-fixture-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
@@ -198,11 +208,17 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     fixture_clubs_read<-factual_read_adapter(session,'get_real_clubs',login_token,championship_id,user_team_id,
       is_active=page_active,refresh_trigger=refresh_trigger,state_only=TRUE)
     match_pick<-shiny::reactiveVal(NULL)
+    checked_match<-shiny::reactiveVal(NULL)
+    match_busy<-shiny::reactiveVal(FALSE)
+    match_message<-shiny::reactiveVal('')
+    match_sequence<-0L
+    checked_scores<-shiny::reactiveVal(list())
     match_started<-shiny::reactive({
       pick<-match_pick()
       if(is.null(pick))return(FALSE)
       seconds<-as.numeric(difftime(fm_time(pick$row$kickoff),Sys.time(),units='secs'))
-      if(!is.finite(seconds)||seconds<=0)return(TRUE)
+      if(!is.finite(seconds))return(identical(pick$row$status,'F')||isTRUE(fm_number(pick$row$minute)>0))
+      if(seconds<=0)return(TRUE)
       shiny::invalidateLater(min(86400000,max(1000,seconds*1000)),session)
       FALSE
     })
@@ -676,6 +692,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       finished<-rounds$is_finished %||% rep(FALSE,nrow(rounds))
       played<-which((finished %in% TRUE | fm_time(rounds$begin_process)<=Sys.time()) &
         rounds$round_id!=latest$id & is.finite(rounds$round_number))
+      if(!length(played))return(character())
       played<-played[order(rounds$round_number[played],decreasing=TRUE)]
       stats::setNames(rounds$round_id[played],paste('Round',rounds$round_number[played]))
     })
@@ -728,7 +745,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
             row<-view$rows[i,,drop=FALSE]
             home<-if(nzchar(row$home_name))row$home_name else 'Home team unconfirmed'
             away<-if(nzchar(row$away_name))row$away_name else 'Away team unconfirmed'
-            score<-lineup_fixture_result(row,view$observed_at)
+            last<-checked_scores()[[row$match_id]]
+            score<-lineup_fixture_result(row,view$observed_at,if(identical(last$scope,identity()))last$detail)
             event<-jsonlite::toJSON(list(id=row$match_id,round=row$round_id),auto_unbox=TRUE)
             click<-paste0('Shiny.setInputValue(',jsonlite::toJSON(session$ns('match_open'),auto_unbox=TRUE),
               ',',event,',{priority:"event"})')
@@ -758,6 +776,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       dplyr::bind_rows(lapply(fixture_views(),function(entry){
         rows<-entry$view$rows
         if(nrow(rows)){
+          rows$round_number<-entry$ref$number
           rows$observed_at<-entry$view$observed_at
           rows$historical<-isTRUE(entry$ref$historical)
         }
@@ -771,16 +790,20 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       matches<-visible_matches()
       row<-matches[matches$match_id==click$id&matches$round_id==click$round,,drop=FALSE]
       shiny::req(nrow(row)==1L)
-      match_pick(list(row=row,identity=identity(),current=live_active()))
+      if(identical(match_pick()$row$match_id,row$match_id)&&match_busy())return()
+      match_sequence<<-match_sequence+1L;checked_match(NULL);match_busy(FALSE);match_message('')
+      match_pick(list(row=row,identity=identity(),current=live_active(),sequence=match_sequence))
       title_id<-session$ns('match_title')
-      dialog<-shiny::modalDialog(title=shiny::span(id=title_id,paste(row$home_name,'vs',row$away_name)),
+      dialog<-shiny::modalDialog(title=shiny::span(id=title_id,paste('Round',row$round_number,'· Match details')),
         shiny::uiOutput(session$ns('match_header')),shiny::uiOutput(session$ns('match_mode_control')),
         shiny::uiOutput(session$ns('match_players')),
-        footer=shiny::actionButton(session$ns('match_close'),'Close'),size='l')
+        footer=shiny::div(class='fm-match-footer',shiny::uiOutput(session$ns('match_update_control')),
+          shiny::actionButton(session$ns('match_close'),'Close')),size='l')
       shiny::showModal(htmltools::tagAppendAttributes(dialog,role='dialog',`aria-modal`='true',`aria-labelledby`=title_id))
     })
     close_match<-function(){
-      match_pick(NULL)
+      match_sequence<<-match_sequence+1L
+      match_pick(NULL);checked_match(NULL);match_busy(FALSE);match_message('')
       shiny::removeModal()
     }
     shiny::observeEvent(input$match_close,if(!is.null(match_pick()))close_match())
@@ -796,8 +819,62 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       state<-match_read(login=login_token(),championship_id=championship_id())
       detail<-state$data$matches[[pick$row$match_id]]
       if(!lineup_match_same_fixture(detail,pick$row))detail<-NULL
+      detail<-lineup_match_newer(detail,checked_match())
       list(detail=detail,waiting=identical(state$status,'loading'),upcoming=FALSE,
         stale=!is.null(state$error)||isTRUE(detail$refresh_incomplete))
+    })
+    check_selected_match<-function(force=FALSE){
+      pick<-match_pick()
+      if(is.null(pick)||!match_started()||match_busy()||!isTRUE(page_active()))return()
+      row<-pick$row;ctx<-context();auth<-login_token()
+      sequence<-pick$sequence
+      current_check<-function()!closed && shiny::isolate(
+        identical(match_pick()$sequence,sequence)&&identical(identity(),pick$identity)&&isTRUE(page_active())&&
+        identical(live_active(),pick$current)&&(!pick$current||identical(live_round()$id,row$round_id)))
+      show<-function(detail){
+        if(!current_check()||identical(shiny::isolate(checked_match()),detail))return()
+        checked_match(detail)
+        scores<-shiny::isolate(checked_scores());scores[[row$match_id]]<-NULL
+        scores[[row$match_id]]<-list(scope=pick$identity,detail=detail[c('score','status','minute',
+          'observed_at','round_id','home_id','away_id','kickoff')])
+        checked_scores(tail(scores,32L))
+      }
+      prior<-match_detail()$detail
+      match_busy(TRUE);match_message('')
+      request<-tryCatch({
+        if(isTRUE(attr(prior,'save_failed'))){
+          attr(prior,'save_failed')<-NULL
+          promises::then(lineup_match_store(ctx,row,owner,prior),function(ok)prior,function(error){
+            attr(prior,'save_failed')<-TRUE;prior
+          })
+        }else lineup_match_check(auth,ctx,row,owner,prior,force,current_check,show)
+      },error=function(e)promises::promise_reject(e))
+      promises::then(request,function(detail){
+        if(current_check()){
+          if(!is.null(detail))show(detail)
+          match_busy(FALSE)
+          if(isTRUE(attr(detail,'save_failed')))match_message('The update is visible here. Saving it failed.')
+        }
+        NULL
+      },function(error){
+        if(current_check()){
+          match_busy(FALSE)
+          match_message('Could not update this match from Futmondo. Try again.')
+        }
+        NULL
+      })
+    }
+    shiny::observeEvent(list(match_pick(),match_started()),check_selected_match(),ignoreNULL=FALSE)
+    shiny::observeEvent(input$match_update,{
+      if(is.numeric(input$match_update)&&isTRUE(input$match_update==match_pick()$sequence))check_selected_match(TRUE)
+    })
+    output$match_update_control<-shiny::renderUI({
+      pick<-match_pick()
+      if(is.null(pick)||!match_started())return(NULL)
+      onclick<-paste0('Shiny.setInputValue(',jsonlite::toJSON(session$ns('match_update'),auto_unbox=TRUE),
+        ',',pick$sequence,',{priority:"event"})')
+      shiny::tags$button(type='button',class='btn btn-default',disabled=if(match_busy())'disabled',
+        onclick=onclick,if(match_busy())'Checking…' else if(isTRUE(attr(checked_match(),'save_failed')))'Retry save' else 'Update now')
     })
     output$match_header<-shiny::renderUI({
       pick<-match_pick();shiny::req(pick)
@@ -806,20 +883,25 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       current<-rows[rows$match_id==pick$row$match_id & rows$round_id==pick$row$round_id,,drop=FALSE]
       row<-if(nrow(current)==1L)current else pick$row
       score<-lineup_fixture_result(row,row$observed_at,detail)
-      live_stale<-!is.null(detail)&&!identical(detail$status,'F')&&
-        isTRUE(difftime(Sys.time(),fm_time(detail$observed_at),units='secs')>300)
+      team<-function(name,logo){
+        url<-lineup_fixture_crest_url(logo)
+        shiny::div(class='fm-match-board-team',
+          if(nzchar(url))shiny::tags$img(src=url,width=36,height=36,alt='',onerror="this.style.display='none'"),
+          shiny::span(name))
+      }
+      phase<-if(is.null(score))lineup_match_status(detail,row) else if(score$final)'Finished' else if(tolower(score$label)=='live')'Live' else
+        paste('Live ·',score$label)
+      feedback<-if(nzchar(match_message()))match_message() else if(match_busy())'Checking Futmondo for player points…' else
+        if(!is.null(detail$points_observed_at))paste('Some player points are from',fm_format_datetime(detail$points_observed_at)) else
+        if(!value$upcoming && !isTRUE(detail$complete))'Futmondo has not published all player points yet.'
       shiny::tagList(
-        shiny::div(class='fm-match-header',if(is.null(score))lineup_match_status(detail,row) else
-          paste(score$label,score$score,sep=' · ')),
-        if(!is.null(score)&&!score$final)shiny::p(class='fm-lineup-fixtures-note',
-          paste('Score observed',fm_format_datetime(score$observed_at))),
-        shiny::p(fm_format_datetime(pick$row$kickoff,missing='Kickoff to be confirmed')),
-        if(!is.null(detail))shiny::p(class='fm-lineup-fixtures-note',
-          paste0('Match observed ',fm_format_datetime(detail$observed_at),
-            if(live_stale||isTRUE(value$stale))' · Awaiting sync update'else '')),
-        if(is.null(detail)&&!value$upcoming)shiny::p(role='status',
-          if(value$waiting)'Loading saved player points…' else if(isTRUE(row$historical))'Player points were not saved for this match.' else 'Player points are awaiting background sync.'),
-        if(!is.null(detail)&&!isTRUE(detail$complete))shiny::p(role='status','Some player points are awaiting Futmondo’s update.'))
+        shiny::div(class='fm-match-board',team(row$home_name,row$home_logo),
+          shiny::div(shiny::strong(class='fm-match-board-score',if(is.null(score))'vs' else score$score),
+            shiny::span(class='fm-match-board-status',phase)),team(row$away_name,row$away_logo)),
+        shiny::div(class='fm-match-meta',shiny::span(paste('Kickoff',fm_format_datetime(row$kickoff,missing='unconfirmed'))),
+          if(!is.null(score))shiny::span(paste('Score updated',fm_format_datetime(score$observed_at)))),
+        if(!value$upcoming)shiny::h4(class='fm-match-points-heading','Player points'),
+        if(length(feedback))shiny::p(class='fm-match-feedback',role='status',feedback))
     })
     match_modes<-shiny::reactive({
       detail<-match_detail()$detail
@@ -864,7 +946,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       club_table<-function(label,players){
         position<-vapply(players,function(p)if(p$participation=='st')p$position else Inf,numeric(1))
         shiny::div(shiny::h4(label),
-          if(!length(players))shiny::p('Lineup is awaiting sync.')else
+          if(!length(players))shiny::p('No player points published yet.')else
             shiny::tags$table(class='table table-sm',
               shiny::tags$thead(shiny::tags$tr(shiny::tags$th(scope='col','Player'),shiny::tags$th(scope='col','Points'))),
               shiny::tags$tbody(lapply(players[order(position)],function(player){

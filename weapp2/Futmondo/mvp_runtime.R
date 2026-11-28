@@ -193,11 +193,11 @@ mvp_records <- function(x) {
   if (is.list(x)) x else list()
 }
 
-mvp_api_answer <- function(login, url, query) {
+mvp_api_answer <- function(login, url, query, request_answer=list()) {
   if (isTRUE(getOption("futmondo.offline", FALSE))) return(mvp_result("unavailable", reason="Offline data source is not configured."))
   tryCatch({
     response <- futmondo_post(url, body=jsonlite::toJSON(list(
-      header=list(token=login[["token"]],userid=login[["userid"]]), query=query, answer=list()), auto_unbox=TRUE),
+      header=list(token=login[["token"]],userid=login[["userid"]]), query=query, answer=request_answer), auto_unbox=TRUE),
       httr::add_headers("Content-Type"="application/json; charset=utf-8"))
     status <- httr::status_code(response)
     if (status %in% c(401L,403L)) return(mvp_result("authentication", reason="LigaRadar access was denied. Log in again."))

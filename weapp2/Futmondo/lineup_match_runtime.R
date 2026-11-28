@@ -154,7 +154,8 @@ get_lineup_match_details <- function(login, championship_id) {
   for(i in head(eligible[order(!recent,due[eligible])],6L)){
     row <- fixtures[i,,drop=FALSE]
     id <- row$match_id
-    response <- mvp_api_answer(login,'https://api.futmondo.com/2/match/fetchmatch',list(matchId=id))
+    response <- mvp_api_answer(login,'https://api.futmondo.com/2/match/fetchmatch',list(matchId=id),
+      request_answer=structure(list(),names=character()))
     stamp <- attr(response,'observed_at') %||% now
     detail <- if(identical(response$status,'ok'))lineup_match_parse(response$answer$match,row,stamp)
     previous <- result$matches[[id]]
@@ -172,6 +173,93 @@ get_lineup_match_details <- function(login, championship_id) {
   attr(result,'complete') <- all(vapply(fixtures$match_id[!is.na(kickoff)&kickoff<=as.numeric(now)],
     function(id)isTRUE(result$matches[[id]]$complete)&&!isTRUE(result$matches[[id]]$refresh_incomplete),logical(1)))
   result
+}
+
+# An explicit match-card check is a foreground read. The normal round worker
+# still publishes its independent rolling sheet for passive browsing.
+lineup_match_expiry <- function(detail) {
+  stamp <- as.numeric(fm_time(detail$observed_at))
+  if(!isTRUE(detail$complete))return(stamp+15)
+  if(!identical(detail$status,'F'))return(stamp+30)
+  if(isTRUE(fm_time(detail$observed_at)>=fm_time(detail$kickoff)+48*3600))return(stamp+365*86400)
+  stamp+6*3600
+}
+
+lineup_match_newer <- function(first,second) {
+  if(is.null(first))return(second)
+  if(is.null(second))return(first)
+  if(isTRUE(fm_time(second$observed_at)>=fm_time(first$observed_at)))second else first
+}
+
+lineup_match_fetch <- function(auth,row,owner,current) {
+  body<-jsonlite::toJSON(list(header=list(userid=auth[['userid']],token=auth[['token']]),
+    query=list(matchId=row$match_id),answer=structure(list(),names=character())),auto_unbox=TRUE)
+  stamp<-Sys.time()
+  promises::then(fm_async_http('https://api.futmondo.com/2/match/fetchmatch','POST',body,
+    c(`Content-Type`='application/json; charset=utf-8'),owner=owner,priority='interactive',before_dispatch=current),
+    function(response){
+      if(length(response$content)>4*1024^2)stop('Match response exceeds limit')
+      answer<-lineup_api_answer(jsonlite::fromJSON(rawToChar(response$content),simplifyVector=FALSE))
+      detail<-lineup_match_parse(answer$match,row,stamp)
+      if(is.null(detail)||(!length(detail$home)&&!length(detail$away)&&!all(is.finite(detail$score))))
+        stop('Missing match observation')
+      detail
+    })
+}
+
+lineup_match_store <- function(ctx,row,owner,detail=NULL) {
+  scope<-as.list(ctx[c('account_id','championship_id','competition_id','season','scoring_version')])
+  scope<-c(scope,list(round_id=row$round_id,match_id=row$match_id))
+  url<-paste0(sub('/$','',get_sb_url()),'/rest/v1/lineup_match_details')
+  headers<-c(apikey=get_sb_key(),Authorization=paste('Bearer',get_sb_key()),`Content-Type`='application/json')
+  if(!nzchar(get_sb_url())||!nzchar(get_sb_key()))return(promises::promise_reject(simpleError('Match store unavailable')))
+  if(is.null(detail)){
+    url<-httr::modify_url(url,query=c(lapply(scope,function(x)paste0('eq.',x)),list(select='payload',limit='1')))
+    return(promises::then(fm_async_read_http(url,'GET',headers=headers,owner=owner,priority='interactive',timeout=5),
+      function(response){
+        if(length(response$content)>1048576L)stop('Invalid stored match size')
+        records<-jsonlite::fromJSON(rawToChar(response$content),simplifyVector=FALSE)
+        if(!length(records))return(NULL)
+        value<-fm_worker_decode(records[[1L]]$payload)
+        if(!lineup_match_same_fixture(value,row))return(NULL)
+        value
+      }))
+  }
+  data<-c(scope,list(observed_at=rival_finance_stamp(detail$observed_at),
+    valid_until=rival_finance_stamp(fm_time(lineup_match_expiry(detail))),
+    complete=isTRUE(detail$complete),payload=fm_worker_encode(detail)))
+  promises::then(fm_async_http(httr::modify_url(url,query=list(on_conflict=paste(names(scope),collapse=','))),
+    'POST',fm_worker_json(data),c(headers,Prefer='resolution=merge-duplicates,return=minimal'),
+    owner=owner,priority='interactive',timeout=8),function(response)TRUE)
+}
+
+lineup_match_check <- function(auth,ctx,row,owner,prior,force,current,show) {
+  fresh<-function(detail)!is.null(detail)&&!isTRUE(detail$refresh_incomplete)&&
+    isTRUE(fm_time(detail$observed_at)<=Sys.time())&&isTRUE(lineup_match_expiry(detail)>as.numeric(Sys.time()))&&
+    !(identical(row$status,'F')&&!identical(detail$status,'F'))
+  if(!force&&isTRUE(prior$complete)&&fresh(prior))return(promises::promise_resolve(prior))
+  # A failed cache read still permits the explicitly requested source check.
+  read<-if(force)promises::promise_resolve(NULL) else
+    promises::catch(lineup_match_store(ctx,row,owner),function(e)NULL)
+  promises::then(read,function(saved){
+    if(!current())return(NULL)
+    best<-lineup_match_newer(prior,saved)
+    if(!is.null(best))show(best)
+    if(!force&&fresh(best)&&(isTRUE(best$complete)||identical(best,saved)))return(best)
+    promises::then(lineup_match_fetch(auth,row,owner,current),function(detail){
+      if(!is.null(best))for(side in c('home','away')){
+        if(!length(detail[[side]])&&length(best[[side]])){
+          detail[[side]]<-best[[side]]
+          detail$points_observed_at<-best$points_observed_at %||% best$observed_at
+        }
+      }
+      if(current())show(detail)
+      promises::then(lineup_match_store(ctx,row,owner,detail),function(ok)detail,function(error){
+        attr(detail,'save_failed')<-TRUE
+        detail
+      })
+    })
+  })
 }
 
 lineup_match_points <- function(player, mode, custom=NULL) {

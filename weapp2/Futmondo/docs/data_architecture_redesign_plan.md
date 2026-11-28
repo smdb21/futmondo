@@ -2880,3 +2880,7 @@ Implemented and verified locally. Lineup now shows the selected in-progress roun
 ## Lineup match results · 2026-11-28
 
 Deployed and verified against the production calendar on November 28. The existing worker calendar carries live and final scores for active and historical rounds, with fixture-timed checks during play. Cards and dialogs can display results independently of player points. [Result contract](lineup_module.md#live-and-final-match-results--2026-11-28)
+
+## Checking a match on opening · 2026-11-28
+
+Implemented the interactive single-fixture check for live and historical Lineup cards and applied the production match observation table. The score remains visible while the server retrieves player points for the selected match. [Behavior and persistence](lineup_module.md#checking-an-individual-match--2026-11-28)
