@@ -42,6 +42,28 @@ lineup_fixture_draft_round <- function(rounds,ref,scope,now=Sys.time()) {
   ref[c('id','number','starts_at')]
 }
 
+# Match-level player observations from fetchmatch h/a.ps[].s.data.
+lineup_match_stat_labels <- c(mins_played='Minutes played',rating='Rating',goals='Goals',
+  goal_assist='Assists',total_scoring_att='Shots',ontarget_scoring_att='Shots on target',
+  hit_woodwork='Woodwork hit',big_chance_created='Big chances created',big_chance_missed='Big chances missed',
+  total_att_assist='Chances created',total_pass='Passes attempted',accurate_pass='Passes completed',
+  pass_percentage='Pass accuracy (%)',total_cross='Crosses',accurate_cross='Accurate crosses',
+  total_contest='Dribbles attempted',won_contest='Successful dribbles',dispossessed='Dispossessed',
+  total_duels='Duels',duel_won='Duels won',aerial_won='Aerial duels won',total_tackle='Tackles',
+  won_tackle='Tackles won',interception='Interceptions',effective_clearance='Effective clearances',
+  blocked_pass='Blocked passes',clearance_off_line='Goal-line clearances',last_man_tackle='Last-man tackles',
+  error_lead_to_goal='Errors leading to goals',fouls='Fouls committed',was_fouled='Fouls drawn',
+  total_offside='Offsides',yellow_card='Yellow cards',red_card='Red cards',own_goals='Own goals',
+  penalty_won='Penalties won',penalty_conceded='Penalties conceded',att_pen_goal='Penalties scored',
+  att_pen_miss='Penalties missed',saves='Saves',saved_ibox='Saves inside the box',penalty_save='Penalties saved',
+  punches='Punches',good_high_claim='High claims',goals_conceded='Goals conceded',cleansheet='Clean sheet')
+
+lineup_match_player_stats <- function(data) {
+  fields <- intersect(names(lineup_match_stat_labels),names(data))
+  Filter(function(x)length(x)==1L && ((is.numeric(x)&&is.finite(x)) || (is.logical(x)&&!is.na(x))),
+    data[fields])
+}
+
 lineup_match_parse <- function(match, fixture, observed_at) {
   if(!is.list(match)||!all(vapply(match[c('r','h','a','info')],is.list,logical(1)))||
      !is.list(match$h$id)||!is.list(match$a$id)||!identical(mvp_text(match$`_id`),fixture$match_id)||
@@ -71,7 +93,7 @@ lineup_match_parse <- function(match, fixture, observed_at) {
         value=vapply(stats,function(x)fm_number(x$p),numeric(1)))
       points <- points[nzchar(points$mode)&is.finite(points$value),,drop=FALSE]
       list(id=id,name=name,participation=participation,role=mvp_text(s$role),
-        position=fm_number(s$pos),points=points)
+        position=fm_number(s$pos),points=points,statistics=lineup_match_player_stats(s$data))
     })
     ids <- vapply(rows,function(x)mvp_text(x$id),character(1))
     if(any(!nzchar(ids))||anyDuplicated(ids))return(NULL)
@@ -83,7 +105,7 @@ lineup_match_parse <- function(match, fixture, observed_at) {
     starter_count <- sum(vapply(rows,function(p)p$participation=='st',logical(1)))
     starter_count==11L && all(vapply(rows,function(p)nrow(p$points)>0L,logical(1)))
   }
-  list(status=status,minute=minute,score=score,kickoff=fixture$kickoff,
+  list(has_stat_fields=TRUE,status=status,minute=minute,score=score,kickoff=fixture$kickoff,
     home_id=fixture$home_id,away_id=fixture$away_id,round_id=fixture$round_id,
     home=home,away=away,observed_at=observed_at,source_updated_at=mvp_text(match$uAt),
     complete=nzchar(status)&&all(is.finite(score))&&has_points(home)&&has_points(away))
@@ -137,7 +159,7 @@ get_lineup_match_details <- function(login, championship_id) {
     if(is.na(kickoff[i])||kickoff[i]>as.numeric(now)||!nzchar(row$home_id)||!nzchar(row$away_id))next
     # Revisit finished results for provider corrections, then reuse indefinitely
     # while the round remains visible. Retry incomplete results on later sweeps.
-    if(isTRUE(previous$complete)&&identical(previous$status,'F')){
+    if(isTRUE(previous$has_stat_fields)&&isTRUE(previous$complete)&&identical(previous$status,'F')){
       observed <- as.numeric(fm_time(previous$observed_at))
       if(observed>=kickoff[i]+48*3600&&!isTRUE(previous$refresh_incomplete))next
       due[i] <- observed+6*3600
@@ -234,7 +256,7 @@ lineup_match_store <- function(ctx,row,owner,detail=NULL) {
 }
 
 lineup_match_check <- function(auth,ctx,row,owner,prior,force,current,show) {
-  fresh<-function(detail)!is.null(detail)&&!isTRUE(detail$refresh_incomplete)&&
+  fresh<-function(detail)isTRUE(detail$has_stat_fields)&&!isTRUE(detail$refresh_incomplete)&&
     isTRUE(fm_time(detail$observed_at)<=Sys.time())&&isTRUE(lineup_match_expiry(detail)>as.numeric(Sys.time()))&&
     !(identical(row$status,'F')&&!identical(detail$status,'F'))
   if(!force&&isTRUE(prior$complete)&&fresh(prior))return(promises::promise_resolve(prior))

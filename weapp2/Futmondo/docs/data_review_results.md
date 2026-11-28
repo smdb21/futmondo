@@ -7104,3 +7104,11 @@ Chromium exercised player help at 320px, and both owned pitches at 390px and 144
 The fixture control and player badge now use the same eligibility result and render timestamp. The regression checks exercised one second before first availability, exactly 90 minutes before kickoff, the retry boundary, an exhausted check and kickoff. In Chromium the open pitch had no unresolved badge or popover during the wait. The question mark appeared when the clipboard became available without a refresh or provider request. The test exercised the mobile transition at 320px and both owned views at 390px and 1440px.
 
 Rendering reuses the existing deadline timer, saved verdicts and eligible fixture rows. Waiting players now produce no badge markup. The change adds no polling or database reads. The existing quiet-calendar check measured 12.9 ms per pass for 380 fixtures with zero reads.
+
+## Match player points and events · 2026-11-28
+
+The public Futmondo bundle and the local match capture confirmed that the existing match request contains player statistics. All 31 displayed players in the capture had statistics. The parser retained 1,426 supported values, and the 155,816-byte encoded observation passed a full persistence-codec round trip. Ten local parses averaged 39.1 ms. The existing match read supplies all players in one response. The first check can refresh a legacy result that lacks statistics.
+
+The focused offline match test exercised league and custom scoring, a missing configured score, signed and missing values in both sort directions, same-name players, independent real-club and fantasy roles, repeated and zero events, durable upgrade and reuse. The official round lineup reader reuses the pitch’s scoped worker data and saved readback. A recent empty durable lookup is reused for 30 seconds within the same round. Player clicks perform no server read. The browser builds statistics markup only for expanded players.
+
+Chromium checked the club groups, scoring reset, both sort directions, XI and bench markers, crest elements, repeated goals and expanded statistics at mobile size, and horizontal fit at 320, 390 and 1440 pixels. The offline lifecycle passed 14 checks and eight tabs. Validation used synthetic accounts and an existing local capture. No signed-in production session was used.

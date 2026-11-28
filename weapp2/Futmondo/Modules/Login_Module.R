@@ -35,6 +35,8 @@ login_feature_tiers <- function() {
           "Follow opening cash, transfers and league rewards in a running ledger. See where the evidence is incomplete."),
         feature("live_substitutions", "Review live bench substitutions",
           "Tap to check your starters against announced La Liga, Premier League or Serie A lineups and see eligible bench replacements before kickoff. Confirm a swap from Lineup or Classification."),
+        feature("match_player_points", "Follow your XI through a match",
+          "See your starters and bench in each club’s points table. Sort by league points and open a player’s match statistics."),
         feature("scheduled_lineups", "Prepare for confirmed signings",
           "Include signings due before kickoff in a draft XI and bench. Where enabled, approve a lineup submission timed for an incoming signing."),
         feature("round_award_rankings", "Find repeat Best XI and MVP picks",

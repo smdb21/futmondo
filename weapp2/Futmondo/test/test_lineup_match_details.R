@@ -7,7 +7,7 @@ stopifnot(length(cards)==1L,length(xml2::xml_find_all(cards,"ancestor::*[@data-d
 now <- base::Sys.time()
 Sys.time <- function() now
 auth <- c(userid='match-fixture',token='synthetic')
-set_context <- function()publish_active_league_contexts(auth,list(championships=list(list(id='league',league='competition',ps='stats')),
+set_context <- function(mode='stats',custom=NULL)publish_active_league_contexts(auth,list(championships=list(list(id='league',league='competition',ps=mode,custom=custom)),
   leagues=list(list(`_id`='competition',season='source-season'))))
 set_context()
 ctx <- resource_context(auth,'league','team')
@@ -30,7 +30,8 @@ attr(rounds,'fixture_calendar') <- list(matches=games,scope=ctx[c('account_id','
   status='ok',observed_at=now-60,valid_until=as.numeric(now)+300)
 played <- function(side,i){
   list(p=list(`_id`=paste0(side,i),name=paste(side,i),role='delantero'),
-    s=list(st=if(i<=11)'st'else'bc',pos=if(i<=11)i else 0L,role='centrocampista',po=list(
+    s=list(st=if(i<=11)'st'else'bc',pos=if(i<=11)i else 0L,role='centrocampista',data=list(mins_played=if(i==12L)0L else 90L,goals=0L,
+      pass_percentage=NULL,cleansheet=FALSE,irrelevant=list(secret=TRUE)),po=list(
       list(mode='stats',r='delantero',p=20),list(mode='stats',r='centrocampista',p=i-2),
       list(mode='ff',r='centrocampista',p=3.5),list(mode='as',r='delantero',p=6),
       list(mode='as',r='centrocampista',p=2))))
@@ -63,7 +64,7 @@ fixture <- games$rows[1,,drop=FALSE]
 raw <- raw_game('final')
 detail <- lineup_match_parse(raw,fixture,now)
 custom <- list(stats='ff',media=list(list(media='as',pct=20)))
-stopifnot(detail$complete,unname(detail$score[1])==0,detail$minute==90L,detail$source_updated_at==stamp(now-5),
+stopifnot(identical(detail$home[[1]]$statistics,list(mins_played=90L,goals=0L,cleansheet=FALSE)),detail$complete,unname(detail$score[1])==0,detail$minute==90L,detail$source_updated_at==stamp(now-5),
   lineup_match_status(detail,fixture)=='Finished',lineup_match_points(detail$home[[1]],'stats')==-1,
   lineup_match_points(detail$home[[2]],'stats')==0,lineup_match_points(detail$home[[1]],'custom',custom)==4.7,
   is.na(lineup_match_points(detail$home[[1]],'press')),length(detail$home)==12L)
@@ -156,10 +157,21 @@ real_match_store <- lineup_match_store
 real_match_fetch <- lineup_match_fetch
 lineup_match_store <- function(...)promises::promise_resolve(NULL)
 lineup_match_fetch <- function(...)promises::promise_reject(simpleError('Offline fixture'))
+# This delayed worker fixture serves only the match sheet. The championship
+# lineup reader has its own populated fixture below.
+real_factual_read_adapter <- factual_read_adapter
+factual_read_adapter <- function(session,handler,...){
+  if(handler=='get_round_lineup_snapshot')return(function(...)list(data=NULL))
+  real_factual_read_adapter(session,handler,...)
+}
 # Current round also restores the pitch from its separate saved lineup record.
+saved_round_reads <- 0L
 fetch_adapter <- async_adapter_fetch
 async_adapter_fetch <- function(fn,...) {
-  if(identical(fn,'read_saved_round_lineup'))return(promises::promise_resolve(NULL))
+  if(identical(fn,'read_saved_round_lineup')){
+    saved_round_reads <<- saved_round_reads+1L
+    return(promises::promise_resolve(NULL))
+  }
   fetch_adapter(fn,...)
 }
 recent_player_points_source <- function(...)list(history=shiny::reactive(data.frame()),
@@ -192,7 +204,7 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
     grepl('>-1<',output$match_players$html),identical(draft(),before))
   session$setInputs(match_close=1);settle(session)
   session$setInputs(match_open=list(id='live',round='started'));settle(session)
-  stopifnot(grepl('31′',output$match_header$html),db_match_requests==1L,source_requests==0L)
+  stopifnot(grepl('31′',output$match_header$html),db_match_requests==1L,saved_round_reads==1L,source_requests==0L)
   session$setInputs(view='current',live_round='started');settle(session)
   html<-output$fixtures$html
   stopifnot(is.null(match_pick()),grepl('Current-round matches · Round 13',html),
@@ -205,6 +217,50 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
     grepl('future-id',html),!grepl('data-match-id="final"',html,fixed=TRUE),source_requests==0L)
 })
 cat('PASS worker fallback restores durable observations and reuses the rolling sheet across cards\n')
+
+# Open an archived fixture without an editable lineup. Resolve the league settings
+# and our round lineup independently, including a fantasy XI player who was a club sub.
+clear_league_contexts(ctx$account_id)
+set_context('custom',custom)
+round_sheet <- list(round_id='started',answer=list(players=list(list(id='Home12')),
+  bench=list(players=list(list(id='Away1')))),valid_until=as.numeric(now)+300)
+match_data <- batch
+match_data$matches$final$home[[2]]$points <- match_data$matches$final$home[[2]]$points[0,]
+match_data$matches$final$home[[3]]$statistics <- list(goals=2L,goal_assist=1L,att_pen_goal=1L,
+  att_pen_miss=1L,penalty_save=1L,red_card=1L,yellow_card=1L,saves=0L)
+match_data$matches$final$home[[1]]$name <- match_data$matches$final$home[[3]]$name
+factual_read_adapter <- function(session,handler,...) function(...)list(data=switch(handler,
+  get_lineup_match_details=match_data,get_round_lineup_snapshot=round_sheet,NULL))
+shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_token=function()auth,
+  championship_id=function()'league',user_team_id=function()'team',round_catalog=function()rounds,
+  clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
+  settle(session)
+  open<-function(id){session$setInputs(match_open=list(id=id,round='started'));settle(session)}
+  rows<-function()xml2::xml_find_all(xml2::read_html(output$match_players$html),'(//table)[1]/tbody/tr')
+  score<-function()xml2::xml_text(xml2::xml_find_all(rows(),'td[2]'))
+  control<-function()xml2::xml_attr(xml2::xml_find_first(xml2::read_html(output$match_mode_control$html),
+    '(//select)[1]/option[@selected]'),'value')
+  open('final')
+  stopifnot(control()=='custom',score()[1]=='4.7',score()[2]=='—',
+    identical(which(xml2::xml_attr(rows(),'class') %in% 'fm-match-own-xi'),12L),
+    grepl('Your bench',output$match_players$html),grepl('Minutes played',output$match_players$html))
+  icons<-xml2::xml_find_all(rows()[3],".//*[@class='fm-match-event']")
+  stopifnot(length(icons)==7L,all(nzchar(xml2::xml_attr(icons,'aria-label'))),
+    any(xml2::xml_text(icons,trim=TRUE)=='⚽×2'),length(xml2::xml_find_all(rows()[1],".//*[@class='fm-match-event']"))==0L)
+  seq<-match_pick()$sequence
+  session$setInputs(match_mode=list(sequence=seq,value='stats'),match_order=list(sequence=seq,value='high'));settle(session)
+  stopifnot(score()[1]=='10',tail(score(),1)=='—',xml2::xml_attr(rows()[1],'class')=='fm-match-own-xi')
+  session$setInputs(match_order=list(sequence=seq,value='low'));settle(session)
+  stopifnot(score()[1]=='-1',tail(score(),1)=='—')
+  open('live')
+  stopifnot(control()=='custom',score()[1]=='4.7')
+  session$setInputs(match_close=1);settle(session)
+  set_context('press');settle(session);open('final')
+  stopifnot(control()=='press',all(score()=='—'))
+  session$setInputs(match_close=2);settle(session)
+})
+set_context()
+cat('PASS league default, manual sort within clubs, missing scores last, round-specific XI and bench, per-player statistics\n')
 
 round_state <- shiny::reactiveVal(rounds)
 factual_read_adapter <- function(...)function(...)list(data=NULL)
@@ -300,6 +356,20 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   stopifnot(match_busy(),checked_match()$minute==57L,reads==3L,fetches==4L)
   release_match(58L);settle(session)
   stopifnot(!match_busy(),checked_match()$minute==58L,writes==5L)
+  session$setInputs(match_close=3);settle(session)
+  legacy<-fm_worker_decode(stored$payload)
+  legacy$has_stat_fields<-NULL
+  legacy$home[[1]]$statistics<-NULL
+  stored$payload <<- fm_worker_encode(legacy)
+  session$setInputs(match_open=list(id='live',round='started'));settle(session)
+  stopifnot(match_busy(),fetches==5L)
+  release_match(59L);settle(session)
+  stopifnot(writes==6L,isTRUE(fm_worker_decode(stored$payload)$home[[1]]$statistics$goals==0))
+  now <<- now+1
+  session$setInputs(match_close=4);settle(session)
+  session$setInputs(match_open=list(id='live',round='started'));settle(session)
+  stopifnot(!match_busy(),fetches==5L,checked_match()$minute==59L)
+
 })
 cat('PASS targeted async check, fresh durable replay, forced refresh, duplicate suppression, retry save and late completion\n')
 

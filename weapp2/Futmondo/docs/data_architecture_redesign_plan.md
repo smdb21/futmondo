@@ -2900,3 +2900,7 @@ Implemented player-specific status and help on the owned starting XI and fantasy
 ## Club XI question mark timing · 2026-11-28
 
 The owned pitch uses the fixture check window to decide when an unresolved starter or substitute gets a question mark. The existing deadline timer updates an open pitch automatically. [Lineup behavior](lineup_module.md#announced-club-starting-elevens)
+
+## Match player points and events · 2026-11-28
+
+Implemented the league-scoped default, within-club sorting, official round XI and bench highlights, and expandable player statistics with event icons. The existing match read persists the added fields and refreshes older observations on demand. [Match detail behavior](lineup_module.md#player-rows-in-live-and-finished-matches--2026-11-28)

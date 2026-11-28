@@ -538,3 +538,7 @@ Futmondo documents a countdown to the next round on its Lineup screen. LigaRadar
 ## Club XI badges on players · 2026-11-28
 
 Futmondo describes its bench as the fantasy squad’s substitutes. LigaRadar displays the real club’s published team-sheet status directly on fantasy starter and substitute tiles, including a checkmark when a fantasy substitute starts for the club. The existing Advanced team-sheet entry covers this presentation. The official guide was reviewed without accessing a signed-in official session. [Futmondo manual coach guide](https://help.futmondo.com/article/158-entrenador-manual)
+
+## Match player points and events · 2026-11-28
+
+Futmondo’s guide describes opening a live or finished game to view points for both clubs. The official match response also includes individual game statistics. LigaRadar opens the league’s scoring system, sorts within clubs, identifies the user’s effective XI and bench for that round, and shows a player’s published statistics on tap. The Advanced login inventory includes **Follow your XI through a match**. The public client and a saved official response establish the data contract. The exact ordering and badges in the signed-in official view were not verified. [Official match guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)

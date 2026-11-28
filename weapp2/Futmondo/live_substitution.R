@@ -210,41 +210,45 @@ live_sub_round_state <- function(root,key) {
   records[[key]]
 }
 
-live_sub_server <- function(id,active,login,championship,team,round_ref,calendar) {
+live_sub_server <- function(id,active,login,championship,team,round_ref,calendar,match_round=function()NULL) {
   shiny::moduleServer(id,function(input,output,session){
     root <- session$rootScope()
     selected <- shiny::reactiveVal(NULL)
     saved <- shiny::reactiveVal(NULL)
-    scope <- shiny::reactive({
-      if(!isTRUE(active())||!valid_login(login()))return(NULL)
-      round <- round_ref()
+    round_scope <- function(round){
+      if(!valid_login(login()))return(NULL)
       if(is.null(round)||!nzchar(mvp_text(team()))||!nzchar(mvp_text(championship())))return(NULL)
       league_context_revision()
       args <- list(championship_id=championship(),user_team_id=team(),round_id=round$id)
       ctx <- fm_worker_resolve_context("get_round_lineup_snapshot",args,
         resource_context(login(),championship(),team(),session_id=session$token))
       list(ctx=ctx,round=round,key=round_lineup_snapshot_key(ctx,round$id))
-    })
+    }
+    scope <- shiny::reactive(if(isTRUE(active()))round_scope(round_ref()))
+    read_scope <- shiny::reactive(if(isTRUE(active()))scope() else round_scope(match_round()))
     worker_read <- factual_read_adapter(session,"get_round_lineup_snapshot",login,championship,team,
-      is_active=active,state_only=TRUE)
+      is_active=function()!is.null(read_scope()),state_only=TRUE)
     club_sheet <- club_xi_source(session,active,login,championship,scope)
     # The manual readback can be newer than the worker publication after a restart.
     observed_scope <- NULL
-    shiny::observeEvent(scope(),{
-      s <- scope()
+    shiny::observeEvent(read_scope(),{
+      s <- read_scope()
       if(identical(observed_scope,s))return()
       observed_scope <<- s
-      selected(NULL);saved(NULL)
+      selected(NULL)
       if(is.null(s))return()
+      previous <- saved()
+      if(identical(previous$key,s$key)&&isTRUE(previous$retry_after>as.numeric(Sys.time())))return()
+      saved(NULL)
       state <- live_sub_round_state(root,s$key)
       latest <- state$latest$data
       if(isTRUE(latest$valid_until>as.numeric(Sys.time())))return()
-      keep <- function()shiny::isolate(identical(scope(),s))
+      keep <- function()shiny::isolate(identical(read_scope(),s))
       req <- async_adapter_fetch("read_saved_round_lineup",list(context=s$ctx,round_id=s$round$id),
         s$ctx,is_current=keep)
       promises::then(req,function(data){
         if(keep()){
-          saved(list(key=s$key,data=data))
+          saved(list(key=s$key,data=data,retry_after=if(is.null(data))as.numeric(Sys.time())+30))
           prior <- shiny::isolate(state$latest$data)
           if(!is.null(data) && (is.null(prior)||isTRUE(data$valid_until>prior$valid_until)))
             state$latest <- list(key=s$key,data=data)
@@ -255,7 +259,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
       invisible(NULL)
     },ignoreNULL=FALSE)
     snapshot <- shiny::reactive({
-      s <- scope();shiny::req(s)
+      s <- read_scope();if(is.null(s))return(NULL)
       state <- live_sub_round_state(root,s$key)
       db <- saved();recent <- state$latest
       items <- list(if(identical(db$key,s$key))db$data,if(identical(recent$key,s$key))recent$data)
@@ -485,6 +489,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
       },fails)
       invisible(NULL)
     })
+    snapshot
   })
 }
 
