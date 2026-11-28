@@ -83,7 +83,7 @@ lineup_fixture_view <- function(rounds,target,scope,now=Sys.time(),clubs_state=N
   unavailable<-function(message){result$message<-message;result}
   if(is.null(target))return(unavailable('The next round has not been confirmed.'))
   calendar<-attr(rounds,'fixture_calendar')
-  if(!is.list(calendar))return(unavailable('Next-round fixtures are awaiting the synced match calendar.'))
+  if(!is.list(calendar))return(unavailable('Fixtures are awaiting the synced match calendar.'))
   if(!identical(calendar$status,'ok'))return(unavailable('The match calendar could not be synced. Background sync will retry.'))
   fields<-c('account_id','championship_id','competition_id','season')
   if(!is.list(calendar$scope)||!all(vapply(fields,function(field)

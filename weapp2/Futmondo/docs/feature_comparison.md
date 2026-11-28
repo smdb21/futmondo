@@ -518,3 +518,7 @@ Futmondo documents the round Best XI and MVP in Classification and opening playe
 ## Optimizing before the round opens (2026-11-27)
 
 Futmondo’s lineup guide ties round start to the first match. Its round 23 announcement places two LaLiga fixtures on December 2 and the remaining eight in February. LigaRadar’s existing lineup optimizer can now draft the full squad during the gap between editable rounds, with clause timing based on the first published kickoff. Offline tests cover the handoff to the official editing window. The existing Advanced lineup entry covers this correction. [Official lineup guide](https://help.futmondo.com/article/92-como-hago-mi-equipo-en-alineacion) · [Round 23 announcement](https://magazine.futmondo.com/partidos-adelantados-de-la-jornada-23-de-laliga-ea-sports-funcionamiento-y-preguntas-frecuentes-en-futmondo/)
+
+## Current round match cards · 2026-11-28
+
+Futmondo documents a clock icon on its Lineup page for opening live and finished matches and viewing both teams’ player points. LigaRadar now places its existing match cards below the pitch for the selected round in progress. The signed-in official layout was not verified. [Official guide, Partidos en directo](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official app](https://app.futmondo.com/)

@@ -94,7 +94,8 @@ lineup_UI <- function(id) {
         shiny::div(class='fm-lineup-formation',shiny::uiOutput(ns('formation_control'))),
         shiny::tagAppendAttributes(shiny::textOutput(ns('expected_points')),class='fm-lineup-total')),
       shiny::uiOutput(ns('pitch')),shiny::uiOutput(ns('captain_control')),
-      shiny::uiOutput(ns('arrival_status')),shiny::uiOutput(ns('fixtures')))))
+      shiny::uiOutput(ns('arrival_status'))),
+      shiny::uiOutput(ns('fixtures'))))
 }
 lineup_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,round_catalog,
   refresh_trigger=NULL,history_refresh_trigger=NULL,clause_transfers_source=NULL,clause_transfers_refresh=NULL,round_catalog_state=NULL,
@@ -193,7 +194,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       lineup_fixture_draft_round(round_catalog(),calendar_targets()$fixtures$next_round,fixture_scope())
     })
     fixture_clubs_read<-factual_read_adapter(session,'get_real_clubs',login_token,championship_id,user_team_id,
-      is_active=is_module_active,refresh_trigger=refresh_trigger,state_only=TRUE)
+      is_active=page_active,refresh_trigger=refresh_trigger,state_only=TRUE)
     match_pick<-shiny::reactiveVal(NULL)
     match_started<-shiny::reactive({
       pick<-match_pick()
@@ -204,7 +205,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       FALSE
     })
     match_read<-factual_read_adapter(session,'get_lineup_match_details',login_token,championship_id,user_team_id,
-      is_active=function()isTRUE(is_module_active())&&match_started(),state_only=TRUE)
+      is_active=function()isTRUE(page_active())&&match_started(),state_only=TRUE)
     local_transfer_refresh<-shiny::reactive(list(shared=if(is.function(refresh_trigger))refresh_trigger()else 0L,local=reload()))
     transfers<-if(is.function(clause_transfers_source))clause_transfers_source else
       incoming_clause_source(session,login_token,championship_id,user_team_id,is_module_active,local_transfer_refresh)
@@ -667,9 +668,13 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(dirty())shiny::strong(' · Unsaved changes'))
     })
     fixture_views<-shiny::reactive({
-      shiny::req(is_module_active());who<-identity();shiny::req(who)
+      shiny::req(page_active(),identity())
       rounds<-round_catalog()
-      refs<-calendar_targets()$fixtures
+      refs<-if(live_active()){
+        round<-live_round()
+        if(is.null(round))return(list())
+        list(current=round)
+      }else calendar_targets()$fixtures
       scope<-fixture_scope()
       clubs<-fixture_clubs_read(login=login_token(),championship_id=championship_id())
       lapply(refs,function(ref)list(ref=ref,view=lineup_fixture_view(rounds,ref,scope,clubs_state=clubs)))
@@ -716,6 +721,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
           if(!is.null(view$observed_at))shiny::p(class='fm-lineup-fixtures-note',
             paste0('Schedule updated ',fm_format_datetime(view$observed_at),if(view$stale)' · Awaiting sync update'else '')))
       }
+      if(!length(views))return(NULL)
+      if(!is.null(views$current))return(section(views$current,'Current-round matches'))
       shiny::tagList(section(views$next_round,'Next-round matches'),
         if(!is.null(views$upcoming_split))section(views$upcoming_split,
           if(isTRUE(views$upcoming_split$ref$partial))'Upcoming advanced fixtures'else 'Upcoming split round'),
@@ -728,7 +735,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       matches<-dplyr::bind_rows(lapply(fixture_views(),function(entry)entry$view$rows))
       row<-matches[matches$match_id==click$id&matches$round_id==click$round,,drop=FALSE]
       shiny::req(nrow(row)==1L)
-      match_pick(list(row=row,identity=identity()))
+      match_pick(list(row=row,identity=identity(),current=live_active()))
       title_id<-session$ns('match_title')
       dialog<-shiny::modalDialog(title=shiny::span(id=title_id,paste(row$home_name,'vs',row$away_name)),
         shiny::uiOutput(session$ns('match_header')),shiny::uiOutput(session$ns('match_mode_control')),
@@ -743,7 +750,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     shiny::observeEvent(input$match_close,if(!is.null(match_pick()))close_match())
     shiny::observe({
       pick<-match_pick()
-      if(!is.null(pick)&&(!isTRUE(is_module_active())||!identical(pick$identity,identity())))close_match()
+      if(!is.null(pick)&&(!isTRUE(page_active())||!identical(pick$identity,identity())||
+        !identical(pick$current,live_active())||(pick$current&&!identical(pick$row$round_id,live_round()$id))))close_match()
     })
     match_detail<-shiny::reactive({
       pick<-match_pick()

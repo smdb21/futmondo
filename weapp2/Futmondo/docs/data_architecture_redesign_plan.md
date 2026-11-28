@@ -2872,3 +2872,7 @@ Implemented locally. The animated pitch uses transparent field markings in both 
 ## Loading pitch goals · 2026-11-27
 
 Implemented locally. Both ends of the animated and static loading pitch have netted goals. [Rendering details](progressive_loading.md#pitch-murmuration-and-radar-loading-visual)
+
+## Current round match cards · 2026-11-28
+
+Implemented and verified locally. Lineup now shows the selected in-progress round’s matches below the pitch using the existing stored calendar and match details. [Lineup behavior](lineup_module.md#current-round-match-cards--2026-11-28)

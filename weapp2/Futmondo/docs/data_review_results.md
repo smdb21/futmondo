@@ -7058,3 +7058,7 @@ Offline Chromium sampled the canvas alpha channel at the halfway line, penalty s
 Offline Chromium verified that all four posts meet the projected goal lines and both crossbars rise above the grass at 320, 390 and 1440 px. Screenshots showed both nets in light and dark themes. The reduced-motion illustration included both goals. The existing pixel checks confirmed transparent field markings in both loader sizes.
 
 Both goals share cached geometry, the pitch projection and the frame clock. They add two canvas strokes per visible frame and no requests, timers or external assets. With 4× CPU throttling, camera-stage p95 draw time was 3.4–3.8 ms against the 33.3 ms frame budget. The offline Shiny lifecycle passed 14 checks and eight tabs.
+
+## Current round match cards · 2026-11-28
+
+Offline Shiny checks switched between two selectable rounds, opened a finished game from Current round and verified that switching rounds closed it. The two views reused one stored match-detail read and made zero Futmondo requests. The existing fixture, crest and live substitution checks passed. The calendar selector took 0.018 seconds for a 380-fixture test calendar. Current round renders one list with the existing mobile layout and adds no polling timer. Production mobile verification remains open.

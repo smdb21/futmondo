@@ -600,3 +600,7 @@ After the previous deadline passes, Optimize can prepare the full XI and bench f
 Manual Save and schedule confirmation require an editable round from the existing target resolver and retain their live submission checks. When that round and deadline match the draft, the selections stay on the pitch. An active editor checks the calendar again at the next known kickoff or deadline. If neither an editable deadline nor a published opening kickoff is available, the Optimize click settles with an explanation.
 
 The Docker build records the lineup module and fixture helper hashes in the public `release-info.json` for rollout verification.
+
+## Current round match cards · 2026-11-28
+
+Current round displays match cards below the official pitch. The round selector controls both the pitch and the list, including when several rounds are in progress. Each card opens the existing match details. Switching rounds closes the previous match. The cards use the scoped, database-backed calendar and retain its completeness and freshness notices.

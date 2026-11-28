@@ -1,6 +1,9 @@
 #!/usr/bin/env Rscript
 options(futmondo.offline=TRUE)
 suppressPackageStartupMessages(source('global.R'))
+page <- xml2::read_html(as.character(lineup_UI('lineup')))
+cards <- xml2::xml_find_all(page,"//*[@id='lineup-fixtures']")
+stopifnot(length(cards)==1L,length(xml2::xml_find_all(cards,"ancestor::*[@data-display-if]"))==0L)
 now <- base::Sys.time()
 Sys.time <- function() now
 auth <- c(userid='match-fixture',token='synthetic')
@@ -14,7 +17,8 @@ make_game <- function(id,time,st)list(`_id`=id,h=list(`_id`='home',name='Home cl
 records <- list(list(`_id`='started',matches=list(make_game('final',now-14400,'F'),make_game('live',now-1800,'live'))),
   list(`_id`='future',matches=list(make_game('future-id',now+36000,'scheduled'))))
 rounds <- data.frame(round_id=c('started','future'),round_number=13:14,
-  begin_process=stamp(c(now-14400,now+36000)),is_finished=FALSE)
+  begin_process=stamp(c(now-14400,now+36000)),is_finished=FALSE,
+  status=c('running','pending'),partially_played=c(FALSE,TRUE))
 games <- league_fixture_matches(records)
 attr(rounds,'fixture_calendar') <- list(matches=games,scope=ctx[c('account_id','championship_id','competition_id','season')],
   status='ok',observed_at=now-60,valid_until=as.numeric(now)+300)
@@ -122,6 +126,12 @@ fm_async_http <- fm_async_read_http <- futmondo_post <- mvp_api_answer <- functi
   source_requests <<- source_requests+1L
   stop('Unexpected network acquisition')
 }
+# Current round also restores the pitch from its separate saved lineup record.
+fetch_adapter <- async_adapter_fetch
+async_adapter_fetch <- function(fn,...) {
+  if(identical(fn,'read_saved_round_lineup'))return(promises::promise_resolve(NULL))
+  fetch_adapter(fn,...)
+}
 recent_player_points_source <- function(...)list(history=shiny::reactive(data.frame()),
   status=shiny::reactive(list(pending=0L,remaining=0L,saving=0L,failed=0L)))
 lineup_snapshot_store <- function(context,target_round,payload=NULL,owner='')
@@ -149,6 +159,16 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   session$setInputs(match_close=1);settle(session)
   session$setInputs(match_open=list(id='live',round='started'));settle(session)
   stopifnot(grepl('31′',output$match_header$html),db_match_requests==1L,source_requests==0L)
+  session$setInputs(view='current',live_round='started');settle(session)
+  html<-output$fixtures$html
+  stopifnot(is.null(match_pick()),grepl('Current-round matches · Round 13',html),
+    grepl('data-match-id="final"',html,fixed=TRUE),!grepl('future-id',html))
+  session$setInputs(match_open=list(id='final',round='started'));settle(session)
+  stopifnot(grepl('Finished',output$match_header$html),db_match_requests==1L)
+  session$setInputs(live_round='future');settle(session)
+  html<-output$fixtures$html
+  stopifnot(is.null(match_pick()),grepl('Current-round matches · Round 14',html),
+    grepl('future-id',html),!grepl('data-match-id="final"',html,fixed=TRUE),source_requests==0L)
 })
 cat('PASS match cards and modal restore durable observations, reuse across cards and perform no source calls\n')
 
