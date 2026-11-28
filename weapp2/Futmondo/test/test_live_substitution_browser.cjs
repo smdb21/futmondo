@@ -31,9 +31,10 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
         await page.setViewportSize({width:320,height:900});
         const checks = live.locator('.fm-club-xi-checks');
         const timer = checks.locator('.fm-browser-countdown');
-        const waiting = checks.getByRole('timer',{name:/one vs other · Check opens at/});
+        const waiting = checks.getByRole('timer',{name:/Lineup check opens at .*Real Madrid vs Deportivo Alavés/});
         await waiting.click();
-        assert.equal(await checks.getByRole('button',{name:/Check club XI · one vs other/}).count(),0);
+        assert.match(await waiting.innerText(),/Lineup check opens in/);
+        assert.equal(await checks.getByRole('button',{name:/Real Madrid vs Deportivo Alavés/}).count(),0);
         // Even a stale or manually delivered click must stop before the request adapter.
         await live.getByRole('button',{name:'Substitute Forward'}).evaluate(node=>{
           const {key}=JSON.parse(node.dataset.event);
@@ -51,8 +52,10 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
           const node=document.querySelector('#lineup-live-pitch .fm-browser-countdown');
           return node && node.textContent!==value;
         },first);
-        const ready = checks.getByRole('button',{name:'Check club XI · one vs other',exact:true});
+        const ready = checks.getByRole('button',{name:'Check starting lineups Real Madrid vs Deportivo Alavés',exact:true});
         await ready.waitFor();
+        assert.match(await ready.innerText(),/Check starting lineups\s+Real Madrid vs Deportivo Alavés/);
+        assert.ok(await ready.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.getBoundingClientRect().right<=innerWidth));
         await field.getByRole('button',{name:'Forward · Club XI unconfirmed'}).click();
         const info = field.getByRole('dialog');
         await info.waitFor();

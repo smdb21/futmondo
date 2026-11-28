@@ -7112,3 +7112,9 @@ The public Futmondo bundle and the local match capture confirmed that the existi
 The focused offline match test exercised league and custom scoring, a missing configured score, signed and missing values in both sort directions, same-name players, independent real-club and fantasy roles, repeated and zero events, durable upgrade and reuse. The official round lineup reader reuses the pitch’s scoped worker data and saved readback. A recent empty durable lookup is reused for 30 seconds within the same round. Player clicks perform no server read. The browser builds statistics markup only for expanded players.
 
 Chromium checked the club groups, scoring reset, both sort directions, XI and bench markers, crest elements, repeated goals and expanded statistics at mobile size, and horizontal fit at 320, 390 and 1440 pixels. The offline lifecycle passed 14 checks and eight tabs. Validation used synthetic accounts and an existing local capture. No signed-in production session was used.
+
+## Match lineup button · 2026-11-28
+
+The focused R test verified both written club names in the ready, waiting and exhausted states and the fixture ID sent by the available button. Chromium verified the visible action and matchup at 320 px, the countdown transition with zero requests, and a single request after tapping the button. The two owned pitch views passed their 390 px and 1440 px flows. The offline lifecycle passed 14 checks and eight tabs.
+
+Rendering uses the club names and crests already present in each fixture row. The label adds no API or database reads, server timers or reactive dependencies. Browser verification used a synthetic lineup.

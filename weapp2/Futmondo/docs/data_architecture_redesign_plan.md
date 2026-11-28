@@ -2904,3 +2904,7 @@ The owned pitch uses the fixture check window to decide when an unresolved start
 ## Match player points and events · 2026-11-28
 
 Implemented the league-scoped default, within-club sorting, official round XI and bench highlights, and expandable player statistics with event icons. The existing match read persists the added fields and refreshes older observations on demand. [Match detail behavior](lineup_module.md#player-rows-in-live-and-finished-matches--2026-11-28)
+
+## Match lineup button · 2026-11-28
+
+Both owned pitches now name the action and the home and away clubs in each fixture control. [Lineup behavior](lineup_module.md#announced-club-starting-elevens)

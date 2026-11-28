@@ -135,33 +135,29 @@ live_sub_xi_controls <- function(rows,ns,key,now=Sys.time()) {
   kickoff <- as.numeric(fm_time(rows$kickoff))
   closed <- rows$available_at>=kickoff
   waiting <- !closed & rows$available_at>now
-  fixture <- paste(rows$home_name,"vs",rows$away_name)
-  status <- rep("Ready to check",nrow(rows))
-  status[closed] <- "No more checks before kickoff"
-  status[waiting] <- vapply(rows$available_at[waiting],function(t)
-    paste("Check opens at",fm_format_datetime(t)),character(1))
   club <- function(name,logo){
     url <- lineup_fixture_crest_url(logo)
-    initials <- toupper(substr(name,1L,3L))
-    shiny::span(class="fm-xi-club",`aria-hidden`="true",
-      if(nzchar(url))shiny::tags$img(src=url,alt="",width=22,height=22,
-        onerror="this.hidden=true; this.nextElementSibling.hidden=false"),
-      shiny::span(hidden=if(nzchar(url))"hidden",initials))
+    shiny::span(class="fm-xi-club",
+      if(nzchar(url))shiny::tags$img(src=url,alt="",width=18,height=18,onerror="this.hidden=true"),
+      name)
   }
   shiny::div(class="fm-club-xi-checks",
     lapply(seq_len(nrow(rows)),function(i){
-      label <- paste("Check club XI ·",fixture[i])
-      if(waiting[i]||closed[i])label <- paste(label,status[i],sep=" · ")
-      content <- shiny::tagList(club(rows$home_name[i],rows$home_logo[i]),club(rows$away_name[i],rows$away_logo[i]),
-        shiny::icon(if(waiting[i]||closed[i])"lock" else "clipboard-check"),
-        if(waiting[i]){
+      home <- mvp_text(rows$home_name[i],"Home team")
+      away <- mvp_text(rows$away_name[i],"Away team")
+      fixture <- shiny::span(class="fm-xi-fixture",club(home,rows$home_logo[i])," vs ",club(away,rows$away_logo[i]))
+      if(waiting[i]||closed[i]){
+        status <- if(waiting[i]){
           seconds <- ceiling(rows$available_at[i]-now)
-          shiny::span(class="fm-browser-countdown",`data-format`="minutes",`data-deadline`=rows$available_at[i],
-            `data-server-now`=now,sprintf("%02d:%02d",seconds%/%60,seconds%%60))
-        })
-      if(waiting[i]||closed[i])
-        shiny::span(class="fm-xi-locked",role=if(waiting[i])"timer" else "img",title=label,`aria-label`=label,content)
-      else live_sub_button(ns,list(key=key,kind="club_xi",fixture=rows$match_id[i]),content,title=label,`aria-label`=label)
+          shiny::tagList("Lineup check opens in ",shiny::span(class="fm-browser-countdown",
+            `data-format`="minutes",`data-deadline`=rows$available_at[i],`data-server-now`=now,
+            sprintf("%02d:%02d",seconds%/%60,seconds%%60)))
+        } else "No more lineup checks before kickoff"
+        label <- if(waiting[i])paste("Lineup check opens at",fm_format_datetime(rows$available_at[i])) else status
+        shiny::span(class="fm-xi-locked",role=if(waiting[i])"timer" else "group",
+          `aria-label`=paste(label,home,"vs",away),shiny::strong(status),fixture)
+      } else live_sub_button(ns,list(key=key,kind="club_xi",fixture=rows$match_id[i]),
+        shiny::tagList(shiny::strong("Check starting lineups"),fixture))
     }))
 }
 

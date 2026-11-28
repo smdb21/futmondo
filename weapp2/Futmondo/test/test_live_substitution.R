@@ -92,10 +92,14 @@ check_rows$available_at <- c(as.numeric(clock)+75,as.numeric(clock),Inf)
 controls <- xml2::read_html(as.character(live_sub_xi_controls(check_rows,identity,"test",clock)))
 buttons <- xml2::xml_find_all(controls,"//button")
 locked <- xml2::xml_find_all(controls,"//*[@class='fm-xi-locked']")
+fixture_labels <- xml2::xml_text(xml2::xml_find_all(controls,"//*[@class='fm-xi-fixture']"),trim=TRUE)
 stopifnot(length(buttons)==1L,grepl("club_xi",xml2::xml_attr(buttons[1],"data-event")),
+  jsonlite::fromJSON(xml2::xml_attr(buttons[1],"data-event"))$fixture==check_rows$match_id[2],
+  xml2::xml_text(xml2::xml_find_first(buttons,".//strong"))=="Check starting lineups",
+  identical(gsub("[[:space:]]+"," ",fixture_labels),rep("Elche vs Atlético de Madrid",3L)),
   length(locked)==2L,all(is.na(xml2::xml_attr(locked,"onclick"))),all(is.na(xml2::xml_attr(locked,"data-event"))),
   xml2::xml_text(xml2::xml_find_first(locked[1],".//*[@data-format='minutes']"))=="01:15",
-  grepl("No more checks",xml2::xml_attr(locked[2],"aria-label")),length(xml2::xml_find_all(locked[2],".//*[@data-deadline]"))==0L,
+  grepl("No more lineup checks",xml2::xml_text(locked[2])),length(xml2::xml_find_all(locked[2],".//*[@data-deadline]"))==0L,
   length(xml2::xml_find_all(controls,"//summary"))==0L)
 cat("PASS countdown, ready action, exhausted check, crest fallback and compact fixture controls\n")
 
@@ -162,6 +166,8 @@ if("--browser" %in% commandArgs(TRUE)){
   fixtures <- league_fixture_matches(list(list(`_id`="live",matches=lapply(matches$matches,function(m)
     list(`_id`=m$id,st=m$status,h=list(id=m$homeTeam$id,name=m$homeTeam$id),
       a=list(id=m$awayTeam$id,name=m$awayTeam$id),info=list(date=m$date))))))
+  fixtures$rows$home_name[1] <- "Real Madrid"
+  fixtures$rows$away_name[1] <- "Deportivo Alavés"
   # The two pitches consume the same verified, provider-independent player IDs.
   xi_checks <- reactiveVal(0L)
   xi_deadline <- NULL

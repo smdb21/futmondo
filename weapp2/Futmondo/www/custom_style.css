@@ -1992,9 +1992,9 @@ html[data-fm-theme="light"] .fm-lineup-order { color: #334155; }
 .fm-round-lineup .fm-lineup-player button { max-width:100%; padding:.25rem .5rem; }
 
 .fm-club-xi-checks { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; margin-block:6px; }
-.fm-club-xi-checks .btn, .fm-xi-locked { display:inline-flex; align-items:center; gap:6px; min-height:40px; max-width:100%; }
-.fm-xi-club { display:inline-grid; place-items:center; min-width:22px; font-size:11px; font-weight:700; }
-.fm-xi-club img { object-fit:contain; }
+.fm-club-xi-checks .btn, .fm-xi-locked { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; min-height:44px; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:start; }
+.fm-xi-fixture { font-weight:normal; }
+.fm-xi-club img { object-fit:contain; vertical-align:middle; margin-inline-end:4px; }
 .fm-club-xi-checks .fm-browser-countdown { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .fm-round-lineup .fm-lineup-player .fm-xi-badge { display:inline-grid; place-items:center; min-width:26px; min-height:26px; padding:0; border:1px solid currentColor; border-radius:50%; background:#fff; color:#374151; font-weight:700; line-height:1; }
 .fm-round-lineup .fm-lineup-player .fm-xi-starter { background:#14532d; color:#fff; }
