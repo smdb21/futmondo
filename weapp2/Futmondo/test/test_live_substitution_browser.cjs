@@ -15,13 +15,14 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       await live.locator('.fm-lineup-layout').waitFor();
       assert.ok(await live.evaluate(n=>n.scrollWidth <= n.clientWidth+1));
       async function checkLocks(pitch) {
+        assert.equal(await pitch.locator('.fm-lineup-empty .fm-xi-badge').count(),0);
         for (const name of ['Locked','Started','Locked reserve']) {
           const tile = pitch.locator(`[data-player-id="${name}"]`);
           assert.equal(await tile.getByRole('img',{name:'Substitutions locked'}).innerText(),'🔒');
-          assert.equal(await tile.getByRole('button').count(),0);
+          assert.equal(await tile.getByRole('button',{name:/^Substitute /}).count(),0);
         }
         const unknown = pitch.locator('[data-player-id="Unknown"]');
-        assert.equal(await unknown.locator('.fm-lineup-lock,button').count(),0);
+        assert.equal(await unknown.locator('.fm-lineup-lock,[data-event]').count(),0);
         assert.doesNotMatch(await pitch.innerText(),/Club XI not checked|Locked by Futmondo|Match has started|Fixture (status unconfirmed|unavailable)|No eligible substitute/);
       }
       await checkLocks(live);
@@ -42,21 +43,32 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
         assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
         const first = await timer.innerText();
         assert.match(first,/^\d{2}:\d{2}$/);
-        await checks.locator('summary').click();
-        assert.ok(await checks.getByText(/The first check opens/).isVisible());
+        assert.equal(await checks.locator('summary,.fm-xi-badge').count(),0);
+        const field = live.locator('[data-player-id="Forward"]');
+        await field.getByRole('button',{name:'Forward · Club XI unconfirmed'}).click();
+        const info = field.getByRole('dialog');
+        await info.waitFor();
+        assert.match(await info.innerText(),/Next check/);
+        assert.ok(await info.evaluate(n=>n.getBoundingClientRect().right<=innerWidth));
+        assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
+        await info.getByRole('button',{name:'Close'}).click();
         assert.ok(await checks.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
         await page.waitForFunction(value=>{
           const node=document.querySelector('#lineup-live-pitch .fm-browser-countdown');
           return node && node.textContent!==value;
         },first);
-        await checks.locator('summary').click();
         const ready = checks.getByRole('button',{name:'Check club XI · one vs other',exact:true});
         await ready.waitFor();
         assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
         await page.setViewportSize({width,height:900});
         await ready.click();
         await page.waitForFunction(()=>document.querySelector('#xi_checks').textContent.trim()==='1');
-        await live.getByText('On club bench',{exact:true}).waitFor();
+        const benchStarter = live.locator('.fm-lineup-bench [data-player-id="Reserve"]');
+        assert.equal(await benchStarter.getByRole('button',{name:'Reserve · Confirmed starter'}).innerText(),'✓');
+        const benched = field.getByRole('button',{name:'Forward · On club bench'});
+        await benched.click();
+        await field.getByRole('dialog').getByText('On club bench',{exact:true}).waitFor();
+        await page.keyboard.press('Escape');
         await live.getByRole('button',{name:'Substitute Forward'}).click();
         await live.getByRole('button',{name:'Reserve',exact:true}).click();
         const confirm = live.getByRole('button',{name:'Confirm substitution'});
@@ -75,7 +87,12 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       const modal = page.locator('.modal');
       await modal.locator('.fm-lineup-pitch [data-player-id="Reserve"]').waitFor();
       await checkLocks(modal);
-      await modal.getByText('Confirmed starter',{exact:true}).waitFor();
+      const starter = modal.locator('.fm-lineup-pitch [data-player-id="Reserve"]');
+      assert.equal(await starter.getByRole('button',{name:'Reserve · Confirmed starter'}).innerText(),'✓');
+      await starter.getByRole('button',{name:'Reserve · Confirmed starter'}).click();
+      const details = starter.getByRole('dialog');
+      await details.getByText('Confirmed starter',{exact:true}).waitFor();
+      await details.getByRole('button',{name:'Close'}).click();
       await modal.getByRole('button',{name:'Substitute Reserve'}).waitFor();
       assert.ok(await modal.locator('.fm-lineup-layout').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
       assert.match(await page.locator('#counts').innerText(),/^5 1 2 /);

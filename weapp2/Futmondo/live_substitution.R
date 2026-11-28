@@ -162,13 +162,31 @@ live_sub_xi_controls <- function(rows,ns,key,now=Sys.time()) {
       if(waiting[i]||closed[i])
         shiny::span(class="fm-xi-locked",role=if(waiting[i])"timer" else "img",title=label,`aria-label`=label,content)
       else live_sub_button(ns,list(key=key,kind="club_xi",fixture=rows$match_id[i]),content,title=label,`aria-label`=label)
-    }),
-    shiny::tags$details(class="fm-xi-help",
-      shiny::tags$summary(title="Club XI check help",`aria-label`="Club XI check help","?"),
-      shiny::div(shiny::tags$ul(lapply(seq_along(fixture),function(i)
-        shiny::tags$li(shiny::strong(fixture[i])," · ",status[i]))),
-        shiny::p("The lock shows how long you have to wait in minutes and seconds. When the clipboard appears, tap it to check the announced XI."),
-        shiny::p("The first check opens 90 minutes before kickoff. If the XI is unresolved, you can check once more in the final 30 minutes, at least 15 minutes after the first check. A lock without a countdown means there are no more checks before kickoff."))))
+    }))
+}
+
+live_sub_xi_badge <- function(player,fixture,checks,feed,id,now) {
+  badge <- club_xi_label(feed,player,fixture,now)
+  symbol <- switch(mvp_text(badge$verdict),starting="✓",benched="chair",absent="×","?")
+  status <- badge$text %||% "Club XI unconfirmed"
+  name <- mvp_text(player$name,player$id)
+  label <- paste(name,status,sep=" · ")
+  timing <- NULL
+  if(nrow(fixture)==1L){
+    check <- checks[checks$match_id %in% fixture$match_id,,drop=FALSE]
+    kickoff <- as.numeric(fm_time(fixture$kickoff))
+    if(nrow(check)==1L)timing <- if(check$available_at>=kickoff)"No more checks before kickoff" else
+      if(check$available_at>as.numeric(now))paste("Next check",fm_format_datetime(check$available_at)) else "Club XI check available"
+  }
+  shiny::tagList(
+    shiny::tags$button(type="button",class=paste("fm-xi-badge",if(identical(symbol,"✓"))"fm-xi-starter"),
+      popovertarget=id,title=label,`aria-label`=label,if(symbol=="chair")shiny::icon("chair")else symbol),
+    shiny::div(id=id,popover="auto",role="dialog",class="fm-xi-player-info",`aria-label`=label,
+      shiny::strong(name),shiny::p(status),
+      if(nrow(fixture)==1L)shiny::p(paste(fixture$home_name,"vs",fixture$away_name,"·",fm_format_datetime(fixture$kickoff))),
+      if(!is.null(badge$title)&&badge$title!=status)shiny::p(badge$title),
+      if(!is.null(timing))shiny::p(timing),
+      shiny::tags$button(type="button",class="btn btn-default",popovertarget=id,popovertargetaction="hide","Close")))
 }
 
 # Independent round state lets both views share one confirmation and readback.
@@ -317,13 +335,18 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
         later_windows <- remaining[is.finite(remaining)&remaining>0]
         if(length(later_windows))shiny::invalidateLater(min(86400000,ceiling(min(later_windows)*1000)),session)
       }
+      now <- Sys.time()
+      add_badge <- function(tile,player,index){
+        if(!nzchar(mvp_text(player$id)))return(tile)
+        club <- mvp_text(player$teamId)
+        fixture <- round_fixtures[nzchar(club) & (round_fixtures$home_id %in% club | round_fixtures$away_id %in% club),,drop=FALSE]
+        htmltools::tagAppendChildren(tile,live_sub_xi_badge(player,fixture,eligible_fixtures,feed,
+          session$ns(paste0("club-xi-player-",index)),now))
+      }
       controls <- function(tile,i){
         player <- o$lineup$players[[i]]
         if(is.null(player))return(tile)
-        badge <- club_xi_label(feed,player,round_fixtures)
-        if(!is.null(badge))tile <- htmltools::tagAppendChildren(tile,
-          shiny::tags$small(class=if(badge$warning)"fm-club-xi-warning" else "fm-live-sub-reason",
-            title=badge$title,badge$text))
+        tile <- add_badge(tile,player,i)
         if(is.null(pending)&&length(o$choices[[i]]))
           tile <- htmltools::tagAppendChildren(tile,live_sub_button(session$ns,event("starter",player=player$id),
             shiny::icon("right-left"),title=paste("Substitute",player$name),
@@ -355,7 +378,8 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
         if(identical(state$xi_note$key,s$key) &&
            !isTRUE(feed$matches[[state$xi_note$fixture]]$checked>=state$xi_note$at))
           shiny::div(role="status",state$xi_note$message),
-        round_lineup_pitch_ui(data$answer,controls,vapply(o$slots,function(slot)slot$locked,logical(1))),chooser,
+        round_lineup_pitch_ui(data$answer,controls,vapply(o$slots,function(slot)slot$locked,logical(1)),
+          bench_control=function(tile,i)add_badge(tile,o$lineup$bench[[i]],11L+i)),chooser,
         if(identical(state$feedback$key,s$key))shiny::div(role="status",state$feedback$message),
         if(identical(pending$key,s$key)&&isTRUE(pending$uncertain))button("verify","Check official lineup"),
         if(identical(state$save_failed$key,s$key))button("persist","Retry saving the observed lineup"))

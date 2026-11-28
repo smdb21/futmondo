@@ -2888,3 +2888,7 @@ Implemented the interactive single-fixture check for live and historical Lineup 
 ## Club XI countdown · 2026-11-28
 
 Implemented compact club XI controls on the two owned current-round pitches. Users can see how long remains until a check opens and tap **?** for the fixture and timing details. [Lineup module](lineup_module.md#announced-club-starting-elevens)
+
+## Club XI badges on players · 2026-11-28
+
+Implemented player-specific status and help on the owned starting XI and fantasy bench. Saved Elche sheets can be replayed for the two verified player identities. [Player badge behavior and identity evidence](lineup_module.md#player-badges-and-saved-elche-identities--2026-11-28)

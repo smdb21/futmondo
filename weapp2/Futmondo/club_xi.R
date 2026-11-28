@@ -120,7 +120,35 @@ club_xi_collect <- function(fixtures, prior, context, now, saved, fetch, request
     result$profiles <- result$profiles[intersect(names(result$profiles),as.character(roster$id))]
     result$clubs <- result$clubs[intersect(names(result$clubs),unique(c(fixtures$home_id,fixtures$away_id)))]
   }
-  result
+  club_xi_restore_links(result)
+}
+
+# These player identities are corroborated by Elche's registered squad and the
+# two source catalogues. Verdicts always come from the saved fixture sheet.
+club_xi_restore_links <- function(feed) {
+  links <- c("6a97485245b9f5051107c1e9"="323286","607b5df9e292620d106cbb8e"="265995")
+  for(id in names(feed$matches)){
+    m <- feed$matches[[id]]
+    side <- match("51b889b1e401a15f2c0000f0",c(m$home_id,m$away_id))
+    missing <- intersect(names(links),unlist(m$unresolved,use.names=FALSE))
+    if(is.na(side)||!identical(m$status,"confirmed")||!length(missing)||!is.character(m$evidence))next
+    sheet <- tryCatch(jsonlite::fromJSON(m$evidence,simplifyVector=FALSE),error=function(e)NULL)
+    if(!identical(sheet$teams[[c("home","away")[side]]],"3751"))next
+    club_rows <- sheet$rows[["3751"]]
+    ids <- vapply(club_rows,function(p)mvp_text(p$id),character(1))
+    other <- unlist(lapply(sheet$rows[setdiff(names(sheet$rows),"3751")],function(rows)
+      vapply(rows,function(p)mvp_text(p$id),character(1))),use.names=FALSE)
+    for(player in missing){
+      hit <- which(ids==links[[player]])
+      if(length(hit)!=1L||links[[player]] %in% other)next
+      verdict <- club_rows[[hit]]$verdict
+      if(!isTRUE(verdict %in% c("starting","benched")))next
+      m$players[[player]] <- verdict
+      m$unresolved <- m$unresolved[!unlist(m$unresolved,use.names=FALSE) %in% player]
+    }
+    feed$matches[[id]] <- m
+  }
+  feed
 }
 
 club_xi_label <- function(feed, player, fixtures, now=Sys.time()) {
@@ -135,8 +163,8 @@ club_xi_label <- function(feed, player, fixtures, now=Sys.time()) {
   observed <- fm_number(m$observed)
   if(identical(m$status,"confirmed") && is.finite(observed) && observed<=as.numeric(now)){
     label <- switch(mvp_text(verdict),starting="Confirmed starter",benched="On club bench",
-      absent="Not in club’s starting XI","Player match unconfirmed")
-    return(list(text=label,warning=isTRUE(verdict %in% c("absent","benched")),
+      absent="Not in club’s starting XI","Club XI unconfirmed for this player")
+    return(list(text=label,verdict=mvp_text(verdict),warning=isTRUE(verdict %in% c("absent","benched")),
       title=paste("StrikerAPI · Club announcement observed",fm_format_datetime(observed))))
   }
   text <- switch(m$status,outside_window="Kickoff reached",pending="Club XI not announced yet",catalog_pending="Waiting for club roster",
@@ -157,7 +185,7 @@ club_xi_source <- function(session,active,login,championship,scope) {
     if(status!="ready")return(list(status=status))
     if(!fm_worker_configured()||!isTRUE(fm_worker_mode(s$ctx$account_id)))return(list(status="offline"))
     snapshot <- read(login=login(),championship_id=championship(),manual_only=TRUE)
-    snapshot$data$club_xi %||% list(status="ready",matches=list())
+    club_xi_restore_links(snapshot$data$club_xi %||% list(status="ready",matches=list()))
   })
 }
 

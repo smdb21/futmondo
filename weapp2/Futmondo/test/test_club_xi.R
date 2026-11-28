@@ -78,3 +78,22 @@ reads <- character()
 elapsed <- system.time(for(i in 1:20)invisible(collect(rows=season)))[["elapsed"]]
 stopifnot(!length(reads))
 cat(sprintf("PASS verified, unresolved, stale and rescheduled XIs, profile reuse and durable replay. Quiet 380-fixture calendar %.1f ms/pass with zero reads.\n",elapsed*50))
+
+# The 28 November Elche team sheet has separate fantasy and provider IDs.
+ids <- c("6a97485245b9f5051107c1e9","607b5df9e292620d106cbb8e")
+saved_sheet <- list(teams=list(home="3751",away="atleti"),rows=list(
+  `3751`=list(list(id="323286",verdict="starting"),list(id="265995",verdict="starting")),
+  atleti=list()))
+elche <- list(home_id="51b889b1e401a15f2c0000f0",away_id="away",status="confirmed",
+  evidence=as.character(jsonlite::toJSON(saved_sheet,auto_unbox=TRUE)),players=list(),unresolved=as.list(ids))
+repair <- function(m)club_xi_restore_links(list(matches=list(game=m)))$matches$game
+resolved <- repair(elche)
+stopifnot(identical(unname(unlist(resolved$players)),rep("starting",2)),!length(resolved$unresolved),
+  identical(repair(resolved),resolved))
+saved_sheet$rows[["3751"]][[1]]$verdict <- "benched"
+saved_sheet$rows$atleti <- list(list(id="265995",verdict="starting"))
+elche$evidence <- as.character(jsonlite::toJSON(saved_sheet,auto_unbox=TRUE))
+stopifnot(identical(repair(elche)$players[[ids[1]]],"benched"),is.null(repair(elche)$players[[ids[2]]]))
+elche$home_id <- "other"
+stopifnot(!length(repair(elche)$players))
+cat("PASS Elche provider identity replay, changing verdict, conflicting sides and club isolation\n")

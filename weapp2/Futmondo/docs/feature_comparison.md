@@ -534,3 +534,7 @@ Futmondo’s guide describes tapping a live or completed fixture to see player p
 ## Club XI countdown · 2026-11-28
 
 Futmondo documents a countdown to the next round on its Lineup screen. LigaRadar’s locked club XI timer counts down to the next permitted manual team-sheet check for a specific fixture. The existing Advanced club XI feature covers this presentation change. The official comparison used the published lineup guide and release notes. [Official lineup release notes](https://magazine.futmondo.com/novedades-en-la-nueva-app-de-futmondo/) · [Official manual coach guide](https://help.futmondo.com/article/158-entrenador-manual)
+
+## Club XI badges on players · 2026-11-28
+
+Futmondo describes its bench as the fantasy squad’s substitutes. LigaRadar displays the real club’s published team-sheet status directly on fantasy starter and substitute tiles, including a checkmark when a fantasy substitute starts for the club. The existing Advanced team-sheet entry covers this presentation. The official guide was reviewed without accessing a signed-in official session. [Futmondo manual coach guide](https://help.futmondo.com/article/158-entrenador-manual)

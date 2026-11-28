@@ -96,8 +96,8 @@ stopifnot(length(buttons)==1L,grepl("club_xi",xml2::xml_attr(buttons[1],"data-ev
   length(locked)==2L,all(is.na(xml2::xml_attr(locked,"onclick"))),all(is.na(xml2::xml_attr(locked,"data-event"))),
   xml2::xml_text(xml2::xml_find_first(locked[1],".//*[@data-format='minutes']"))=="01:15",
   grepl("No more checks",xml2::xml_attr(locked[2],"aria-label")),length(xml2::xml_find_all(locked[2],".//*[@data-deadline]"))==0L,
-  length(xml2::xml_find_all(controls,"//summary[@aria-label='Club XI check help']"))==1L)
-cat("PASS countdown, ready action, exhausted check, crest fallback and accessible help\n")
+  length(xml2::xml_find_all(controls,"//summary"))==0L)
+cat("PASS countdown, ready action, exhausted check, crest fallback and compact fixture controls\n")
 
 if("--browser" %in% commandArgs(TRUE)){
   matches$matches[[3]] <- list(id="fixture3",status="P",date=stamp(clock-60),

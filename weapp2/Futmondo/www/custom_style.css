@@ -1989,22 +1989,18 @@ html[data-fm-theme="light"] .fm-lineup-order { color: #334155; }
 
 .fm-live-sub-picker { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-block:1rem; }
 .fm-live-sub-picker p { flex-basis:100%; margin:0; }
-.fm-live-sub-reason { display:block; overflow-wrap:anywhere; }
 .fm-round-lineup .fm-lineup-player button { max-width:100%; padding:.25rem .5rem; }
-
-.fm-club-xi-warning { display:block; font-weight:700; color:var(--fm-warning,#b38012); overflow-wrap:anywhere; }
 
 .fm-club-xi-checks { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; margin-block:6px; }
 .fm-club-xi-checks .btn, .fm-xi-locked { display:inline-flex; align-items:center; gap:6px; min-height:40px; max-width:100%; }
 .fm-xi-club { display:inline-grid; place-items:center; min-width:22px; font-size:11px; font-weight:700; }
 .fm-xi-club img { object-fit:contain; }
 .fm-club-xi-checks .fm-browser-countdown { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.fm-xi-help { min-width:0; max-width:100%; }
-.fm-xi-help[open] { flex-basis:100%; }
-.fm-xi-help summary { display:inline-grid; place-items:center; list-style:none; min-width:40px; min-height:40px; cursor:pointer; font-weight:700; }
-.fm-xi-help summary::-webkit-details-marker { display:none; }
-.fm-xi-help summary:focus-visible { outline:2px solid currentColor; }
-.fm-xi-help ul { padding-inline-start:1.3em; }
-.fm-xi-help div { max-width:55ch; overflow-wrap:anywhere; }
+.fm-round-lineup .fm-lineup-player .fm-xi-badge { display:inline-grid; place-items:center; min-width:26px; min-height:26px; padding:0; border:1px solid currentColor; border-radius:50%; background:#fff; color:#374151; font-weight:700; line-height:1; }
+.fm-round-lineup .fm-lineup-player .fm-xi-starter { background:#14532d; color:#fff; }
+.fm-xi-badge:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.fm-xi-player-info { position:fixed; inset:0; margin:auto; width:min(21rem,calc(100vw - 32px)); height:fit-content; padding:16px; border:1px solid var(--fm-border,#cbd5e1); border-radius:8px; background:var(--fm-surface,#fff); color:var(--fm-text,#17251d); text-align:start; font-size:14px; }
+.fm-xi-player-info p { margin:6px 0; }
+.fm-xi-player-info::backdrop { background:#0004; }
 .fm-xi-locked { color:var(--fm-muted,#647067); padding-inline:6px; cursor:default; }
 .fm-xi-locked img { filter:grayscale(1); }
