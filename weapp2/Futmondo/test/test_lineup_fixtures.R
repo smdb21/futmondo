@@ -46,7 +46,7 @@ stopifnot(league_fixture_matches_current(matches),identical(selected$rows$home_l
  lineup_fixture_crest_url('club')==paste0(TEAM_LOGO_URL,'club.png'),
  lineup_fixture_crest_url('club.webp')==paste0(TEAM_LOGO_URL,'club.webp'))
 for(logo in c('',NA,'javascript:alert(1)','../club.png','http://example.invalid/club.png'))stopifnot(lineup_fixture_crest_url(logo)=='')
-legacy<-matches;legacy$version<-1L;legacy$rows[c('home_logo','away_logo')]<-NULL
+legacy<-matches;legacy$version<-1L;legacy$rows[c('home_logo','away_logo','home_score','away_score','minute')]<-NULL
 decoded<-league_fixture_matches_decode(jsonlite::fromJSON(jsonlite::toJSON(legacy,auto_unbox=TRUE),simplifyVector=FALSE))
 data<-rounds;attr(data,'fixture_calendar')$matches<-decoded
 stopifnot(league_fixture_matches_valid(decoded),!league_fixture_matches_current(decoded),

@@ -52,7 +52,7 @@ for(kind in c('missing_time','future_time','missing_deadline','partial','failed'
  stopifnot(!nzchar(view(stored=bad)$rows$home_logo),nrow(view(stored=bad)$rows)==1L)
 }
 legacy<-rounds;attr(legacy,'fixture_calendar')$matches$version<-1L
-attr(legacy,'fixture_calendar')$matches$rows[c('home_logo','away_logo')]<-NULL
+attr(legacy,'fixture_calendar')$matches$rows[c('home_logo','away_logo','home_score','away_score','minute')]<-NULL
 stopifnot(view(legacy)$rows$home_logo=='observed-home.png')
 direct<-rounds;attr(direct,'fixture_calendar')$matches$rows$home_logo<-'direct-home.png'
 stopifnot(view(direct)$rows$home_logo=='direct-home.png',view(direct)$rows$away_logo=='observed-away.png')

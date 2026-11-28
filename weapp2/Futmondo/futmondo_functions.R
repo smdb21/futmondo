@@ -208,6 +208,9 @@ get_finished_rounds <- function(login, championship_id) {
     attr(rounds,"fixture_calendar")<-fixtures
     if(identical(fixtures$status,'ok')){
       attr(rounds,'fixture_windows') <- lineup_fixture_windows(rounds,fixtures$matches)
+      attr(rounds,'score_check_at') <- league_fixture_score_check(fixtures$matches$rows,fixtures$observed_at)
+      if(is.finite(fm_number(fixtures$valid_until)))
+        attr(rounds,'valid_until') <- min(c(attr(rounds,'valid_until'),fixtures$valid_until))
     }
   }
   rounds

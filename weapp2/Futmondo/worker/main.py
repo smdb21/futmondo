@@ -965,6 +965,16 @@ class Worker:
         if not await self.store.rpc('publish', p_account=job['account_id'], p_key=job['resource_key'], p_owner=owner,
                                     p_generation=job['generation'], p_manifest=manifest):
             raise WorkerFailure('access_revoked')
+        score_check = result.get('score_check_at')
+        if (descriptor['handler'] == 'get_finished_rounds' and type(score_check) in (float, int)
+                and 0 < score_check < time.time() + job['interval_seconds']):
+            # Only advance this successfully published run. Preserve an earlier
+            # manual refresh, a renewed generation or a subsequently claimed job.
+            due = stamp(max(time.time() + 60, score_check))
+            await self.store.request('PATCH', 'worker_jobs', params={
+                'account_id': 'eq.' + job['account_id'], 'resource_key': 'eq.' + resource_key,
+                'generation': 'eq.' + str(job['generation']), 'started_at': 'eq.' + job['started_at'],
+                'owner': 'is.null', 'due_at': 'gt.' + due}, json={'due_at': due})
         await self.enqueue_discoveries(job, owner, result.get('discoveries', []))
         self.job_count += 1
 

@@ -199,6 +199,34 @@ lineup_match_points <- function(player, mode, custom=NULL) {
   if(!length(values)||anyNA(values))NA_real_ else sum(values)
 }
 
+# The official calendar card shows a score only for a final or a reported
+# minute. Scheduled sides may already carry placeholder zeroes.
+lineup_fixture_result <- function(row, observed_at, detail=NULL) {
+  result <- function(status,minute,home,away,stamp) {
+    minute <- league_fixture_count(minute)
+    goals <- c(league_fixture_count(home),league_fixture_count(away))
+    if(any(!nzchar(goals)))return(NULL)
+    final <- identical(status,'F')
+    phase <- tolower(mvp_text(status))
+    playing <- phase %in% c('first half','second half','half time','half-time','extra time','live')
+    if(!final){
+      if(phase %in% c('p','pending','scheduled','postponed') ||
+         (!playing && !isTRUE(fm_number(minute)>0)) ||
+         isTRUE(fm_time(row$kickoff)>fm_time(stamp)))return(NULL)
+    }
+    label <- if(final)'Finished' else if(nzchar(minute))paste0(minute,'′') else status
+    list(score=paste(goals,collapse=' – '),label=label,
+      final=final,observed_at=stamp)
+  }
+  calendar <- result(row$status,row$minute,row$home_score,row$away_score,observed_at)
+  if(!lineup_match_same_fixture(detail,row)||length(detail$score)!=2L)return(calendar)
+  other <- result(detail$status,detail$minute,detail$score[1L],detail$score[2L],detail$observed_at)
+  if(is.null(other))return(calendar)
+  if(is.null(calendar))return(if(identical(row$status,'F')&&!other$final)NULL else other)
+  if(calendar$final!=other$final)return(if(calendar$final)calendar else other)
+  if(isTRUE(fm_time(other$observed_at)>fm_time(calendar$observed_at)))other else calendar
+}
+
 lineup_match_status <- function(detail, fixture, now=Sys.time()) {
   status <- mvp_text(detail$status,mvp_text(fixture$status))
   if(!nzchar(status))status <- mvp_text(fixture$status)

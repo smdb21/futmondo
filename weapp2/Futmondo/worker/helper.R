@@ -647,6 +647,7 @@ fm_worker_run<-function(descriptor){
  deadline<-if(is.numeric(original_deadline)&&length(original_deadline)==1L&&is.finite(original_deadline))
   rival_finance_stamp(as.POSIXct(original_deadline,origin='1970-01-01',tz='UTC'))else NULL
  list(type='result',value=fm_worker_encode(value),observed_at=rival_finance_stamp(observed),checked_at=rival_finance_stamp(),valid_until=deadline,
+  score_check_at=if(handler=='get_finished_rounds')attr(value,'score_check_at'),
   status=status,completeness=completeness,resources=unname(produced[setdiff(names(produced),descriptor$resource_key)]),discoveries=env$fm_worker_discover(handler,value,ctx,auth,league_refresh=isTRUE(descriptor$league_refresh)))
 }
 fm_pipe_send(list(type='ready',version=1L))

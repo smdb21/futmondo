@@ -156,7 +156,7 @@ stopifnot(fixture$calendar_reads==reads_before+2L,fixture$writes==writes_before+
  nrow(attr(repaired,'fixture_calendar')$matches$rounds)==38L)
 cat('PASS incomplete persisted fixture identity coverage is reacquired and replaced by the complete source observation\n')
 fixture$stored[[1]]$payload$fixture_matches$version<-1L
-fixture$stored[[1]]$payload$fixture_matches$rows[c('home_logo','away_logo')]<-NULL
+fixture$stored[[1]]$payload$fixture_matches$rows[c('home_logo','away_logo','home_score','away_score','minute')]<-NULL
 reads_before<-fixture$calendar_reads;writes_before<-fixture$writes
 fixture$mode<-'missing';clear_api_cache();kept<-read_rounds()
 stopifnot(fixture$calendar_reads==reads_before+1L,fixture$writes==writes_before,
@@ -171,4 +171,18 @@ clear_api_cache();crest_reuse<-read_rounds()
 stopifnot(fixture$calendar_reads==reads_before+1L,fixture$writes==writes_before+1L,
  identical(attr(crest_reuse,'fixture_calendar')$matches,attr(with_crests,'fixture_calendar')$matches))
 cat('PASS a legacy fixture calendar acquires crest fields once, persists them and reuses them after restart without another source request or write\n')
-cat('LINEUP ROUND CATALOG: 9 groups passed / 0 failed\n')
+# Upgrade the deployed crest-only snapshot and replay the actual score pair.
+fixture$stored[[1]]$payload$fixture_matches$version<-2L
+fixture$stored[[1]]$payload$fixture_matches$rows[c('home_score','away_score','minute')]<-NULL
+one<-which(vapply(calendar$rounds,function(r)r$number==1,logical(1)))
+game<-calendar$rounds[[one]]$matches[[1]]
+game$st<-'F';game$h$score<-0L;game$a$score<-1L;game$info$min<-90L
+calendar$rounds[[one]]$matches[[1]]<-game
+reads_before<-fixture$calendar_reads;writes_before<-fixture$writes
+clear_api_cache();invisible(read_rounds());clear_api_cache();score_replay<-read_rounds()
+restored<-attr(score_replay,'fixture_calendar')
+game<-subset(restored$matches$rows,round_id=='r1')
+stopifnot(lineup_fixture_result(game,restored$observed_at)$score=='0 – 1',
+  fixture$calendar_reads==reads_before+1L,fixture$writes==writes_before+1L)
+cat('PASS v2 calendar backfills historical scores in one bulk request and reuses them after restart\n')
+cat('LINEUP ROUND CATALOG: 10 groups passed / 0 failed\n')

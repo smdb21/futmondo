@@ -2876,3 +2876,7 @@ Implemented locally. Both ends of the animated and static loading pitch have net
 ## Current round match cards · 2026-11-28
 
 Implemented and verified locally. Lineup now shows the selected in-progress round’s matches below the pitch using the existing stored calendar and match details. [Lineup behavior](lineup_module.md#current-round-match-cards--2026-11-28)
+
+## Lineup match results · 2026-11-28
+
+Implemented and verified locally. The existing worker calendar carries live and final scores for active and historical rounds, with fixture-timed checks during play. Cards and dialogs can display results independently of player points. [Result contract](lineup_module.md#live-and-final-match-results--2026-11-28)

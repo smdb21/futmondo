@@ -522,3 +522,7 @@ Futmondo’s lineup guide ties round start to the first match. Its round 23 anno
 ## Current round match cards · 2026-11-28
 
 Futmondo documents a clock icon on its Lineup page for opening live and finished matches and viewing both teams’ player points. LigaRadar now places its existing match cards below the pitch for the selected round in progress. The signed-in official layout was not verified. [Official guide, Partidos en directo](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official app](https://app.futmondo.com/)
+
+## Live match results on Lineup · 2026-11-28
+
+Futmondo’s web client displays both club scores during a match and after full time. Its guide describes opening match cards during and after play. LigaRadar shows those shared results under the lineup, supports earlier rounds, and reuses the saved league calendar while player points load independently. The public client, existing match capture and offline card behavior were checked. The login inventory continues to describe the existing lineup feature. [Official web client](https://app.futmondo.com/main.dart.js) · [Official match-card guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo)

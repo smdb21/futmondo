@@ -532,13 +532,35 @@ award_fixture_calendar_valid <- function(rows) {
 }
 # Public official client: rounds[].matches[] has _id/id, h/a club objects,
 # info.date and st. Whitelist display facts instead of retaining raw responses.
-league_fixture_empty <- function(version=2L) {
+league_fixture_empty <- function(version=3L) {
   rows<-data.frame(round_id=character(),match_id=character(),home_id=character(),home_name=character(),home_logo=character(),
     away_id=character(),away_name=character(),away_logo=character(),kickoff=character(),status=character(),stringsAsFactors=FALSE)
+  if(isTRUE(version==3))rows[c('home_score','away_score','minute')]<-list(character(),character(),character())
   if(identical(version,1L)||identical(version,1))rows[c('home_logo','away_logo')]<-NULL
   rows
 }
-league_fixture_matches_current <- function(value) is.list(value)&&(identical(value$version,2L)||identical(value$version,2))
+league_fixture_matches_current <- function(value) is.list(value)&&isTRUE(value$version==3)
+# Keep explicit zero and reject nested, negative, fractional and missing values.
+league_fixture_count <- function(value) {
+  if(length(value)!=1L || !(is.numeric(value)||is.character(value)))return('')
+  text <- as.character(value)
+  if(!is.na(text) && grepl('^[0-9]{1,3}$',text))as.character(as.integer(text)) else ''
+}
+
+# Match results use the official card's score and minute fields. The worker
+# can shorten the ordinary interval near kickoff or during a bounded match.
+league_fixture_score_check <- function(rows,observed_at) {
+  if(!is.data.frame(rows)||!nrow(rows))return(NULL)
+  unfinished <- rows$status!='F'
+  kickoff <- as.numeric(fm_time(rows$kickoff[unfinished]))
+  observed <- as.numeric(fm_time(observed_at))
+  if(length(observed)!=1L||!is.finite(observed))return(NULL)
+  kickoff <- kickoff[is.finite(kickoff)]
+  future <- kickoff[kickoff>observed]
+  due <- c(future,if(any(kickoff<=observed & kickoff>observed-4*3600))observed+120)
+  if(length(due))min(due) else NULL
+}
+
 league_fixture_matches <- function(records) {
   rounds<-list();rows<-list()
   for(round in mvp_records(records)){
@@ -558,7 +580,10 @@ league_fixture_matches <- function(records) {
       if(is.na(fm_time(date)))date<-''
       data.frame(round_id=id,match_id=mvp_text(match$`_id` %||% match$id),
         home_id=home$id,home_name=home$name,home_logo=home$logo,away_id=away$id,away_name=away$name,away_logo=away$logo,
-        kickoff=date,status=mvp_text(match$st),stringsAsFactors=FALSE)
+        kickoff=date,status=mvp_text(match$st),
+        home_score=league_fixture_count(if(is.list(match$h))match$h$score),
+        away_score=league_fixture_count(if(is.list(match$a))match$a$score),
+        minute=league_fixture_count(if(is.list(match$info))match$info$min),stringsAsFactors=FALSE)
     })))
     # Conflicting identities do not become repeated games or a complete schedule.
     duplicate<-duplicated(parsed$match_id)|duplicated(parsed$match_id,fromLast=TRUE)
@@ -569,11 +594,11 @@ league_fixture_matches <- function(records) {
     rounds[[length(rounds)+1L]]<-data.frame(round_id=id,fixture_count=if(!is.na(count)&&count<=50L)count else NA_integer_,complete=complete)
     rows[[length(rows)+1L]]<-parsed
   }
-  list(version=2L,rounds=dplyr::bind_rows(c(list(data.frame(round_id=character(),fixture_count=integer(),complete=logical())),rounds)),
+  list(version=3L,rounds=dplyr::bind_rows(c(list(data.frame(round_id=character(),fixture_count=integer(),complete=logical())),rounds)),
     rows=dplyr::bind_rows(c(list(league_fixture_empty()),rows)))
 }
 league_fixture_matches_valid <- function(value,round_ids=NULL) {
-  if(!is.list(value)||!is.numeric(value$version)||length(value$version)!=1L||is.na(value$version)||!value$version%in%c(1,2))return(FALSE)
+  if(!is.list(value)||!is.numeric(value$version)||length(value$version)!=1L||is.na(value$version)||!value$version%in%c(1,2,3))return(FALSE)
   rounds<-value$rounds;rows<-value$rows
   if(!is.data.frame(rounds)||nrow(rounds)<1L||nrow(rounds)>120L||!identical(names(rounds),c('round_id','fixture_count','complete'))||
      !is.character(rounds$round_id)||anyNA(rounds$round_id)||any(!nzchar(rounds$round_id))||anyDuplicated(rounds$round_id)||
@@ -584,6 +609,7 @@ league_fixture_matches_valid <- function(value,round_ids=NULL) {
      !all(vapply(rows,function(x)is.character(x)&&!anyNA(x),logical(1)))||
      any(!rows$round_id%in%rounds$round_id)||any(!nzchar(rows$match_id))||anyDuplicated(paste(rows$round_id,rows$match_id))||
      any(nzchar(rows$kickoff)&is.na(fm_time(rows$kickoff))))return(FALSE)
+  if(isTRUE(value$version==3) && any(!grepl('^([0-9]{1,3})?$',unlist(rows[c('home_score','away_score','minute')],use.names=FALSE))))return(FALSE)
   all(vapply(seq_len(nrow(rounds)),function(i){
     games<-rows[rows$round_id==rounds$round_id[i],,drop=FALSE];count<-rounds$fixture_count[i]
     if(nrow(games)>50L||(!is.na(count)&&nrow(games)>count))return(FALSE)
@@ -747,7 +773,7 @@ get_award_round_metadata <- function(login,championship_id,league_id,refresh=FAL
         row<-saved[[1]];payload<-row$payload
         if(!is.list(payload))payload<-list()
         restored<-award_calendar_rows_decode(payload$rows)
-        stamp<-fm_time(row$observed_at);deadline<-fm_number(payload$valid_until);now<-as.numeric(Sys.time())
+        stamp<-fm_time(row$observed_at);deadline<-fm_number(payload$valid_until);now<-as.numeric(base::Sys.time())
         if(is.list(payload)&&identical(payload$kind,"league_round_calendar")&&fm_number(payload$version)%in%c(1,2)&&
            same_scope(payload$scope,FALSE)&&identical(payload$completeness,"complete")&&
            all(vapply(c("account_id","championship_id","competition_id","season"),function(field)identical(mvp_text(row[[field]]),context[[field]]),logical(1)))&&
@@ -781,7 +807,7 @@ get_award_round_metadata <- function(login,championship_id,league_id,refresh=FAL
   result<-get_cached_data(resource,{
     saved<-if(!isTRUE(refresh))read_saved()
     after <- fm_time(get0(".futmondo_request_context",inherits=TRUE)$refresh_after)
-    if(!is.null(saved)&&same_scope(saved$scope)&&as.numeric(Sys.time())<saved$valid_until&&
+    if(!is.null(saved)&&same_scope(saved$scope)&&as.numeric(base::Sys.time())<saved$valid_until&&
        (!length(after)||isTRUE(attr(saved,"observed_at")>=after)))return(saved)
     failed<-function(response){
       # A source failure cannot undo an observed partial phase. Keep only the
@@ -819,8 +845,11 @@ get_award_round_metadata <- function(login,championship_id,league_id,refresh=FAL
         is_finished=if(round_is_finished(round))TRUE else if(unfinished||status%in%c("active","playing","in_progress","running"))FALSE else NA,
         status=status,stringsAsFactors=FALSE)
     }))
-    stamp<-Sys.time();deadline<-as.numeric(stamp)+ttl
-    result<-list(status="ok",rows=rows,fixture_rounds=award_fixture_calendar(records),fixture_matches=league_fixture_matches(records),
+    stamp<-attr(response,'observed_at') %||% Sys.time()
+    games<-league_fixture_matches(records)
+    score_check<-league_fixture_score_check(games$rows,stamp)
+    deadline<-min(c(as.numeric(stamp)+ttl,score_check))
+    result<-list(status="ok",rows=rows,fixture_rounds=award_fixture_calendar(records),fixture_matches=games,
       scope=scope,complete=length(records)==nrow(rows)&&award_calendar_rows_valid(rows),valid_until=deadline)
     attr(result,"observed_at")<-stamp
     result

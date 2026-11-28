@@ -7062,3 +7062,11 @@ Both goals share cached geometry, the pitch projection and the frame clock. They
 ## Current round match cards · 2026-11-28
 
 Offline Shiny checks switched between two selectable rounds, opened a finished game from Current round and verified that switching rounds closed it. The two views reused one stored match-detail read and made zero Futmondo requests. The existing fixture, crest and live substitution checks passed. The calendar selector took 0.018 seconds for a 380-fixture test calendar. Current round renders one list with the existing mobile layout and adds no polling timer. Production mobile verification remains open.
+
+## Lineup match results · 2026-11-28
+
+The old fixture card always rendered “vs”. The calendar parser discarded both score fields. The production player-detail job reported `source_unavailable` at inspection while the independently saved calendar already distinguished first-half and finished fixtures. The score path now uses the calendar directly.
+
+Offline checks covered a live 0–0, a final 0–0, scheduled zero placeholders before and after kickoff, missing goals, score changes in an open dialog, older-round selection and the v2 database upgrade. One bulk request backfilled the fixtures. Restart reused the saved scores with zero additional source reads or writes. The worker scheduling check verified the guard on account, resource, generation, claim time, ownership and earlier deadlines. All 47 Python worker tests passed. The Shiny lifecycle passed 14 checks and eight tabs.
+
+A 380-fixture calendar parsed in 0.35 s and occupied 204,096 bytes in the fixture benchmark. Selection and validation averaged 19 ms. Both views use the shared round resource. There is one extra scheduling update per accelerated publication and a two-minute target for the calendar job during play, shared across fixtures and viewers in that scope. These measurements use synthetic data. The tests did not use a production account.

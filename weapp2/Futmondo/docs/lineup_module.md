@@ -604,3 +604,13 @@ The Docker build records the lineup module and fixture helper hashes in the publ
 ## Current round match cards · 2026-11-28
 
 Current round displays match cards below the official pitch. The round selector controls both the pitch and the list, including when several rounds are in progress. Each card opens the existing match details. Switching rounds closes the previous match. The cards use the scoped, database-backed calendar and retain its completeness and freshness notices.
+
+## Live and final match results · 2026-11-28
+
+Both Lineup views show home and away goals on the fixture card and in its dialog. On Upcoming lineup, the Match results selector opens earlier rounds of the same season. An open dialog follows the latest saved observation for the selected fixture. A final takes precedence over a live observation. For two observations of the same phase, the newer complete score pair wins. Upcoming games keep “vs”. A scoreless draw requires two published zeroes and evidence of play or finality.
+
+The official calendar request is an authenticated POST to `/2/league/matches` with `query.leagueId` set to the source competition ID. The client’s `cwe`, `ces` and `Ij` parse `answer.rounds[].matches[]`. Its calendar card passes `h.score`, `a.score`, `info.min` and `st` to the score renderer. The local match-detail capture corroborates the side score pair for a finished fixture. The November 28 stored calendar also contained the live phase `First Half`. Bundle SHA-256 `08202076259d1678c7557478771d3aa38b5099f42044630569c704fdb7a7cd1c`. [Official client](https://app.futmondo.com/main.dart.js)
+
+`league_fixture_matches()` version 3 adds `home_score`, `away_score` and `minute` to the existing scoped database calendar. Empty fields remain unknown. Earlier snapshot formats remain readable and the factual worker upgrades them on acquisition. `lineup_fixture_result()` uses these fields independently of the player-points job. An open dialog can also use a matching saved detail. Selecting a past round or opening a card requires no Futmondo request.
+
+`league_fixture_score_check()` identifies the next kickoff or a two-minute check during the first four hours after an unfinished fixture’s kickoff. The worker shortens the calendar’s validity and advances its own due time only when earlier than the normal sweep. Final fixtures leave the accelerated schedule. Worker availability, queue delay and Futmondo’s publication time determine when a change reaches the screen.

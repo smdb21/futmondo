@@ -173,6 +173,20 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(writes[1][1], dict(p_account='fixture', p_league='l', p_team='mine',
             p_players=['candidate'], p_core=False, p_observed_request=refresh_job['league_refresh_at']))
 
+    async def test_calendar_match_window_advances_only_the_published_job(self):
+        handler = descriptor('get_finished_rounds')
+        job = dict(self.job, descriptor=handler, resource_key=handler['resource_key'], started_at=stamp())
+        result = dict(value={'kind':'integer','values':[1]}, status='ok', score_check_at=time.time()+120)
+        await self.worker.publish(job, 'owner', result)
+        updates = [kw for table, kw in self.store.calls if table == 'worker_jobs']
+        self.assertEqual(len(updates), 1)
+        due = updates[0]['json']['due_at']
+        self.assertEqual(updates[0]['params'], dict(account_id='eq.fixture',resource_key='eq.'+job['resource_key'],
+            generation='eq.1', started_at='eq.'+job['started_at'], owner='is.null', due_at='gt.'+due))
+        self.store.calls.clear()
+        await self.worker.publish(job, 'owner', dict(result, score_check_at=time.time()+86400))
+        self.assertFalse(any(table == 'worker_jobs' for table, _ in self.store.calls))
+
     async def test_snapshot_chunk_batches_are_bounded_and_publish_last(self):
         value={'kind':'character','values':[os.urandom(750000).hex()]}
         await self.worker.publish(self.job,'owner',dict(value=value,observed_at=stamp(),status='ok'))

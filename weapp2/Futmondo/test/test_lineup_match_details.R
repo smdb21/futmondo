@@ -19,6 +19,12 @@ records <- list(list(`_id`='started',matches=list(make_game('final',now-14400,'F
 rounds <- data.frame(round_id=c('started','future'),round_number=13:14,
   begin_process=stamp(c(now-14400,now+36000)),is_finished=FALSE,
   status=c('running','pending'),partially_played=c(FALSE,TRUE))
+# Official calendar card fields: score is independent of goals/player points.
+records[[1]]$matches[[1]]$h$score <- 1
+records[[1]]$matches[[1]]$a$score <- 0
+records[[1]]$matches[[2]]$h$score <- records[[1]]$matches[[2]]$a$score <- 0
+records[[1]]$matches[[2]]$info$min <- 14
+records[[2]]$matches[[1]]$h$score <- records[[2]]$matches[[1]]$a$score <- 0
 games <- league_fixture_matches(records)
 attr(rounds,'fixture_calendar') <- list(matches=games,scope=ctx[c('account_id','championship_id','competition_id','season')],
   status='ok',observed_at=now-60,valid_until=as.numeric(now)+300)
@@ -36,6 +42,23 @@ raw_game <- function(id,started=FALSE){
     h=list(id=list(`_id`='home'),score=0,ps=lapply(1:12,function(i)played('Home',i))),
     a=list(id=list(`_id`='away'),score=1,ps=lapply(1:11,function(i)played('Away',i))))
 }
+calendar_score <- function(i)lineup_fixture_result(games$rows[i,,drop=FALSE],now-60)
+stopifnot(calendar_score(1)$score=='1 – 0',calendar_score(1)$final,
+  calendar_score(2)$score=='0 – 0',calendar_score(2)$label=='14′',is.null(calendar_score(3)),
+  league_fixture_score_check(games$rows,now)==as.numeric(now)+120,
+  league_fixture_score_check(games$rows[3,,drop=FALSE],now)==as.numeric(fm_time(games$rows$kickoff[3])),
+  is.null(league_fixture_score_check(games$rows[1,,drop=FALSE],now)))
+zero <- games$rows[2,,drop=FALSE];zero$status <- '';zero$minute <- '0'
+stopifnot(is.null(lineup_fixture_result(zero,now)))
+zero$status <- 'First Half'
+stopifnot(lineup_fixture_result(zero,now)$score=='0 – 0')
+zero$status <- 'scheduled';zero$minute <- '5'
+stopifnot(is.null(lineup_fixture_result(zero,now)))
+zero$status <- 'F';zero$minute <- ''
+stopifnot(lineup_fixture_result(zero,now)$final,lineup_fixture_result(zero,now)$score=='0 – 0')
+partial_score <- games$rows[2,,drop=FALSE];partial_score$away_score <- ''
+stopifnot(is.null(lineup_fixture_result(partial_score,now)),league_fixture_count(-1)=='',
+  league_fixture_count(list(0))=='',league_fixture_count('1.5')=='')
 fixture <- games$rows[1,,drop=FALSE]
 raw <- raw_game('final')
 detail <- lineup_match_parse(raw,fixture,now)
@@ -145,7 +168,11 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   championship_id=function()'league',user_team_id=function()'team',round_catalog=function()rounds,
   clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
   settle(session);before<-draft()
-  stopifnot(grepl('Latest started round',output$fixtures$html),db_match_requests==0L)
+  cards<-xml2::read_html(output$fixtures$html)
+  card<-function(id)xml2::xml_text(xml2::xml_find_first(cards,paste0('.//li[@data-match-id="',id,'"]')))
+  stopifnot(grepl('1 – 0',card('final')),grepl('Finished',card('final')),
+    grepl('0 – 0',card('live')),grepl('14′',card('live')),
+    grepl('vs',card('future-id')),grepl('Latest started round',output$fixtures$html),db_match_requests==0L)
   session$setInputs(match_open=list(id='future-id',round='future'));settle(session)
   stopifnot(grepl('Scheduled',output$match_header$html),db_match_requests==0L)
   session$setInputs(match_open=list(id='foreign',round='started'));settle(session)
@@ -171,6 +198,27 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
     grepl('future-id',html),!grepl('data-match-id="final"',html,fixed=TRUE),source_requests==0L)
 })
 cat('PASS match cards and modal restore durable observations, reuse across cards and perform no source calls\n')
+
+round_state <- shiny::reactiveVal(rounds)
+factual_read_adapter <- function(...)function(...)list(data=NULL)
+shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_token=function()auth,
+  championship_id=function()'league',user_team_id=function()'team',round_catalog=round_state,
+  clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
+  settle(session)
+  session$setInputs(match_open=list(id='live',round='started'));settle(session)
+  stopifnot(grepl('14′ · 0 – 0',output$match_header$html))
+  past<-make_game('previous',now-7*86400,'F');past$h$score<-3L;past$a$score<-1L
+  newer<-records;newer[[1]]$matches[[2]]$h$score<-1L;newer[[1]]$matches[[2]]$info$min<-22L
+  revised<-dplyr::bind_rows(round_state(),data.frame(round_id='prior',round_number=12L,begin_process=stamp(now-7*86400),is_finished=TRUE))
+  calendar<-attr(round_state(),'fixture_calendar');calendar$observed_at<-now
+  calendar$matches<-league_fixture_matches(c(newer,list(list(`_id`='prior',matches=list(past)))))
+  attr(revised,'fixture_calendar')<-calendar
+  round_state(revised);settle(session)
+  stopifnot(grepl('22′ · 1 – 0',output$match_header$html),grepl('Round 12',output$fixture_history_control$html))
+  session$setInputs(match_close=1,results_round='prior');settle(session)
+  stopifnot(grepl('Past results · Round 12',output$fixtures$html),grepl('3 – 1',output$fixtures$html),source_requests==0L)
+})
+cat('PASS calendar alone displays and updates live, final, historical and scoreless fixtures without player data or browser acquisition\n')
 
 # The split fixture list and editable XI advance independently in the module.
 base_time <- now
