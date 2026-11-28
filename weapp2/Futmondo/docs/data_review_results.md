@@ -7092,3 +7092,9 @@ Each visible countdown uses the existing browser clock and updates a text node w
 The production Striker response observed at 17:24:22 UTC includes Roy Revivo and Víctor Chust in Elche’s starting XI. Offline replay of the existing November 28 worker snapshot reproduced both unresolved IDs and then recovered both starting verdicts with the corrected reader. A separate fixture with a benched verdict, an ID on conflicting sides and a different club verified the safeguards.
 
 Chromium exercised player help at 320px, and both owned pitches at 390px and 1440px. It verified the fantasy bench starter checkmark, the club substitute’s badge, an unresolved indicator, and keyboard dismissal. Opening player help left the provider request count at zero. There is no extra timer, API or database read on a badge tap. The pitch renders up to fifteen small native popovers. Reconciliation inspects the saved sheet only when a verified unresolved ID is present. The 380-fixture quiet calendar averaged 12.9 ms per pass with zero reads. The offline lifecycle harness passed all 14 checks and eight tabs.
+
+## Club XI question mark timing · 2026-11-28
+
+The fixture control and player badge now use the same eligibility result and render timestamp. The regression checks exercised one second before first availability, exactly 90 minutes before kickoff, the retry boundary, an exhausted check and kickoff. In Chromium the open pitch had no unresolved badge or popover during the wait. The question mark appeared when the clipboard became available without a refresh or provider request. The test exercised the mobile transition at 320px and both owned views at 390px and 1440px.
+
+Rendering reuses the existing deadline timer, saved verdicts and eligible fixture rows. Waiting players now produce no badge markup. The change adds no polling or database reads. The existing quiet-calendar check measured 12.9 ms per pass for 380 fixtures with zero reads.

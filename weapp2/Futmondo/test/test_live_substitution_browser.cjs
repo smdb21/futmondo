@@ -22,7 +22,7 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
           assert.equal(await tile.getByRole('button',{name:/^Substitute /}).count(),0);
         }
         const unknown = pitch.locator('[data-player-id="Unknown"]');
-        assert.equal(await unknown.locator('.fm-lineup-lock,[data-event]').count(),0);
+        assert.equal(await unknown.locator('.fm-lineup-lock,[data-event],.fm-xi-badge').count(),0);
         assert.doesNotMatch(await pitch.innerText(),/Club XI not checked|Locked by Futmondo|Match has started|Fixture (status unconfirmed|unavailable)|No eligible substitute/);
       }
       await checkLocks(live);
@@ -45,13 +45,7 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
         assert.match(first,/^\d{2}:\d{2}$/);
         assert.equal(await checks.locator('summary,.fm-xi-badge').count(),0);
         const field = live.locator('[data-player-id="Forward"]');
-        await field.getByRole('button',{name:'Forward · Club XI unconfirmed'}).click();
-        const info = field.getByRole('dialog');
-        await info.waitFor();
-        assert.match(await info.innerText(),/Next check/);
-        assert.ok(await info.evaluate(n=>n.getBoundingClientRect().right<=innerWidth));
-        assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
-        await info.getByRole('button',{name:'Close'}).click();
+        assert.equal(await field.locator('.fm-xi-badge,[popover]').count(),0);
         assert.ok(await checks.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
         await page.waitForFunction(value=>{
           const node=document.querySelector('#lineup-live-pitch .fm-browser-countdown');
@@ -59,6 +53,13 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
         },first);
         const ready = checks.getByRole('button',{name:'Check club XI · one vs other',exact:true});
         await ready.waitFor();
+        await field.getByRole('button',{name:'Forward · Club XI unconfirmed'}).click();
+        const info = field.getByRole('dialog');
+        await info.waitFor();
+        assert.match(await info.innerText(),/Club XI check available/);
+        assert.ok(await info.evaluate(n=>n.getBoundingClientRect().right<=innerWidth));
+        assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
+        await info.getByRole('button',{name:'Close'}).click();
         assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
         await page.setViewportSize({width,height:900});
         await ready.click();

@@ -2892,3 +2892,7 @@ Implemented compact club XI controls on the two owned current-round pitches. Use
 ## Club XI badges on players · 2026-11-28
 
 Implemented player-specific status and help on the owned starting XI and fantasy bench. Saved Elche sheets can be replayed for the two verified player identities. [Player badge behavior and identity evidence](lineup_module.md#player-badges-and-saved-elche-identities--2026-11-28)
+
+## Club XI question mark timing · 2026-11-28
+
+The owned pitch uses the fixture check window to decide when an unresolved starter or substitute gets a question mark. The existing deadline timer updates an open pitch automatically. [Lineup behavior](lineup_module.md#announced-club-starting-elevens)

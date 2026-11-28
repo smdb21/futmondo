@@ -172,12 +172,17 @@ live_sub_xi_badge <- function(player,fixture,checks,feed,id,now) {
   name <- mvp_text(player$name,player$id)
   label <- paste(name,status,sep=" · ")
   timing <- NULL
+  ready <- FALSE
   if(nrow(fixture)==1L){
     check <- checks[checks$match_id %in% fixture$match_id,,drop=FALSE]
     kickoff <- as.numeric(fm_time(fixture$kickoff))
-    if(nrow(check)==1L)timing <- if(check$available_at>=kickoff)"No more checks before kickoff" else
-      if(check$available_at>as.numeric(now))paste("Next check",fm_format_datetime(check$available_at)) else "Club XI check available"
+    if(nrow(check)==1L){
+      ready <- isTRUE(check$available_at<=as.numeric(now) && as.numeric(now)<kickoff)
+      timing <- if(ready)"Club XI check available" else if(check$available_at>=kickoff)"No more checks before kickoff" else
+        paste("Next check",fm_format_datetime(check$available_at))
+    }
   }
+  if(symbol=="?" && !ready)return(NULL)
   shiny::tagList(
     shiny::tags$button(type="button",class=paste("fm-xi-badge",if(identical(symbol,"✓"))"fm-xi-starter"),
       popovertarget=id,title=label,`aria-label`=label,if(symbol=="chair")shiny::icon("chair")else symbol),
@@ -328,19 +333,20 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
       button <- function(kind,label,...)live_sub_button(session$ns,event(kind,...),label)
       feed <- club_sheet()
       round_fixtures <- fixtures()
-      eligible_fixtures <- club_xi_checkable(feed,o$lineup$players,round_fixtures,holds=state$xi_holds)
+      now <- Sys.time()
+      eligible_fixtures <- club_xi_checkable(feed,o$lineup$players,round_fixtures,now,holds=state$xi_holds)
       if(mvp_text(feed$status) %in% c("ready","calendar_pending")){
         starts <- as.numeric(fm_time(round_fixtures$kickoff))-5400
-        remaining <- c(starts,eligible_fixtures$available_at)-as.numeric(Sys.time())
+        remaining <- c(starts,eligible_fixtures$available_at,as.numeric(fm_time(eligible_fixtures$kickoff)))-as.numeric(now)
         later_windows <- remaining[is.finite(remaining)&remaining>0]
         if(length(later_windows))shiny::invalidateLater(min(86400000,ceiling(min(later_windows)*1000)),session)
       }
-      now <- Sys.time()
+      badge_checks <- if(isTRUE(state$xi_submitting))eligible_fixtures[0,,drop=FALSE] else eligible_fixtures
       add_badge <- function(tile,player,index){
         if(!nzchar(mvp_text(player$id)))return(tile)
         club <- mvp_text(player$teamId)
         fixture <- round_fixtures[nzchar(club) & (round_fixtures$home_id %in% club | round_fixtures$away_id %in% club),,drop=FALSE]
-        htmltools::tagAppendChildren(tile,live_sub_xi_badge(player,fixture,eligible_fixtures,feed,
+        htmltools::tagAppendChildren(tile,live_sub_xi_badge(player,fixture,badge_checks,feed,
           session$ns(paste0("club-xi-player-",index)),now))
       }
       controls <- function(tile,i){
@@ -374,7 +380,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
           unsupported="StrikerAPI coverage is not configured for this competition.",
           calendar_pending="Waiting for the synced fixture calendar.",
           offline="Club XI checks require factual sync.",loading="Waiting for synced club team sheets.")),
-        live_sub_xi_controls(eligible_fixtures,session$ns,s$key),
+        live_sub_xi_controls(eligible_fixtures,session$ns,s$key,now),
         if(identical(state$xi_note$key,s$key) &&
            !isTRUE(feed$matches[[state$xi_note$fixture]]$checked>=state$xi_note$at))
           shiny::div(role="status",state$xi_note$message),

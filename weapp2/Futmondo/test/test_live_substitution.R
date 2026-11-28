@@ -99,6 +99,23 @@ stopifnot(length(buttons)==1L,grepl("club_xi",xml2::xml_attr(buttons[1],"data-ev
   length(xml2::xml_find_all(controls,"//summary"))==0L)
 cat("PASS countdown, ready action, exhausted check, crest fallback and compact fixture controls\n")
 
+# The same clock and eligible rows drive the badge and the manual check.
+fixture <- check_rows[1,,drop=FALSE]
+forward <- raw$players[[1]]
+unknown_xi <- list(status="ready",matches=list())
+badge_at <- function(at,holds=list()){
+  eligible <- club_xi_checkable(unknown_xi,list(forward),fixture,at,holds)
+  live_sub_xi_badge(forward,fixture,eligible,unknown_xi,"xi-player",at)
+}
+kickoff <- fm_time(fixture$kickoff)
+hold <- setNames(list(list(kickoff=fixture$kickoff,until=as.numeric(clock)+60)),fixture$match_id)
+stopifnot(is.null(badge_at(kickoff-5401)),!is.null(badge_at(kickoff-5400)),
+  is.null(badge_at(clock,hold)),!is.null(badge_at(clock+60,hold)),
+  is.null(badge_at(kickoff)))
+hold[[1]]$until <- Inf
+stopifnot(is.null(badge_at(clock,hold)))
+cat("PASS unresolved badge opens at first-check and retry deadlines and clears at kickoff or the check limit\n")
+
 if("--browser" %in% commandArgs(TRUE)){
   matches$matches[[3]] <- list(id="fixture3",status="P",date=stamp(clock-60),
     homeTeam=list(id="three"),awayTeam=list(id="four"))
