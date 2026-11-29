@@ -48,8 +48,44 @@ pick_catalog <- function(state, directory) {
   unique_roles <- unique(roles)
   positions <- analytics_player_positions(data.frame(role=unique_roles), multiposition=FALSE)
   codes <- vapply(positions, function(x) if (length(x)) x[[1]] else NA_character_, character(1))
+  logos <- as.character(clubs$logo[match(rows$club, ids)] %||% rep(NA_character_, nrow(rows)))
+  missing <- is.na(logos) | !nzchar(logos)
+  if ("logo" %in% names(rows)) logos[missing] <- as.character(rows$logo[missing])
   data.frame(id=rows$id, name=rows$name, club=rows$club, club_label=rows$club_label,
-    position=unname(codes[match(roles, unique_roles)]))
+    position=unname(codes[match(roles, unique_roles)]), logo=logos)
+}
+
+# One club record per selector. Player rows carry only a club ID and primary role.
+pick_display <- function(rows) {
+  clubs <- rows[!duplicated(rows$club), c("club", "club_label", "logo"), drop=FALSE]
+  keys <- vapply(clubs$club_label, get_team_image_name, character(1), USE.NAMES=FALSE)
+  logos <- ifelse(is.na(clubs$logo) | !nzchar(clubs$logo), keys, clubs$logo)
+  crests <- vapply(logos, lineup_fixture_crest_url, character(1), USE.NAMES=FALSE)
+  list(clubs=setNames(lapply(seq_len(nrow(clubs)), function(i)
+    list(name=clubs$club_label[i], key=keys[i], crest=crests[i])), clubs$club),
+    players=setNames(lapply(seq_len(nrow(rows)), function(i)
+      c(rows$club[i], if (rows$position[i] %in% c("GK","DEF","MID","FWD")) rows$position[i] else "unknown")), rows$id))
+}
+
+pick_select_options <- function(display) {
+  list(pickClubs=display$clubs, pickPlayers=display$players, maxOptions=50L,
+    render=I("fmPickRender()"))
+}
+
+pick_player_tags <- function(rows, display, points=NULL) {
+  if (!nrow(rows)) return(NULL)
+  esc <- htmltools::htmlEscape
+  roles <- ifelse(rows$position %in% c("GK","DEF","MID","FWD"), tolower(rows$position), "unknown")
+  keys <- paste0("picks.role_", roles)
+  codes <- unique(keys)
+  labels <- vapply(codes, fm_message_text, character(1))
+  crest <- vapply(display$clubs, `[[`, character(1), "crest")[rows$club]
+  htmltools::HTML(paste0('<span class="fm-pick-player"><img loading="lazy" width="20" height="20" alt="',
+    esc(rows$club_label, attribute=TRUE), '" src="', esc(unname(crest), attribute=TRUE), '"><span>',
+    esc(rows$name), '</span><small data-fm-msg="', keys, '">', labels[keys], '</small>',
+    if (!is.null(points)) ifelse(is.finite(points), paste0('<b>', points, '</b>'),
+      paste0('<b data-fm-msg="picks.pending">', fm_message_text("picks.pending"), '</b>')) else '',
+    '</span>', collapse=" "))
 }
 
 pick_positions_valid <- function(pool, ids) {
@@ -112,6 +148,8 @@ pick_section_tile <- function(ns, section, glyph, label, disabled = FALSE) {
 picks_UI <- function(id) {
   ns <- NS(id)
   tags$div(`data-fm-game` = "picks", singleton(tags$head(includeScript("www/pick-exclusions.js"))),
+    htmltools::htmlDependency("fm-pick-picker", "1.0.0", src=normalizePath("www/pick-picker"),
+      script="pick-picker.js", stylesheet="pick-picker.css"),
     tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
     conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
       tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text("picks.title"),
@@ -307,27 +345,86 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       class = "btn btn-default", disabled = if (disabled) "disabled", `data-input` = ns("command"),
       `data-action` = action, `data-stamp` = stamp(action), onclick =
         "Shiny.setInputValue(this.dataset.input,{action:this.dataset.action,stamp:this.dataset.stamp},{priority:'event'})", fm_known_message(label))
+    published_rows <- reactive({
+      s <- current()
+      req(section() %in% c("entry", "results"), identical(s$round_id, target()), s$required)
+      pool <- s$pool
+      field <- function(key) vapply(pool, function(p) fm_scalar(p[[key]], ""), character(1))
+      rows <- data.frame(id=names(pool), name=field("name"), club=field("club"),
+        club_label=field("club_label"), position=field("position"), logo=field("logo"))
+      if (needs_legacy_catalog()) {
+        saved <- catalog_read(login=login(), championship_id=league())$data
+        if (is.data.frame(saved) && all(c("id","role") %in% names(saved))) {
+          missing <- !nzchar(rows$position)
+          roles <- as.character(saved$role[match(rows$id[missing], as.character(saved$id))])
+          unique_roles <- unique(roles)
+          codes <- analytics_player_positions(data.frame(role=unique_roles))
+          rows$position[missing] <- vapply(codes, function(x) fm_scalar(x, ""), character(1))[match(roles, unique_roles)]
+          if (all(c("teamId","logo") %in% names(saved))) {
+            logos <- saved[!is.na(saved$logo) & nzchar(as.character(saved$logo)), , drop=FALSE]
+            i <- match(rows$club, as.character(logos$teamId))
+            absent <- !nzchar(rows$logo)
+            rows$logo[absent] <- as.character(logos$logo[i[absent]])
+          }
+        }
+      }
+      rows
+    })
+    published_display <- reactive(pick_display(published_rows()))
+    named_players <- function(ids, points=NULL) {
+      rows <- published_rows()
+      pick_player_tags(rows[match(ids, rows$id), , drop=FALSE], published_display(), points)
+    }
     output$entry <- renderUI({
       s <- current()
+      req(section() == "entry")
       if (!identical(s$round_id, target()) || is.null(s$required)) return(NULL)
-      info <- tagList(tags$p(fm_msg("picks.cutoff", count=s$required, date=fm_date_arg(s$deadline))),
-        if (isTRUE(s$distinct_positions)) tags$p(fm_msg("picks.position_rule")))
-      if (isTRUE(s$locked)) return(tagList(info, tags$p(fm_msg("picks.entries_closed"))))
-      pool <- s$pool
-      labels <- vapply(pool, function(p) paste(c(p$name, p$club_label,
-        if (isTRUE(s$distinct_positions)) p$position), collapse = " · "), character(1))
-      tagList(info, selectizeInput(ns("players"), fm_msg("picks.your_players"), setNames(names(pool), labels),
-        selected = pick_ids(s$own$players), multiple = TRUE, options = list(maxItems = s$required)),
-        if (!is.null(s$own)) tags$p(fm_msg("picks.saved_entry"), paste(labels[pick_ids(s$own$players)], collapse = ", ")),
-        uiOutput(ns("submit")))
+      info <- tags$p(fm_msg("picks.cutoff", count=s$required, date=fm_date_arg(s$deadline)))
+      saved <- pick_ids(s$own$players)
+      if (isTRUE(s$locked)) return(tagList(info, tags$p(fm_msg("picks.entries_closed")),
+        if (length(saved)) tags$div(fm_msg("picks.saved_entry"), named_players(saved))))
+      rows <- published_rows()
+      tagList(info, tags$div(class="fm-pick-layout",
+        tags$details(class="fm-pick-geography", open=NA,
+          tags$summary(fm_msg("picks.club_map")), tags$div(class="fm-pick-map"),
+          tags$div(class="fm-pick-cluster", role="group", hidden=NA)),
+        tags$div(class="fm-pick-controls",
+          tags$div(class="fm-pick-filters",
+            tags$label(fm_msg("filter.club"), tags$select(class="fm-pick-club form-control",
+              tags$option(value="", `data-fm-msg`="picks.all_clubs", fm_message_text("picks.all_clubs")))),
+            tags$label(fm_msg("filter.position"), tags$select(class="fm-pick-role form-control",
+              tags$option(value="", `data-fm-msg`="filter.positions_all", fm_message_text("filter.positions_all")),
+              lapply(c("gk","def","mid","fwd"), function(role)
+                tags$option(value=toupper(role), `data-fm-msg`=paste0("filter.", role), fm_message_text(paste0("filter.", role))))))),
+          selectizeInput(ns("players"), fm_msg("picks.your_players"),
+            setNames(rows$id, rows$name), selected=saved, multiple=TRUE,
+            options=c(pick_select_options(published_display()), list(maxItems=s$required,
+              mode="multi", plugins=list("remove_button"), pickSaved=as.list(saved),
+              placeholder=fm_message_text("picks.find_player"), draftKey=stamp("entry"), onInitialize=I("function() { fmPickMap(this); }")))),
+          tags$p(class="fm-pick-empty", hidden=NA, role="status", fm_msg("picks.no_matching")),
+          uiOutput(ns("submit")))))
     })
     output$submit <- renderUI({
-      s <- current(); n <- length(unique(input$players))
-      req(s$required)
-      valid <- !isTRUE(s$distinct_positions) || pick_positions_valid(s$pool, input$players)
-      tagList(tags$p(fm_msg("picks.progress", count=n, required=s$required)),
+      s <- current(); req(section()=="entry", identical(s$round_id,target()), s$required, !isTRUE(s$locked))
+      ids <- pick_ids(input$players); saved <- pick_ids(s$own$players)
+      n <- length(ids)
+      valid <- !isTRUE(s$distinct_positions) || pick_positions_valid(s$pool, ids)
+      dirty <- !setequal(ids, saved)
+      roles <- vapply(s$pool[ids], function(p) fm_scalar(p$position, ""), character(1))
+      tagList(tags$div(class="fm-pick-status", role="status",
+        tags$strong(fm_msg("picks.progress", count=n, required=s$required)),
+        tags$span(class=if (dirty) "fm-pick-dirty" else if (length(saved)) "fm-pick-saved",
+          fm_msg(if (dirty) "picks.unsaved" else if (length(saved)) "picks.saved_entry" else "picks.no_entry"))),
+        if (isTRUE(s$distinct_positions)) tagList(tags$p(class="fm-pick-rule", fm_msg("picks.position_rule")),
+          tags$div(class="fm-pick-slots", lapply(c("GK","DEF","MID","FWD"), function(role) {
+            filled <- role %in% roles
+            tags$span(class=if (filled) "filled", tags$span(`aria-hidden`="true", if (filled) "✓" else "○"),
+              fm_msg(paste0("picks.role_",tolower(role))), tags$span(class="sr-only",
+                fm_msg(if (filled) "picks.filled" else "picks.open_slot")))
+          }))),
         if (!valid) tags$p(role="status", fm_msg("picks.position_conflict")),
-        pick_button("entry", "Save entry", n != s$required || !valid || busy()))
+        if (dirty && length(saved)) tags$details(tags$summary(fm_msg("picks.saved_entry")), named_players(saved)),
+        pick_button("entry", "Save entry", !dirty || n != s$required || !valid || busy()))
     })
     report <- reactive({ pick_report(c(current(), scoring()), calendar()) })
     output$results <- renderUI({
@@ -339,9 +436,8 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       missed <- Filter(function(m) !(m$account %in% played) && fm_time(m$joined) <= fm_time(s$deadline), s$members)
       tagList(tags$h3(fm_msg("picks.round_results")), if (!length(played)) tags$p(fm_msg("picks.no_entries")),
         lapply(detail$lines, function(line) {
-          labels <- vapply(line$players, function(id) s$pool[[id]]$name, character(1))
           tags$p(tags$strong(line$label), " · ", if (is.finite(line$total)) line$total else "Pending",
-            tags$br(), paste(labels, ifelse(is.finite(line$points), line$points, "Pending"), collapse = ", "))
+            tags$br(), named_players(line$players, line$points))
         }), lapply(missed, function(m) tags$p(m$label, " · ", fm_known_message("No pick"))),
         if (isTRUE(detail$final)) {
           result <- fm_msg("picks.result", round=s$number, winners=paste(detail$winners, collapse=" & "),
@@ -380,13 +476,19 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         pick_button("default", "Save league default", !valid_count || too_many || busy()))
     })
     editing_draft <- reactive(section() == "config" && admin() && is.null(rule()$required))
+    needs_legacy_catalog <- reactive({
+      s <- current()
+      section() %in% c("entry","results") && identical(s$round_id, target()) &&
+        length(s$pool) > 0L && any(vapply(s$pool, function(p) is.null(p$position) || is.null(p$logo), logical(1)))
+    })
     catalog_read <- factual_read_adapter(session, "get_championship_players", login, league, team,
-      is_active = editing_draft, state_only = TRUE)
+      is_active = function() editing_draft() || needs_legacy_catalog(), state_only = TRUE)
     directory_read <- factual_read_adapter(session, "get_real_clubs", login, league, team,
       is_active = editing_draft, state_only = TRUE)
     catalog_state <- reactive({ req(editing_draft()); catalog_read(login = login(), championship_id = league()) })
     directory_state <- reactive({ req(editing_draft()); directory_read(login = login(), championship_id = league()) })
     catalog <- resource_display_source(session, function() pick_catalog(catalog_state(), directory_state()))
+    catalog_display <- reactive(pick_display(req(catalog())))
     previous <- reactive({
       rows <- future_rounds()
       number <- rows$round_number[match(target(),rows$round_id)]
@@ -403,7 +505,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       cfg <- rule()
       clubs <- unique(all[,c("club","club_label")])
       selected_clubs <- intersect(pick_ids(cfg$clubs), clubs$club)
-      player_labels <- setNames(all$id, paste(all$name, all$club_label, sep = " · "))
+      player_labels <- setNames(all$id, all$name)
       tagList(tags$h3(fm_msg("picks.round_setup")),
         if (!is.null(previous())) actionButton(ns("copy"), fm_msg("picks.copy_last_round")),
         selectizeInput(ns("clubs"), fm_msg("picks.eligible_clubs"), choices = setNames(clubs$club, clubs$club_label),
@@ -411,7 +513,8 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         selectizeInput(ns("exclude"), fm_msg("picks.exclude_players"), multiple = TRUE,
           choices = split(player_labels, all$club),
           selected = intersect(pick_ids(cfg$exclusions), all$id[all$club %in% selected_clubs]),
-          options = list(clubsInput = ns("clubs"), onInitialize = I("function() { fmPickExclusions(this); }"))),
+          options = c(pick_select_options(catalog_display()), list(clubsInput = ns("clubs"),
+            onInitialize = I("function() { fmPickExclusions(this); }")))),
         checkboxInput(ns("override_on"), fm_msg("picks.override_the_league_pick_count_for_this_round"), !is.null(cfg$count_override)),
         conditionalPanel("input.override_on", ns = ns,
           numericInput(ns("override"), fm_msg("picks.players_per_manager_this_round"), cfg$count_override %||% s$default_count, min = 1, step = 1)),
@@ -445,19 +548,18 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       missing <- is.na(rows$position)
       covered <- length(unique(rows$position[!missing]))
       positions_ok <- !position_rule || (!any(missing) && valid && covered >= n)
+      display <- catalog_display()
       clubs <- unique(club_players()[, c("club","club_label")])
       tagList(tags$p(if (valid) fm_msg(if (isTRUE(input$override_on)) "picks.count_override" else "picks.count_default", count=n)
         else fm_msg("picks.enter_a_positive_whole_number")),
         if (position_rule) tags$p(fm_msg("picks.position_coverage", count=covered)),
-        if (position_rule && any(missing)) tags$p(fm_msg("picks.unverified_roles",
-          players=paste(rows$name[missing], collapse=", "))),
+        if (position_rule && any(missing)) tags$p(fm_msg("picks.unverified_pool"), pick_player_tags(rows[missing, , drop=FALSE], display)),
         if (position_rule && valid && covered<n) tags$p(fm_msg("picks.position_shortfall")),
         tags$details(tags$summary(fm_msg("picks.eligible", count=nrow(rows))),
           lapply(seq_len(nrow(clubs)), function(i) {
             players <- rows[rows$club == clubs$club[i], , drop=FALSE]
-            names <- if (position_rule) ifelse(is.na(players$position), players$name,
-              paste(players$name, players$position, sep=" · ")) else players$name
-            tags$p(tags$strong(paste0(clubs$club_label[i], " (", length(names), ") ")), paste(names, collapse = ", "))
+            tags$p(tags$strong(paste0(clubs$club_label[i], " (", nrow(players), ") ")),
+              pick_player_tags(players, display))
           })),
         if (valid && nrow(rows)<n) tags$p(fm_msg("picks.shortfall", count=n-nrow(rows))),
         tags$p(fm_msg("picks.publishing_freezes_the_pool_pick_count_and_first_kickoff_deadline")),
@@ -475,6 +577,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         grant = , revoke = list(account=req(input$member),admin=identical(action,"grant")),
         entry = {
           req(identical(s$round_id,target()), !isTRUE(s$locked), length(unique(input$players))==s$required,
+            all(input$players %in% names(s$pool)),
             !isTRUE(s$distinct_positions) || pick_positions_valid(s$pool,input$players))
           list(round_id=target(), players=I(input$players), revision=s$own$revision %||% 0L)
         },
@@ -494,8 +597,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
               identical(directory_state()$freshness,"stale"))) {
             message("Publication needs a current catalog with enough eligible players."); return()
           }
-          fields <- c("name","club","club_label")
-          if (isTRUE(s$default_positions)) fields <- c(fields, "position")
+          fields <- c("name","club","club_label","position","logo")
           pool <- setNames(lapply(seq_len(nrow(rows)), function(i) as.list(rows[i,fields,drop=FALSE])), rows$id)
           list(round_id=target(), number=row$round_number, deadline=pick_stamp(kickoff),
             competition_id=ctx$competition_id, scoring_version=ctx$scoring_version,

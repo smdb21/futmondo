@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Pick of the Round club map (2026-11-29)
+
+The offline Chromium fixture exercised the four-club Madrid marker, direct crest selection, combined club and primary-role filters, selection retention, English and Spanish role labels, occupied slots, duplicate-role rejection, removal, confirmed save and comparison with the saved entry. Closed-round results reconstructed missing historical role and crest fields from the scoped synthetic catalog. An older unrestricted one-pick round filtered by the recovered roles and accepted a saved entry. Keyboard expansion and Escape passed at 320 and 1280 px. Admin exclusions, preview and publication passed through the existing game flow.
+
+The 360 px fixture placed all 20 eligible Spanish clubs at 14 city markers without overlapping buttons. With 520 synthetic players, 80 consecutive position changes averaged 1.09–1.14 ms per change in Chromium. The game read counter stayed flat while filtering. The selector renders up to 50 matching options, reuses the club metadata, and loads the 3,939-byte Spain outline locally. Club crests reuse the existing image URLs. The focused R checks, SQL membership and entry suite, 1,507 paired translations and offline Shiny lifecycle (14 checks and nine tabs) passed. The browser checks used synthetic entries, with no signed-in production verification or deployment.
+
 ## Browsing past league periods (2026-11-29)
 
 Synthetic PostgreSQL and R checks covered two successive restarts, a transfer exactly at a restart, a late standing, a historic team name, zero and negative values, a points tie broken by squad value, joint winners, and incomplete observations. Separate accounts could see only their own private cash observations. A saved financial summary remained readable after the manager’s team ID and scoring context changed. Worker tests checked own-team roster capture and retry after an unacknowledged write. Browser checks at 360 and 1440 pixels covered all four pages, populated English and Spanish content and returning to the current period. The offline Shiny lifecycle passed 14 checks plus nine tabs.

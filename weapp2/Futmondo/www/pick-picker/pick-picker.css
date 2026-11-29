@@ -1,0 +1,72 @@
+.fm-pick-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, .85fr) minmax(250px, 1fr);
+  align-items: start;
+  gap: 1rem;
+  max-width: 900px;
+}
+.fm-pick-geography {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: .75rem;
+  padding: .6rem .75rem;
+}
+.fm-pick-geography summary { cursor: pointer; font-weight: 600; }
+.fm-pick-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 540 / 410;
+  background: url("pick-spain.svg") center / contain no-repeat;
+}
+.fm-pick-map .fm-pick-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 system-ui, sans-serif;
+  color: #322b53;
+  background: #fff;
+  border: 1px solid #8b86a0;
+  box-shadow: 0 1px 3px #15132733;
+}
+.fm-pick-map .fm-pick-pin[aria-expanded] { color: white; background: #594685; border-color: #49366d; }
+.fm-pick-map .fm-pick-pin:is(:hover,:focus-visible,.is-selected,[aria-expanded="true"]),
+.fm-pick-cluster button:is(:focus-visible,.is-selected) { outline: 3px solid #a487e2; outline-offset: 1px; z-index: 1; }
+.fm-pick-cluster, .fm-pick-status, .fm-pick-slots { display: flex; flex-wrap: wrap; gap: .4rem .65rem; align-items: center; }
+.fm-pick-cluster { padding: .4rem 0 .15rem; }
+.fm-pick-cluster button { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .55rem; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .5rem; }
+.fm-pick-layout [hidden] { display: none; }
+.fm-pick-filters { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-bottom: .5rem; }
+.fm-pick-filters label, .fm-pick-controls, .fm-pick-layout .shiny-input-container { min-width: 0; width: 100%; }
+.fm-pick-filters select { width: 100%; margin-top: .2rem; }
+.fm-pick-status { margin: .5rem 0; }
+.fm-pick-rule { margin: .35rem 0; }
+.fm-pick-slots { gap: .35rem; margin-bottom: .6rem; }
+.fm-pick-slots > span { display: inline-flex; align-items: center; gap: .25rem; padding: .12rem .4rem; border: 1px solid currentColor; border-radius: .4rem; font-size: .86em; }
+.fm-pick-slots .filled { color: #fff; background: #594685; border-color: #594685; }
+.fm-pick-player { display: inline-flex; align-items: center; gap: .3rem; vertical-align: middle; max-width: 100%; }
+.fm-pick-player img, .fm-pick-layout img { object-fit: contain; flex: none; }
+.fm-pick-player small { font-weight: 650; padding: .06em .35em; background: color-mix(in srgb, currentColor 10%, transparent); border-radius: .3em; white-space: nowrap; }
+[data-fm-game="picks"] p > .fm-pick-player { margin: .12rem .45rem .12rem 0; }
+@media (max-width: 680px) {
+  .fm-pick-layout { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .fm-pick-map { max-width: 380px; margin: auto; }
+}
+
+.fm-pick-leader { position: absolute; height: 1px; background: #737787; transform-origin: left; pointer-events: none; }
+.fm-pick-status .fm-pick-dirty, .fm-pick-status .fm-pick-saved {
+  border: 1px solid currentColor; border-radius: 1em; padding: 1px .65em; font-size: .85em;
+}
+.fm-pick-status .fm-pick-saved { font-weight: 650; }
+.fm-pick-filters select { font-weight: normal; }
+
+/* Keep the entry status and save action reachable while browsing matches. */
+.fm-pick-controls .selectize-dropdown {
+  position: static;
+  float: none;
+  width: 100% !important;
+  margin-top: 2px;
+}

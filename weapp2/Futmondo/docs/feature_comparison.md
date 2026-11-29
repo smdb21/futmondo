@@ -16,6 +16,8 @@ The same Advanced item includes an optional one-player-per-primary-position rule
 
 Reviewed 2026-11-29. Futmondo’s public rules explain the first-match lineup deadline and accumulation of player points. LigaRadar’s in-game Instructions also explain the side competition’s eligible pool, optional position constraint, entry reveal and shared round wins. This updates the existing Advanced game entry. [Official rules](https://help.futmondo.com/article/91-reglas-del) · [Game behavior](pick_of_the_round.md)
 
+On 2026-11-29 the official rules described selecting a formation and assigning players by position before kickoff. LigaRadar’s Advanced **Pick of the Round** game now filters its published pool on a Spain club map and by primary position, shows each player’s crest and role, and distinguishes draft picks from the saved entry. Public evidence did not establish an equivalent map in a signed-in official game. [Official rules](https://help.futmondo.com/article/91-reglas-del) · [Official app](https://app.futmondo.com/) · [Game picker](pick_of_the_round.md#map-and-player-selection)
+
 ## Page refresh (2026-11-27)
 
 Futmondo documents its market, lineup, round classification and ideal XI views. Its public client requests the round ranking and dream team separately. LigaRadar’s signed-in Refresh control advances worker reads for the current page and displays the resulting saved observations. The official sources establish the data views. The timing of authenticated official refreshes was not verified. [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)

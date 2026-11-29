@@ -1,4 +1,64 @@
 {
+  "picks.find_player": {"en":"Search or choose a player","es-ES":"Busca o elige un jugador"},
+  "picks.remove_player": {"en":"Remove {player}","es-ES":"Quitar a {player}"},
+  "picks.player_saved": {"en":"Saved pick","es-ES":"Elección guardada"},
+  "picks.player_unsaved": {"en":"Unsaved pick","es-ES":"Elección sin guardar"},
+  "picks.club_map": {
+    "en": "Club map",
+    "es-ES": "Mapa de clubes"
+  },
+  "picks.all_clubs": {
+    "en": "All clubs",
+    "es-ES": "Todos los clubes"
+  },
+  "picks.no_matching": {
+    "en": "No eligible players match these filters.",
+    "es-ES": "Ningún jugador disponible coincide con estos filtros."
+  },
+  "picks.city_clubs": {
+    "en": "{city} · {count} clubs",
+    "es-ES": "{city} · {count} clubes"
+  },
+  "picks.unsaved": {
+    "en": "Unsaved changes",
+    "es-ES": "Cambios sin guardar"
+  },
+  "picks.no_entry": {
+    "en": "No saved entry",
+    "es-ES": "Sin selección guardada"
+  },
+  "picks.filled": {
+    "en": "Filled",
+    "es-ES": "Cubierta"
+  },
+  "picks.open_slot": {
+    "en": "Open",
+    "es-ES": "Libre"
+  },
+  "picks.unverified_pool": {
+    "en": "Exclude players with an unverified position before publishing.",
+    "es-ES": "Excluye a los jugadores sin posición verificada antes de publicar."
+  },
+  "picks.role_gk": {
+    "en": "GK",
+    "es-ES": "POR"
+  },
+  "picks.role_def": {
+    "en": "DEF",
+    "es-ES": "DEF"
+  },
+  "picks.role_mid": {
+    "en": "MID",
+    "es-ES": "MED"
+  },
+  "picks.role_fwd": {
+    "en": "FWD",
+    "es-ES": "DEL"
+  },
+  "picks.role_unknown": {
+    "en": "Position unknown",
+    "es-ES": "Posición desconocida"
+  },
   "picks.instructions": {
     "en": "Instructions",
     "es-ES": "Instrucciones"
@@ -2232,8 +2292,8 @@
     "es-ES": "Juega a los elegidos de la jornada"
   },
   "feature.pick_round.description": {
-    "en": "Pick from your league admin’s pool before kickoff, following the round’s count and optional position rule. Compete on official points.",
-    "es-ES": "Elige jugadores antes del primer partido según la lista, el número de elegidos y la regla opcional de posiciones de tu liga. Compite con los puntos oficiales."
+    "en": "Find eligible players by club on the map or by position. Save your picks before kickoff and compete on official points.",
+    "es-ES": "Busca jugadores disponibles por club en el mapa o por posición. Guarda tu selección antes del primer partido y compite con los puntos oficiales."
   },
   "picks.title": {
     "en": "Pick of the Round",

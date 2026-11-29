@@ -4,6 +4,10 @@
 
 Members can select the active period or any registered earlier period across Standings, Rivals, My Team and League transfers. The hosted database has the archive reader and historical team-name column. Local checks cover two successive restarts, private financial evidence, squad capture and browser navigation. Production app and worker rollout is unverified. [Period browsing](league_play_periods.md#viewing-a-previous-period) · [Verification](data_review_results.md#browsing-past-league-periods-2026-11-29)
 
+## Pick of the Round club map (2026-11-29)
+
+Implemented locally. The published pool drives an expandable city map, club and position filtering, saved-entry comparison and occupied-position indicators. The existing round JSON carries new player presentation fields. [Game contract](pick_of_the_round.md#map-and-player-selection) · [Verification](data_review_results.md#pick-of-the-round-club-map-2026-11-29)
+
 ## League play periods (2026-11-29)
 
 An administrator can record multiple points-and-money restarts in one championship season. Manager standings and finances use the active period, and individual player history spans every period. The additive migration is installed on the hosted database with an empty registry. App and worker behavior was verified locally. [Period contract](league_play_periods.md) · [Verification](data_review_results.md#league-play-periods-2026-11-29)

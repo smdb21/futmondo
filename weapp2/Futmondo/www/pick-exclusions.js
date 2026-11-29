@@ -1,5 +1,6 @@
 // Shiny sends the championship players once as native options grouped by club ID.
 function fmPickExclusions(picker) {
+  fmPickSearch(picker);
   const clubs = document.getElementById(picker.settings.clubsInput);
   const byClub = new Map();
   for (const option of Object.values(picker.options)) {
