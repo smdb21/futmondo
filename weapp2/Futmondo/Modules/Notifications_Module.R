@@ -142,7 +142,7 @@ notifications_Server <- function(id, is_module_active, login_token, championship
       team <- detail_team()
       if (is.null(team)) return(shiny::p(fm_msg("ui.loading_player_details")))
       if (!nzchar(team)) return(shiny::p(fm_msg("ui.player_details_are_unavailable_for_this_notification")))
-      selected_player_UI(session$ns("player"))
+      selected_player_UI(session$ns("player"), toolbar=NULL)
     })
     shiny::observeEvent(login_token(), {
       official(NULL); last_success(NULL);pending(TRUE);stale(FALSE)
@@ -242,11 +242,12 @@ notifications_Server <- function(id, is_module_active, login_token, championship
       generation <<- generation + 1L
       selection(list(id=row$player_id, name=row$player_name, league=row$championship_id,
         origin=request_context()))
-      shiny::showModal(shiny::modalDialog(shiny::uiOutput(session$ns("player_details")),
+      shiny::showModal(shiny::modalDialog(
+        player_card_toolbar(fm_language_selector()), shiny::uiOutput(session$ns("player_details")),
         shiny::tags$script(shiny::HTML(sprintf(
-          "$('#shiny-modal').one('hidden.bs.modal',function(){Shiny.setInputValue('%s',%d,{priority:'event'});});",
+          "$('#shiny-modal').on('hidden.bs.modal',function(e){if(e.target===this)Shiny.setInputValue('%s',%d,{priority:'event'});});",
           session$ns("card_closed"), generation))),
-        title=fm_msg("ui.player_details"), size="l", easyClose=TRUE, footer=shiny::modalButton(fm_msg("ui.close"))), session=session)
+        size="l", easyClose=TRUE, footer=shiny::modalButton(fm_msg("ui.close"))), session=session)
     })
     shiny::observeEvent(input$card_closed, {
       if (isTRUE(input$card_closed == generation)) selection(NULL)

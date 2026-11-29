@@ -1086,7 +1086,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--fm-text); }
 
 /* Player details share a single content column and use rules between sections. */
 .player-card { min-width: 0; color: var(--fm-text); }
-.player-card .player-card-toolbar {
+.player-card-toolbar {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
   margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--fm-border);
   background: var(--fm-surface);
@@ -1094,6 +1094,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--fm-text); }
 .modal .player-card-toolbar { position: sticky; top: 0; z-index: 5; }
 .modal .player-card-toolbar:has(.fm-info-panel[open]) { position: static; }
 .player-card-toolbar h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.player-card-toolbar:has(> .fm-language-control) > h2 { flex: 1 1 0; min-width: 0; }
 .player-card-toolbar > .player-card-close-shortcut {
   display: none; position: static; padding: 0; margin-left: auto; order: 2;
 }

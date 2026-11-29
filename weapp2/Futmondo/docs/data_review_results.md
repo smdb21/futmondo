@@ -10,6 +10,12 @@ Chust has 14 distinct recorded rounds. Replaying his saved scores with cold leag
 
 The card reuses the existing resolved league state and saved fixture calendar. The change adds no source requests, database reads, timers or chart redraw triggers for a season lookup. New observation writes resolve a missing season before the existing indexed identity lookup. The one-time repair updated affected rows in place. [Data contract](general_competition_context.md#launch-season-history)
 
+## Notification player card heading (2026-11-28)
+
+Chromium opened the notification card twice at 320, 390 and 1440 px. Each opening displayed one heading in English and Spanish. The language menu, information disclosure and top close button worked in the same toolbar. Hiding a child element kept the dialog open. The previous close listener also consumed bubbling Shiny visibility events from inside the card.
+
+The header is rendered once per opening. Language changes and opening the information panel use existing browser controls and add no data reads, reactive subscriptions or timers. The notification player regression passed. The offline Shiny lifecycle covered 14 checks and eight tabs. The separate UI reliability suite stopped at its existing money-formatter source-count assertion, which also finds zero calls in the prior card source.
+
 ## Notification player cards (2026-11-28)
 
 Chromium opened, closed and reopened the correct player directly from the unread inbox row at 320, 390 and 1440 px. The crest loaded from a synthetic image response, the identity appeared in the viewport, and the inbox fit all three widths. A Shiny fixture verified matching player IDs across two championships, selection while the catalog was missing, enrichment on arrival, foreign team lookup and clearing the selection. The notification date and visibility checks passed. A checkout containing only this change passed all 14 offline lifecycle checks and eight rendered tabs.

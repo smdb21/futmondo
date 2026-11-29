@@ -78,9 +78,35 @@ const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || (process.env.FUT
         const player = dialog.locator('.player-card-identity[data-player-id="p1"]');
         await player.waitFor();
         assert.match(await player.innerText(), /Player 1/);
-        const identity = await player.boundingBox();
-        assert.ok(identity && identity.y >= 0 && identity.y < 900, 'Player identity opens in view');
-        await dialog.getByRole('button', {name:'Close',exact:true}).last().click();
+        await page.waitForFunction(() => {
+          const identity = document.querySelector('#shiny-modal .player-card-identity[data-player-id="p1"]');
+          const bounds = identity?.getBoundingClientRect();
+          return bounds && bounds.height > 0 && bounds.top >= 0 && bounds.top < innerHeight;
+        });
+        const toolbar = dialog.locator('.player-card-toolbar');
+        const heading = dialog.getByRole('heading', {name:'Player details',exact:true});
+        assert.equal(await heading.count(), 1);
+        const language = toolbar.locator('.fm-language');
+        await language.click();
+        await toolbar.locator('[data-fm-language="es-ES"]').click();
+        const spanishHeading = dialog.getByRole('heading', {name:'Ficha del jugador',exact:true});
+        await spanishHeading.waitFor();
+        assert.equal(await spanishHeading.count(), 1);
+        const close = toolbar.locator('[data-dismiss="modal"]');
+        assert.equal(await close.getAttribute('aria-label'), 'Cerrar la ficha del jugador');
+        // Shiny emits a bubbling hidden event when a conditional panel disappears.
+        await player.evaluate(el => window.jQuery(el).trigger('hidden'));
+        const info = toolbar.locator('.fm-info-panel > summary');
+        await info.click();
+        assert.ok(await toolbar.locator('.fm-info-panel[open] .fm-info-body').first().isVisible());
+        await info.click();
+        const titleBounds = await spanishHeading.boundingBox();
+        const closeBounds = await close.boundingBox();
+        assert.ok(closeBounds.x + closeBounds.width <= width && closeBounds.y < titleBounds.y + titleBounds.height,
+          'Close control shares the title row and fits the viewport');
+        await language.click();
+        await toolbar.locator('[data-fm-language="en"]').click();
+        await close.click();
         await dialog.waitFor({state:'hidden'});
       }
       if (width > 767) {

@@ -319,7 +319,17 @@ award_player_cards <- function(session, is_active, login, championship, team, re
   }
 }
 
-selected_player_UI <- function(id, player = NULL, team = NULL) {
+player_card_toolbar <- function(language_control = NULL) {
+  div(class = "player-card-toolbar",
+    h2(fm_msg("ui.player_details")),
+    language_control,
+    div(class = "player-card-close-shortcut",
+      tags$button(type = "button", class = "btn btn-default", `data-dismiss` = "modal",
+        `aria-label` = "Close player card", `data-fm-aria-label` = "offer.close_card",
+        title = "Close player card", `data-fm-title` = "offer.close_card", icon("times"))))
+}
+
+selected_player_UI <- function(id, player = NULL, team = NULL, toolbar = player_card_toolbar()) {
   ns <- NS(id)
   tagList(
     # renderUI can insert HTML asynchronously after shiny:value. Observe only
@@ -345,13 +355,7 @@ selected_player_UI <- function(id, player = NULL, team = NULL) {
       "setTimeout(painted,0);})();"
     ))),
     tags$section(id = ns("selected_player_box"), class = "player-card",
-      div(class = "player-card-toolbar",
-        h2(fm_msg("ui.player_details")),
-        div(class = "player-card-close-shortcut",
-          tags$button(type = "button", class = "btn btn-default",
-            `data-dismiss` = "modal", `aria-label` = "Close player card", `data-fm-aria-label` = "offer.close_card", title = "Close player card",
-            icon("times")))
-      ),
+      toolbar,
       uiOutput(ns("player_identity_summary")),
       div(id = ns("action_buttons"), class = "shiny-html-output player-card-actions",
         player_card_offer_button(player, team, ns)),

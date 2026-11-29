@@ -55,7 +55,7 @@ Home displays the exact positive unread count beside the Notifications label in 
 
 ## Player cards and club crests (2026-11-28)
 
-**Player details** opens the shared player card in a dialog at the current scroll position. Offer and clause notifications identify the player through `directObject.id` and the fantasy championship through `context.id`. The card uses the active team for a current-league event. For other leagues it resolves the account’s team from saved memberships and displays the result of that lookup in the dialog.
+**Player details** opens the shared player card in a dialog at the current scroll position. The dialog renders one sticky player-card toolbar before the details load. It holds the title, language selector, close button and any available information disclosure. The card body passes `toolbar=NULL` to `selected_player_UI()` because the dialog already owns that toolbar. Offer and clause notifications identify the player through `directObject.id` and the fantasy championship through `context.id`. The card uses the active team for a current-league event. For other leagues it resolves the account’s team from saved memberships and displays the result of that lookup in the dialog.
 
 The inbox matches visible player IDs against each championship’s persisted player catalog in one batch per league. The player’s club crest appears beside their name, using the catalog logo or the existing club-name fallback. Round and membership events use their direct object for a round or a manager and have no player controls. Older saved notification rows use the same fields.
 

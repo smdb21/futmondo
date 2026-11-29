@@ -17,7 +17,7 @@
 .fm-language-options[hidden] { display: none; }
 .fm-language-options > button:hover, .fm-language-options > button:focus-visible { text-decoration: underline; }
 .modal-header .fm-language-control, dialog .fm-language-control { display: flex; width: max-content; margin-inline-start: auto; }
-.modal-header .fm-language-control .fm-language-options, dialog .fm-language-control .fm-language-options { left: auto; right: 0; }
+.modal-header .fm-language-control .fm-language-options, .player-card-toolbar .fm-language-options, dialog .fm-language-control .fm-language-options { left: auto; right: 0; }
 
 /* The menu extends below the logo's fixed-height strip. */
 .main-header .logo:has(.fm-language-control) { overflow: visible; position: relative; z-index: 1001; }
