@@ -150,12 +150,16 @@ pick_report <- function(state, calendar) {
   list(rounds = details, standings = table[order(table$Rank, table$Manager), , drop = FALSE])
 }
 
+game_tile_label <- function(glyph, label) {
+  tagList(tags$span(class = "fm-home-icon", `aria-hidden` = "true", icon(glyph)),
+    tags$span(class = "fm-home-tile-copy", tags$strong(fm_msg(label))))
+}
+
 pick_section_tile <- function(ns, section, glyph, label, disabled = FALSE) {
   tags$button(type = "button", class = "fm-home-tile", disabled = if (disabled) "disabled",
     `data-input` = ns("open_section"), `data-section` = section,
     onclick = "Shiny.setInputValue(this.dataset.input,this.dataset.section,{priority:'event'})",
-    tags$span(class = "fm-home-icon", `aria-hidden` = "true", icon(glyph)),
-    tags$span(class = "fm-home-tile-copy", tags$strong(fm_msg(label))))
+    game_tile_label(glyph, label))
 }
 
 pick_member_choices <- function(members) {

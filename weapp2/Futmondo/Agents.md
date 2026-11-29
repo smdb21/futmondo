@@ -70,6 +70,8 @@ Keep database credentials on the R server. Maintain context isolation, restricte
 
 Review every new or changed user-facing string for translation, including table headers, app-generated cell values, status messages and accessibility labels. Use the shared message catalogue for every supported language (currently English and Spanish for Spain). Verify the rendered text when switching languages, including populated tables. Preserve player, team and league names as supplied by the source.
 
+Organize the main sections inside every game as a responsive grid of labeled, keyboard-accessible navigation tiles. Keep league administration inside its game and enforce its existing permissions.
+
 Give each game its own distinct accent color. Use it consistently on the Games tile and inside the game, with readable variants for light and dark themes.
 
 Use responsive Bootstrap structures and mobile-safe CSS; avoid fixed-width controls that overflow narrow screens.

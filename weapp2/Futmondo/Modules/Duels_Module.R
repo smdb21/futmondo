@@ -57,14 +57,25 @@ duel_rows_ui <- function(r, ids) {
 
 duels_UI <- function(id) {
   ns <- NS(id)
+  section_tile <- function(value, glyph, label) {
+    tags$label(class="fm-home-tile",
+      tags$input(type="radio", name=ns("mode"), value=value,
+        checked=if (value=="mine") "checked", class="sr-only"),
+      game_tile_label(glyph, label))
+  }
   tagList(
-    conditionalPanel("output.can_manage === 'TRUE'", ns=ns,
-      tags$details(class="fm-home-settings fm-duel-settings",
-        tags$summary(icon("gear"), fm_msg("nav.admin")), uiOutput(ns("setting")))),
-    radioButtons(ns("mode"),NULL,inline=TRUE,
-    choiceNames=lapply(c("duel.mine","duel.league","picks.season_standings"),fm_msg),
-    choiceValues=c("mine","league","standings"),selected="mine"),
-    uiOutput(ns("rounds")),uiOutput(ns("opponents")),uiOutput(ns("detail")))
+    tags$div(id=ns("mode"), class="shiny-input-radiogroup", role="radiogroup",
+      `aria-label`=fm_message_text("duel.title"), `data-fm-aria-label`="duel.title",
+      tags$div(class="shiny-options-group fm-home-grid fm-duel-sections",
+        section_tile("mine","people-arrows","duel.mine"),
+        section_tile("league","users","duel.league"),
+        section_tile("standings","trophy","picks.season_standings"),
+        conditionalPanel("output.can_manage === 'TRUE'", ns=ns, class="fm-game-config-tile",
+          section_tile("admin","gear","nav.admin")))),
+    conditionalPanel("output.section === 'admin'", ns=ns, class="fm-duel-settings",
+      uiOutput(ns("setting"))),
+    conditionalPanel("output.section !== 'admin'", ns=ns,
+      uiOutput(ns("rounds")), uiOutput(ns("opponents")), uiOutput(ns("detail"))))
 }
 
 # The activation button can use the exact snapshots already hydrated by the factual reader.
@@ -109,7 +120,8 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
     bump <- function() rev(isolate(rev())+1L)
     mode <- reactiveVal("mine")
     observeEvent(input$mode,{
-      if(input$mode %in% c("mine","league","standings")) mode(input$mode)
+      if (input$mode %in% c("mine","league","standings") ||
+          (identical(input$mode,"admin") && can_manage())) mode(input$mode)
     })
     observeEvent(page(),{
       if(identical(page(),"duels")) {
@@ -125,7 +137,10 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
     })
     observeEvent(ctx(),{ chosen(NULL); state(NULL); busy(FALSE); failure(FALSE) },ignoreNULL=FALSE,priority=50)
     standings_view <- reactiveVal(FALSE)
-    observe(standings_view(mode()=="standings"),priority=100)
+    # Admin uses the permissions and settings in either saved projection.
+    observe({
+      if (mode()!="admin") standings_view(mode()=="standings")
+    },priority=100)
     serial <- 0L
     observe({
       scope <- req(ctx())
@@ -147,13 +162,23 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
     })
     observeEvent(input$round,{
       s <- state()
-      req(page()=="duels",mode()!="standings",length(s$details),input$round %in% pick_field(s$rounds,"id"))
+      req(page()=="duels",mode() %in% c("mine","league"),length(s$details),input$round %in% pick_field(s$rounds,"id"))
       if (!identical(input$round,s$details[[1]]$id)) chosen(input$round)
     })
     can_manage <- reactive(identical(page(),"duels") && isTRUE(state()$admin))
+    output$section <- renderText(mode())
+    outputOptions(output,"section",suspendWhenHidden=FALSE)
+    observeEvent(state(), {
+      if (mode()=="admin" && !can_manage() && !failure()) {
+        mode("mine")
+        updateRadioButtons(session,"mode",selected="mine")
+      }
+    })
     output$can_manage <- renderText(can_manage())
     outputOptions(output,"can_manage",suspendWhenHidden=FALSE)
     output$setting <- renderUI({
+      req(mode()=="admin")
+      if (failure()) return(fm_msg("duel.read_error"))
       req(can_manage())
       s <- state()
       actionButton(ns("toggle"),fm_msg(if(s$enabled)"duel.disable" else "duel.enable"),
@@ -161,7 +186,7 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
     })
     observeEvent(input$toggle,{
       s <- req(state())
-      req(can_manage(),!busy())
+      req(mode()=="admin",can_manage(),!busy())
       scope <- ctx()
       busy(TRUE)
       done <- function(v) {
@@ -179,7 +204,7 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
     round <- reactive({ s <- req(state()); req(length(s$details)); s$details[[1]] })
     output$rounds <- renderUI({
       s <- state()
-      if (mode()=="standings" || !length(s$rounds)) return(NULL)
+      if (!mode() %in% c("mine","league") || !length(s$rounds)) return(NULL)
       choices <- setNames(pick_field(s$rounds,"id"),pick_field(s$rounds,"number"))
       selectInput(ns("round"),fm_msg("plot.round"),choices,selected=chosen() %||% choices[1],selectize=FALSE)
     })
@@ -193,7 +218,7 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
       pairs
     })
     output$opponents <- renderUI({
-      if(mode()=="standings") return(NULL)
+      if (!mode() %in% c("mine","league")) return(NULL)
       pairs <- options()
       if(length(pairs)<2) return(NULL)
       labels <- vapply(pairs,function(p) paste(unlist(round()$teams[if(mode()=="mine")p[2] else p]),collapse=" – "),character(1))
@@ -201,6 +226,7 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
         setNames(seq_along(pairs),labels),selectize=FALSE)
     })
     output$detail <- renderUI({
+      if (mode()=="admin") return(NULL)
       if(failure()) return(fm_msg("duel.read_error"))
       s <- state()
       if(is.null(s)) return(fm_msg("ui.loading"))
