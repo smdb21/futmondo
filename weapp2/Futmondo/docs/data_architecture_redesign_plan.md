@@ -2964,3 +2964,7 @@ Implemented the optional league setting for distinct primary positions, includin
 ## Welcome Games grid · 2026-11-28
 
 Implemented the Games directory on signed-in Home. Pick of the Round is its first destination and uses the existing game and entry status. [Navigation contract](page_preferences.md)
+
+## Login language button alignment · 2026-11-29
+
+The public header places the ES/EN button at its right edge beside the theme control. The language choices open toward the centre of the screen.

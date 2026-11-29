@@ -7203,3 +7203,7 @@ The offline lifecycle passed 14 checks plus eight tabs, the bilingual catalogue 
 ## Welcome Games grid · 2026-11-28
 
 Chromium exercised Welcome → Games → Pick of the Round and the return through Continue to Games in the offline app. The grid had two columns at 320 px in Spanish and three at 1440 px in English, with no horizontal overflow. The storage fixture counted zero pick reads on Home, one summary read on Games, one full read on game entry and zero additional reads on return to Home. The cutoff timer now follows the Games grid or open game. Existing membership registration still runs when entering a league. The saved-page suite, bilingual catalogue (1,426 messages) and offline lifecycle (14 checks plus eight tabs) passed. These checks used synthetic accounts.
+
+## Login language button alignment · 2026-11-29
+
+The header alignment assertion failed on the original welcome page. After the CSS change, Chromium measured a 10 px right margin at 320, 360, 768 and 1440 px. Both controls accepted touch input. The two-session browser test checked the menu bounds and exercised login, navigation and open purchase drafts. Only signed-out layout rules changed. The adjustment adds no JavaScript, requests, reactive updates or timers.

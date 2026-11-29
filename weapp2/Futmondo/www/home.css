@@ -7,10 +7,16 @@ html:not(.fm-signed-in) #notification_bell { display: none !important; }
 html:not(.fm-signed-in) .content-wrapper { margin-left: 0 !important; transform: none !important; }
 html:not(.fm-signed-in) .main-header .navbar { display: none; }
 html:not(.fm-signed-in) .main-header .logo {
-  float: none; width: 100% !important; text-align: left; padding-inline: max(16px, calc((100% - 1040px) / 2));
+  float: none; width: 100% !important; text-align: left;
+  padding-inline: max(16px, calc((100% - 1040px) / 2)) 10px;
 }
+html:not(.fm-signed-in) .main-header .fm-header-brand {
+  display: flex; justify-content: space-between; width: 100%;
+}
+html:not(.fm-signed-in) .fm-header-brand .fm-language-options { left: auto; right: 0; }
 html:not(.fm-signed-in) .main-sidebar {
-  position: absolute; top: 0; left: auto; right: 10px; width: auto !important; min-height: 0;
+  /* Leave room for the 44px language button and its outer gutter. */
+  position: absolute; top: 0; left: auto; right: 58px; width: auto !important; min-height: 0;
   padding: 0; transform: none !important; border: 0; z-index: 1032;
 }
 html:not(.fm-signed-in) .main-sidebar .sidebar { overflow: visible; padding: 0; }

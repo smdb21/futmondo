@@ -16,6 +16,19 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       page.on('pageerror', error => errors.push(error.stack));
       await page.goto('http://127.0.0.1:38765/');
       await page.locator('#login-open_login').waitFor();
+      const language = page.locator('.main-header .fm-language');
+      const button = await language.boundingBox();
+      const theme = await page.locator('#fm-theme-toggle').boundingBox();
+      assert.ok(width - button.x - button.width <= 16 && button.x + button.width <= width,
+        'The login language button sits at the right edge of the top bar');
+      assert.ok(theme.x + theme.width <= button.x && Math.abs(theme.y - button.y) < 8,
+        'The theme button fits beside the language button');
+      await language.click();
+      const panel = page.locator('.main-header .fm-language-options');
+      const menu = await panel.boundingBox();
+      assert.ok(menu.x >= 0 && Math.abs(menu.x + menu.width - button.x - button.width) <= 1,
+        'Language choices open inward and align with the button');
+      await page.keyboard.press('Escape');
       pages.push(page);
     }
     const [english, spanish] = pages;
