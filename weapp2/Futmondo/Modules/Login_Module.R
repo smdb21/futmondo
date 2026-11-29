@@ -23,6 +23,7 @@ login_feature_tiers <- function() {
         feature("league_restart"),
         feature("live_substitutions"),
         feature("pick_round"),
+        feature("squad_duels"),
         feature("round_award_rankings"),
         feature("recent_average"),
         feature("squad_value_trend"),

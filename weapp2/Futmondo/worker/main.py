@@ -1183,7 +1183,8 @@ class Worker:
                  self.base_interval // 60,
                  'environment' if os.getenv('FUTMONDO_WORKER_BASE_INTERVAL_MINUTES', '').strip() else 'default',
                  len(self.helpers))
-        tasks = [asyncio.create_task(self.maintenance()), asyncio.create_task(self.cleanup_loop())] + [asyncio.create_task(self.lane(i)) for i in range(len(self.helpers))]
+        from worker.duels import SquadDuels
+        tasks = [asyncio.create_task(SquadDuels(self, unpack_snapshot, plain).run()), asyncio.create_task(self.maintenance()), asyncio.create_task(self.cleanup_loop())] + [asyncio.create_task(self.lane(i)) for i in range(len(self.helpers))]
         if os.getenv('FUTMONDO_CLAUSE_SCHEDULING_ENABLED', 'false').lower() == 'true':
             from worker.clauses import ClauseScheduler
             scheduler = ClauseScheduler(self, Path(__file__).resolve().parent.parent)

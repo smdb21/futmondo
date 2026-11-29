@@ -66,7 +66,13 @@ function(input, output, session) {
       feedback("Refresh needs a selected league. Choose a league and try again.")
       return()
     }
+    if (identical(input$tabs, "duels")) {
+      duels$refresh()
+      feedback("Reloading Squad Duels.")
+      return()
+    }
     if (isTRUE(input$tabs %in% c("games", "picks"))) {
+      if (input$tabs == "games") duels$refresh()
       picks$refresh()
       feedback(if (input$tabs == "games") "Reloading games." else "Reloading Pick of the Round.")
       return()
@@ -600,6 +606,7 @@ selected_player_RV <- players_in_teams_Server(id = "players_in_teams",
 
   picks <- picks_Server("picks", login_token_RV, championship_id_RV, user_team_id_RV, user_team_name_RV,
     reactive(input$tabs), round_catalog_RV, refresh_trigger)
+  duels <- duels_Server("duels", login_token_RV, championship_id_RV, user_team_id_RV, reactive(input$tabs), picks$enrolled)
   output$home_picks <- renderUI(picks$home())
 
   lineup <- lineup_Server("lineup", reactive(identical(input$tabs,"lineup")),

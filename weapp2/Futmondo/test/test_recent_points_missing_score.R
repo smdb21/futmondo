@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-options(futmondo.offline=TRUE)
+options(futmondo.offline=TRUE,futmondo.worker_helper=TRUE)
 suppressPackageStartupMessages(source('global.R'))
 stopifnot(recent_points_summary_valid(list(points_received=TRUE,points=list(list(round=1,points=0),list(round=2,points=-2),list(round=3)))),
  !recent_points_summary_valid(list(points_received=FALSE,points=list())),
@@ -25,9 +25,17 @@ fm_async_http<-function(url,method,body,headers,owner){saved[[length(saved)+1L]]
 stopifnot(persist_recent_points_snapshot(payload,payload$context,function(ok)ack<<-ok))
 for(i in seq_len(30))later::run_now(0)
 stopifnot(isTRUE(ack),
- identical(vapply(saved,`[[`,character(1),'table'),c('player_match_observations','player_round_history_checks')),
- identical(as.numeric(saved[[1]]$data$points),c(0,-2,NA_real_)),saved[[2]]$data$point_count==3L,saved[[2]]$data$result_status=='scores')
+ identical(vapply(saved,`[[`,character(1),'table'),c('match_history_write','player_round_history_checks')),
+ identical(as.numeric(saved[[1]]$data$p_payload$points),c(0,-2,NA_real_)),saved[[2]]$data$point_count==3L,saved[[2]]$data$result_status=='scores')
 cat('PASS real HTTP summary preserves0/-2/unknown and ordered persistence saves all3 observations before its successful acquisition marker.\n')
+stopifnot(is.null(saved[[2]]$data$reported_rounds))
+payload$history_complete <- TRUE
+saved <- list(); ack <- NULL
+stopifnot(persist_recent_points_snapshot(payload,payload$context,function(ok)ack<<-ok))
+for(i in seq_len(30))later::run_now(0)
+stopifnot(isTRUE(ack), identical(as.character(unlist(saved[[2]]$data$reported_rounds)),
+  c("number:1","number:2","number:3")))
+cat("PASS complete-history marker records the source round keys after the score batch.\n")
 invisible(try(httr::GET(paste0(base,'/shutdown'),httr::timeout(1)),silent=TRUE));options(futmondo.offline=TRUE)
 # Preserve an exhausted transport failure instead of relabeling it as schema.
 get_player_summary<-function(...){x<-list(points=list(),points_received=TRUE);attr(x,'fetch_status')<-'stale';attr(x,'fetch_error')<-resource_failure(resource='get_player_summary',category='http',http_status=503L);x}

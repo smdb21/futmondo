@@ -327,6 +327,7 @@ persist_recent_points_snapshot <- function(payload,context,on_complete=NULL) {
     season=context$season,scoring_version=context$scoring_version,
     checked_at=format(checked_at,"%Y-%m-%dT%H:%M:%OS6Z",tz="UTC"),
     result_status=if(nrow(points))"scores"else "empty",point_count=nrow(points),row.names=NULL)
+  if (isTRUE(payload$history_complete)) marker$reported_rounds <- I(list(as.list(unique(points$source_round_key))))
   operations[[length(operations)+1L]] <- list("player_round_history_checks",marker,
     "championship_id,competition_id,player_id,season,scoring_version,checked_at",TRUE)
   defer_persistence("supabase_round_history_batch_direct",list(operations),context,on_complete=on_complete)

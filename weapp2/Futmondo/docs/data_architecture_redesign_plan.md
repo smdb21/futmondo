@@ -3010,3 +3010,7 @@ Implemented the Games directory on signed-in Home. Pick of the Round is its firs
 ## Login language button alignment · 2026-11-29
 
 The public header places the ES/EN button at its right edge beside the theme control. The language choices open toward the centre of the screen.
+
+## Squad Duels (2026-11-29)
+
+Implemented and verified locally. Games supports league-wide automatic entry, a durable random draw in the day before kickoff, evidence-backed kickoff squads, full-squad ranked scoring and corrected season standings. The service role owns factual recovery through existing read jobs. Production migration, deployment and authenticated league verification are pending. [Game contract](squad_duels.md) · [Verification](data_review_results.md#squad-duels-2026-11-29)

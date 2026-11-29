@@ -1,0 +1,224 @@
+# League team IDs identify participants, including managers without LigaRadar accounts.
+duel_order <- function(squad, scores) {
+  ids <- names(squad)
+  pts <- vapply(ids, function(id) fm_number(scores[[id]]$points), numeric(1))
+  status <- vapply(ids, function(id) fm_scalar(scores[[id]]$status, ""), character(1))
+  rows <- data.frame(id=as.character(ids), name=as.character(unlist(squad, use.names=FALSE)),
+    points=unname(pts), pending=status == "provisional" | (!is.finite(pts) & status != "unscored"),
+    stringsAsFactors=FALSE, row.names=NULL)
+  rows[order(-rows$points, rows$name, rows$id, na.last=TRUE), , drop=FALSE]
+}
+
+duel_result <- function(round, left, right) {
+  squads <- round$squads
+  a <- duel_order(squads[[left]], round$scores)
+  b <- duel_order(squads[[right]], round$scores)
+  ready <- all(c(left,right) %in% names(squads))
+  final <- ready && isTRUE(round$finished) && !any(a$pending) && !any(b$pending)
+  i <- seq_len(max(nrow(a),nrow(b)))
+  x <- a$points[i]
+  y <- b$points[i]
+  comparable <- is.finite(x) & is.finite(y)
+  diff <- ifelse(comparable, x-y, NA_real_)
+  totals <- if (final) c(sum(diff>0,na.rm=TRUE),sum(diff<0,na.rm=TRUE)) + sum(diff==0,na.rm=TRUE)/2 else c(NA_real_,NA_real_)
+  list(left=a,right=b,diff=diff,total=totals,ready=ready,final=final)
+}
+
+duel_number <- function(value) {
+  if (is.finite(value)) fm_msg("duel.number",n=fm_number_arg(value)) else fm_msg("duel.pending")
+}
+
+duel_rows_ui <- function(r, ids) {
+  d <- duel_result(r,ids[1],ids[2])
+  labels <- unname(unlist(r$teams[ids]))
+  side <- function(rows,i) {
+    if (i>nrow(rows)) return(tags$span(fm_msg("duel.no_opponent")))
+    tags$span(tags$strong(rows$name[i]), " ", if (is.finite(rows$points[i])) duel_number(rows$points[i])
+      else fm_msg(if(rows$pending[i]) "duel.pending" else "duel.unranked"))
+  }
+  limit <- max(c(1,abs(d$diff)),na.rm=TRUE)
+  div(class="fm-duel",
+    div(class="fm-duel-sides",tags$h3(labels[1]),tags$h3(labels[2])),
+    if (!d$ready) tags$p(fm_msg(if(fm_time(r$kickoff)>Sys.time()) "duel.before" else "duel.recover",time=fm_date_arg(r$kickoff)))
+    else tagList(if(!d$final) tags$p(fm_msg("duel.wait_points")),
+      lapply(seq_along(d$diff), function(i) {
+        margin <- if(d$final) d$diff[i] else NA_real_
+        pct <- if(is.finite(margin)) 50+45*margin/limit else 50
+        result <- if(!is.finite(margin)) "void" else if(margin==0) "tie" else if(margin>0) "left" else "right"
+        div(class="fm-duel-row",
+          div(class="fm-duel-sides",side(d$left,i),side(d$right,i)),
+          div(class=paste("fm-duel-bar",result),`aria-hidden`="true",
+            tags$i(style=sprintf("width:%.3f%%",pct)),tags$i()),
+          tags$small(if(result %in% c("left","right")) fm_msg("duel.wins",name=labels[if(result=="left")1 else 2])
+            else if(result=="tie") fm_msg("duel.tie") else fm_msg(if(d$final) "duel.no_award" else "duel.pending")))
+      })),
+    div(class="fm-duel-total",fm_msg("duel.total")," · ",duel_number(d$total[1])," – ",duel_number(d$total[2])))
+}
+
+duels_UI <- function(id) {
+  ns <- NS(id)
+  tagList(radioButtons(ns("mode"),NULL,inline=TRUE,
+    choiceNames=lapply(c("duel.mine","duel.league","picks.season_standings"),fm_msg),
+    choiceValues=c("mine","league","standings"),selected="mine"),
+    uiOutput(ns("rounds")),uiOutput(ns("opponents")),uiOutput(ns("detail")))
+}
+
+# The activation button can use the exact snapshots already hydrated by the factual reader.
+# A cold session still saves activation immediately. The independent worker reads PostgreSQL.
+duel_activation_facts <- function(ctx) {
+  if (!all(vapply(ctx[c("competition_id","season","scoring_version")],fm_context_known,logical(1)))) return(NULL)
+  saved <- function(handler) {
+    d <- fm_worker_descriptor(handler,list(championship_id=ctx$championship_id),ctx)
+    fm_worker_get(ctx$account_id,d$resource_key)$data
+  }
+  rows <- saved("get_finished_rounds")
+  teams <- saved("get_teams")
+  if (!isTRUE(attr(rows,"complete")) || !identical(attr(rows,"catalog_status"),"ok") ||
+      !is.data.frame(teams) || !all(c("teamid","teamname") %in% names(teams)) ||
+      !isTRUE(attr(teams,"worker_acquisition_status") %in% c("ok","empty")) ||
+      anyNA(teams$teamid) || anyNA(teams$teamname) || any(!nzchar(teams$teamid)) ||
+      any(!nzchar(teams$teamname)) || anyDuplicated(teams$teamid)) return(NULL)
+  fixtures <- attr(rows,"fixture_calendar")
+  if (!identical(fixtures$status,"ok") || nzchar(fm_scalar(fixtures$refresh_error,"")) ||
+      !all(vapply(c("account_id","championship_id","competition_id","season"),
+        function(k) identical(ctx[[k]],fixtures$scope[[k]]),logical(1)))) return(NULL)
+  deadlines <- c(attr(rows,"valid_until"),fixtures$valid_until,attr(teams,"valid_until"))
+  if(length(deadlines)!=3L || !all(is.finite(deadlines)) || min(deadlines)<=as.numeric(Sys.time())) return(NULL)
+  kick <- fm_time(rows$first_kickoff)
+  coverage <- fixtures$matches$rounds
+  ids <- which(rows$round_id %in% coverage$round_id[coverage$complete %in% TRUE] &
+    rows$is_finished %in% FALSE & !(rows$partially_played %in% TRUE) & kick>Sys.time() & kick<=Sys.time()+86400)
+  if(!length(ids)) return(NULL)
+  c(as.list(ctx[c("competition_id","season","scoring_version")]),list(valid_until=pick_stamp(min(deadlines)),
+    observed_at=pick_stamp(attr(rows,"observed_at")),teams=as.list(setNames(as.character(teams$teamname),teams$teamid)),
+    rounds=lapply(ids,function(i) list(id=rows$round_id[i],number=rows$round_number[i],kickoff=pick_stamp(kick[i])))))
+}
+
+duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
+  moduleServer(id,function(input,output,session) {
+    ns <- session$ns
+    state <- reactiveVal(NULL)
+    chosen <- reactiveVal(NULL)
+    rev <- reactiveVal(0L)
+    busy <- reactiveVal(FALSE)
+    failure <- reactiveVal(FALSE)
+    bump <- function() rev(isolate(rev())+1L)
+    mode <- reactiveVal("mine")
+    observeEvent(input$mode,{
+      if(input$mode %in% c("mine","league","standings")) mode(input$mode)
+    })
+    observeEvent(page(),{
+      if(identical(page(),"duels")) {
+        mode("mine")
+        updateRadioButtons(session,"mode",selected="mine")
+      }
+    },priority=110)
+    ctx <- reactive({
+      if (!valid_login(login()) || !isTRUE(page() %in% c("duels","games"))) return(NULL)
+      league_context_revision()
+      scope <- resource_context(login(),league(),team())
+      list(p_actor=scope$account_id,p_league=scope$championship_id,p_season=scope$season)
+    })
+    observeEvent(ctx(),{ chosen(NULL); state(NULL); busy(FALSE); failure(FALSE) },ignoreNULL=FALSE,priority=50)
+    read_view <- reactiveVal("round")
+    observe(read_view(if(identical(page(),"games")) "directory" else if(mode()=="standings") "season" else "round"),priority=100)
+    serial <- 0L
+    observe({
+      scope <- req(ctx())
+      membership()
+      rev()
+      directory <- read_view()=="directory"
+      standings <- read_view()=="season"
+      round <- if(directory) "" else if(!standings) chosen()
+      serial <<- serial+1L
+      ticket <- serial
+      state(NULL)
+      failure(FALSE)
+      current <- function() !session$isClosed() && identical(ticket,serial) && identical(isolate(ctx()),scope)
+      ok <- function(value) {
+        if(current()) { state(value); failure(!is.null(value$error)) }
+        NULL
+      }
+      promises::then(store("duel_read",c(scope,list(p_round=round,p_standings=standings)),session$token),
+        ok,function(e) ok(list(error=TRUE)))
+    })
+    observeEvent(input$round,{
+      s <- state()
+      req(page()=="duels",mode()!="standings",length(s$details),input$round %in% pick_field(s$rounds,"id"))
+      if (!identical(input$round,s$details[[1]]$id)) chosen(input$round)
+    })
+    output$setting <- renderUI({
+      req(identical(page(),"games"))
+      if(failure()) return(fm_msg("duel.read_error"))
+      s <- req(state())
+      if(isTRUE(s$admin)) actionButton(ns("toggle"),fm_msg(if(s$enabled)"duel.disable" else "duel.enable"),
+        disabled=if(busy()) "disabled")
+    })
+    observeEvent(input$toggle,{
+      s <- req(state())
+      req(page()=="games",s$admin,!busy())
+      scope <- ctx()
+      busy(TRUE)
+      done <- function(v) {
+        if(identical(isolate(ctx()),scope)) {
+          busy(FALSE)
+          if(!isTRUE(v$ok)) showNotification(fm_msg("duel.save_error"),type="error")
+          bump()
+        }
+        NULL
+      }
+      promises::then(store("duel_enable",c(scope[c("p_actor","p_league")],list(p_enabled=!s$enabled,
+        p_verified=if(!s$enabled) duel_activation_facts(resource_context(login(),league(),team())))),session$token),
+        done,function(e) done(list()))
+    })
+    round <- reactive({ s <- req(state()); req(length(s$details)); s$details[[1]] })
+    output$rounds <- renderUI({
+      s <- state()
+      if (mode()=="standings" || !length(s$rounds)) return(NULL)
+      choices <- setNames(pick_field(s$rounds,"id"),pick_field(s$rounds,"number"))
+      selectInput(ns("round"),fm_msg("plot.round"),choices,selected=chosen() %||% choices[1],selectize=FALSE)
+    })
+    options <- reactive({
+      r <- round()
+      pairs <- lapply(r$pairs,pick_ids)
+      if(mode()=="mine") {
+        pairs <- Filter(function(p) team() %in% p,pairs)
+        pairs <- lapply(pairs,function(p) c(team(),setdiff(p,team())))
+      }
+      pairs
+    })
+    output$opponents <- renderUI({
+      if(mode()=="standings") return(NULL)
+      pairs <- options()
+      if(length(pairs)<2) return(NULL)
+      labels <- vapply(pairs,function(p) paste(unlist(round()$teams[if(mode()=="mine")p[2] else p]),collapse=" – "),character(1))
+      selectInput(ns("pair"),fm_msg(if(mode()=="mine")"duel.opponent" else "duel.league"),
+        setNames(seq_along(pairs),labels),selectize=FALSE)
+    })
+    output$detail <- renderUI({
+      if(failure()) return(fm_msg("duel.read_error"))
+      s <- state()
+      if(is.null(s)) return(fm_msg("ui.loading"))
+      if(mode()=="standings") {
+        if(!length(s$standings)) return(fm_msg("duel.no_draw"))
+        tab <- dplyr::bind_rows(lapply(s$standings,function(t) data.frame(name=t$name,rank=fm_number(t$rank),
+          points=fm_number(t$points),played=t$played)))
+        return(tags$table(class="table",tags$thead(tags$tr(lapply(c("archive.rank","picks.manager","duel.played","archive.points"),function(k) tags$th(fm_msg(k))))),
+          tags$tbody(lapply(seq_len(nrow(tab)),function(i) tags$tr(tags$td(duel_number(tab$rank[i])),
+            tags$td(tab$name[i]),tags$td(tab$played[i]),tags$td(duel_number(tab$points[i])))))))
+      }
+      if(!length(s$details)) return(fm_msg("duel.no_draw"))
+      pairs <- options()
+      if(!length(pairs)) return(fm_msg("duel.no_match"))
+      i <- suppressWarnings(as.integer(input$pair %||% 1L))
+      if(is.na(i) || !i %in% seq_along(pairs)) i <- 1L
+      r <- round()
+      tagList(duel_rows_ui(r,pairs[[i]]),if(mode()=="mine" && length(pairs)==2) {
+        values <- vapply(pairs,function(p) duel_result(r,p[1],p[2])$total[1],numeric(1))
+        tags$p(fm_msg("duel.subtotals")," · ",duel_number(values[1])," / ",duel_number(values[2])," · ",
+          fm_msg("duel.mean")," ",duel_number(mean(values)))
+      })
+    })
+    list(refresh=bump)
+  })
+}

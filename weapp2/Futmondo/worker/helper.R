@@ -594,6 +594,7 @@ fm_worker_run<-function(descriptor){
  clear_api_cache()
  args<-if(!is.null(descriptor$encoded_args))fm_worker_decode(descriptor$encoded_args)else descriptor$args
  if(!length(args))args<-list()
+ if(handler=='get_championship_pressroom' && isTRUE(descriptor$args$full_audit))args$full_audit<-TRUE
  last_progress<- -Inf;progress_signature<-NULL
  progress<-function(value){
   rows<-value$team_finances

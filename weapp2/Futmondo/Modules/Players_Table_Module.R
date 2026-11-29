@@ -1095,7 +1095,7 @@ recent_points_from_summary <- function(summary,context) {
     keys<-intersect(c("round","source_round_key"),names(observed))
     observed<-observed[!duplicated(observed[keys],fromLast=TRUE),,drop=FALSE]
   }
-  list(context=ctx,observations=observed,checked_at=checked_at,
+  list(context=ctx,observations=observed,checked_at=checked_at,history_complete=isTRUE(summary$complete_point_history),
     points=reconcile_player_points(data.frame(),observed,ctx),
     previous_points=data.frame(),status=if(nrow(observed))"partial"else "empty")
 }

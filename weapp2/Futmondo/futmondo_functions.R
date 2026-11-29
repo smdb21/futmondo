@@ -356,10 +356,13 @@ get_players_from_team <- function(login, championship_id, user_team_id, teams = 
     roster<-get_cached_data(paste0("roster_payload_",championship_id,"_",user_team_id),{
       response <- futmondo_post(ROSTER_URL, body = toJSON(payload, auto_unbox = TRUE), add_headers(.headers = headers))
       answer<-httr::content(response)[["answer"]]
-      if (!is.list(answer) || !is.null(answer$code) || isTRUE(answer$error)) stop("Roster unavailable")
+      if (!is.list(answer) || (length(answer)>0 && !is.null(names(answer)))) stop("Roster unavailable")
+      if (!is.null(attr(response,"observed_at"))) attr(answer,"observed_at") <- attr(response,"observed_at")
       answer
     },timeout_sec=30,context=ctx)
     roster_metadata<-lapply(c("fetch_status","observed_at","fetched_at","fetch_error"),function(field)attr(roster,field));names(roster_metadata)<-c("fetch_status","observed_at","fetched_at","fetch_error")
+    if (isTRUE(roster_metadata$fetch_status %in% c("ok","empty")) && is.null(roster_metadata$fetch_error))
+      roster_metadata$roster_source_count <- length(roster)
     if(isTRUE(facts_only)){
       facts<-data.frame(id=vapply(roster,function(player)fm_scalar(player$id,""),character(1)),
         value=vapply(roster,function(player)fm_number(player$value),numeric(1)),stringsAsFactors=FALSE)
@@ -1432,7 +1435,8 @@ get_teams <- function(login, championship_id) {
       teams <- ans
     }
     
-    if (is.null(teams) || length(teams) == 0) {
+    if (!is.list(teams) || !is.null(names(teams)) && length(teams)) stop("Team directory unavailable")
+    if (length(teams) == 0) {
       warning("No user teams retrieved from championship.")
       return(data.frame(
         teamid = character(0), teamname = character(0), points = numeric(0),
@@ -3137,6 +3141,8 @@ get_player_summary <- function(login, championship_id, user_team_id = NULL, play
         match = ans_data$match %||% NULL,
         championship = ans_data$championship %||% list(),
         history_complete = isTRUE(ans_data$historyComplete),
+        complete_point_history = isTRUE(ans_data$historyComplete) && is.list(ans_data$points) &&
+          is.null(names(ans_data$points)),
         owners = ans_data$owners %||% list(),
         owners_received = "owners" %in% names(ans_data),
         market = ans_data$market %||% list(),

@@ -468,7 +468,9 @@ normalize_player_match_observations <- function(summary, player_id, championship
       round_id=fm_scalar(p$roundId,""),
       competition_id=fm_scalar(p$competitionId %||% summary$championship$competitionId,competition_id),
       source_round_key=if(nzchar(fm_scalar(p$roundId,"")))paste0("id:",fm_scalar(p$roundId,""))else paste0("number:",round),
-      score_status = if (!is.finite(pts)) "unavailable" else player_points_finality(p),
+      score_status = if (is.finite(pts)) player_points_finality(p) else if (
+        "points" %in% names(p) && is.null(p$points) && fm_scalar(p$st,"") %in% c("nc","b") &&
+        !identical(player_points_finality(p),"provisional")) "unscored" else "unavailable",
       is_home = if (is.logical(p$isHomeTeam)) p$isHomeTeam else NA,
       minutes_raw = fm_number(p$minutesPlayed),
       start_raw = if (is.logical(p$initialLineUp)) p$initialLineUp else NA,
