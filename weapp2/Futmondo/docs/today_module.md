@@ -1,12 +1,12 @@
 # Today's market
 
-Today's market summarizes observed cash and spending capacity, roster/market state, and recent transfers. It shares the same resource observations as the corresponding detailed screens.
+Today's market displays observed cash and current market listings. League transfers has its own sidebar entry and Home shortcut. It shares the same resource observations as the corresponding detailed screens.
 
 The view contains no generated buy/sell advice, target bids, predicted points, or model scores. Missing financial evidence is shown as unavailable rather than replaced with guessed amounts. Manual actions remain in their explicit player/market controls.
 
 `today_UI(id)` creates the namespaced screen. `today_Server()` consumes reactive login, league/team context and refresh state. Hidden views must not start unrelated collection work.
 
-The application server passes `primary_sources` to `today_Server(..., primary_sources=NULL)`: `{team_state,market_state,retry_team,retry_market}`. The first two are reactive resource-state functions; the last two retry only the corresponding read. Today and the global round banner therefore use the exact same account/league/team data and pending request. The optional argument defaults to standalone module-owned reads for isolated consumers/tests. Global and confirmed-market refreshes invalidate the shared states; one active-session 60-second version refresh serves both primary fields and the banner. Optional transfers still wait until both primary reads settle.
+The application server passes `primary_sources` to `today_Server(..., primary_sources=NULL)`: `{team_state,market_state,retry_team,retry_market}`. The first two are reactive resource-state functions; the last two retry only the corresponding read. Today and the global round banner therefore use the exact same account/league/team data and pending request. The optional argument defaults to standalone module-owned reads for isolated consumers/tests. Global and confirmed-market refreshes invalidate the shared states; one active-session 60-second version refresh serves both primary fields and the banner.
 
 Banner display finances use team information plus normalized own outgoing bids from these states, independently of full acquisition capacity. Missing held funds or market evidence leaves the projected balance unknown. These display calculations never replace the final manual-action preflight.
 
@@ -19,8 +19,8 @@ The page heading is **Today's market**. As of 2026-11-15, the introductory infor
 
 The **Current balance** card uses the active theme's text color. On 2026-11-25, **Team value** moved to My Team, which reuses the same team information for its [value and daily trend card](players_in_teams_module.md#team-value-and-daily-trend--2026-11-25).
 
-## Recent transfer presentation (2026-11-01)
+## League transfers (2026-11-29)
 
-The latest 20 transfers show Date (`DD/MM/YYYY HH:MM`, UTC like the rival ledger), Name, Price, Buyer, Seller and Type. Names use the existing league directory with captured party names as fallback; system counterparties read Futmondo. Prices use dot thousands separators and no decimals. Historical club name/slug from captured `_playerTeam` is retained for the crest beside the player name; already loaded market metadata is a fallback. All text is HTML-escaped before the table permits generated image markup.
+`league_transfers_UI(id)` and `league_transfers_Server()` display the selected league’s saved pressroom history on the independent `league_transfers` page. Opening the page reads the history without waiting for the market or balance to load. The table orders completed transfers newest first and paginates the full result. Dates use the account’s display timezone. The coverage disclosure flags partial history.
 
-Transfer types reuse explicit classifications already published by the same account/league/team's rival-finance ledger. Today does not start expensive finance retrieval or subscribe to its progress updates. A system side identifies a Futmondo transfer; confirmed methods distinguish clause buyouts and ordinary rival buy/sell. The captured pressroom feed has no clause flag, so unmatched rival transfers say `Between rivals · method unconfirmed`. No method is inferred from price, current clause value or missing bids.
+Each row shows the player, price, buyer, seller and transfer type. The league directory supplies team names, with captured names as fallback. Historical club metadata supplies the crest. Rows missing club metadata can reuse the shared market observation. New method evidence from the same account, league and team’s rival ledger updates the rows without rereading history. System counterparties are labeled LigaRadar. The page does not initiate a finance calculation.

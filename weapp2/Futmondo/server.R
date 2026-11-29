@@ -611,6 +611,10 @@ selected_player_RV <- players_in_teams_Server(id = "players_in_teams",
                refresh_trigger = refresh_trigger,
                primary_sources = primary_sources)
 
+  league_transfers_Server("league_transfers", reactive(identical(input$tabs, "league_transfers")),
+    login_token_RV, championship_id_RV, user_team_id_RV, user_teams_RV,
+    primary_market_state, refresh_trigger)
+
 players_in_championship_Server(id = "players_in_championship", 
                                   is_module_active = reactive({
                                     input$tabs == "players_in_championship"  

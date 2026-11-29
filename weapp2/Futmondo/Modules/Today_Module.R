@@ -42,8 +42,7 @@ today_UI <- function(id) {
   tagList(h2(fm_msg("ui.today_s_market")),
     fluidRow(uiOutput(ns("kpi_cash_box"))),
     uiOutput(ns("market_status")),
-    players_table_UI(ns("market_players"),box_title="Current market listings",filter_by_is_from_futmondo=TRUE,filter_by_value_under_available_funds=TRUE,default_free_agents=TRUE,filter_by_players_with_bid=TRUE),
-    h3(fm_msg("ui.league_transfers")),uiOutput(ns("transfer_coverage")),reactable::reactableOutput(ns("recent_transfers")))
+    players_table_UI(ns("market_players"),box_title="Current market listings",filter_by_is_from_futmondo=TRUE,filter_by_value_under_available_funds=TRUE,default_free_agents=TRUE,filter_by_players_with_bid=TRUE))
 }
 today_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,user_teams_RV,refresh_trigger=NULL,primary_sources=NULL) {
   moduleServer(id,function(input,output,session) {
@@ -95,8 +94,6 @@ today_Server <- function(id,is_module_active,login_token,championship_id,user_te
     })
     # Explicitly demand both primary reads even before the table output is visible.
     observe({req(is_module_active());team_state();market_state()})
-    bind_factual_reads("get_championship_pressroom",session,login_token,championship_id,user_team_id,
-      is_active=function()isTRUE(is_module_active())&&isTRUE(primary_settled()),refresh_trigger=refresh_trigger)
     require_data <- function(state) {
       if(is.null(state$data))shiny::validate(shiny::need(FALSE,if(identical(state$status,"loading"))"Loading data…"else resource_failure_message(state$error)), errorClass=if(identical(state$status,"loading"))"fm-loading"else character())
       state$data
@@ -129,14 +126,37 @@ today_Server <- function(id,is_module_active,login_token,championship_id,user_te
     # A delayed league can initially leave this floating valueBox at zero
     # height. Keep its output bound; the page guard still owns data demand.
     outputOptions(output, "kpi_cash_box", suspendWhenHidden = FALSE)
+    market_funds<-reactive({
+      finance<-tryCatch(round_finance_display(team_state(),market_state()),error=function(e)NULL)
+      funds<-suppressWarnings(as.numeric(finance$spendable_budget %||% NA_real_)[1])
+      if(is.finite(funds)&&funds>=0)funds else NA_real_
+    })
+    players_table_Server("market_players",market,user_teams_RV,login_token,championship_id,user_team_id,available_funds_RV=market_funds,
+      refresh_trigger=refresh_trigger,is_module_active=is_module_active,optional_ready=primary_settled,points_ratio_basis="value")
+    list(primary_settled=primary_settled,primary_status=primary_status,retry_failed=retry_failed)
+  })
+}
+
+league_transfers_UI <- function(id) {
+  ns <- NS(id)
+  tagList(uiOutput(ns("transfer_coverage")), reactable::reactableOutput(ns("recent_transfers")))
+}
+
+league_transfers_Server <- function(id, is_module_active, login_token, championship_id, user_team_id,
+                                  user_teams_RV, market_state, refresh_trigger = NULL) {
+  moduleServer(id, function(input, output, session) {
+    bind_factual_reads("get_championship_pressroom", session, login_token, championship_id, user_team_id,
+      is_active = is_module_active, refresh_trigger = refresh_trigger)
+    history <- reactive({
+      req(is_module_active(), valid_login(login_token()), championship_id(), user_team_id())
+      get_championship_pressroom(login_token(), championship_id())
+    })
     transfer_rows <- reactive({
-      req(is_module_active(),valid_login(login_token()))
-      shiny::validate(shiny::need(primary_settled(),"Loading recent transfers…"),errorClass="fm-loading")
-      rows<-get_championship_pressroom(login_token(),championship_id())
+      rows <- history()
       # Reuse classifications already established by the rival ledger, without
       # starting additional finance retrieval.
       shared<-session$rootScope()$userData$rival_finance_shared
-      if(!is.null(shared)&&identical(shared$identity,primary_context())){
+      if(!is.null(shared)&&identical(shared$identity,paste(login_token()[["userid"]],championship_id(),user_team_id(),sep="|"))){
         known<-if(is.function(shared$transfers))shared$transfers()else shared$value()$pressroom
         if(is.data.frame(rows)&&is.data.frame(known)&&all(c("id","is_clause")%in%names(known))&&"id"%in%names(rows)){
           method<-known$is_clause[match(rows$id,known$id)]
@@ -151,21 +171,22 @@ today_Server <- function(id,is_module_active,login_token,championship_id,user_te
       if(identical(attr(rows,"fetch_status"),"partial"))"Some older transfers could not be loaded; the displayed history is incomplete."else "All available league transfers, newest first."
     })
     output$transfer_coverage<-renderUI(fm_info(transfer_coverage_display(),error=identical(attr(transfer_rows(),"fetch_status"),"partial")))
-    transfer_display<-resource_display_source(session,function()
-      today_transfer_rows(transfer_rows(),user_teams_RV(),market_state()$data,fm_display_timezone()))
+    transfer_display <- resource_display_source(session, function() {
+      rows <- transfer_rows()
+      if (!is.data.frame(rows) || !nrow(rows)) return(today_transfer_rows(rows))
+      missing_club <- function(field) {
+        values <- rows[[field]]
+        if (is.null(values)) return(TRUE)
+        is.na(values) | !nzchar(values)
+      }
+      players <- if (any(missing_club("player_team_name") & missing_club("player_team_slug"))) market_state()$data
+      today_transfer_rows(rows, user_teams_RV(), players, fm_display_timezone())
+    })
     output$recent_transfers<-reactable::renderReactable({
       rows<-transfer_display()
       fm_reactable(rows,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
         defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
         defaultColDef=reactable::colDef(html=TRUE),columns=if("Price"%in%names(rows))list(Price=reactable::colDef(align="right"))else list())
     })
-    market_funds<-reactive({
-      finance<-tryCatch(round_finance_display(team_state(),market_state()),error=function(e)NULL)
-      funds<-suppressWarnings(as.numeric(finance$spendable_budget %||% NA_real_)[1])
-      if(is.finite(funds)&&funds>=0)funds else NA_real_
-    })
-    players_table_Server("market_players",market,user_teams_RV,login_token,championship_id,user_team_id,available_funds_RV=market_funds,
-      refresh_trigger=refresh_trigger,is_module_active=is_module_active,optional_ready=primary_settled,points_ratio_basis="value")
-    list(primary_settled=primary_settled,primary_status=primary_status,retry_failed=retry_failed)
   })
 }

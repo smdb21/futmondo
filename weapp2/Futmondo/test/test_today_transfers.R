@@ -30,18 +30,22 @@ x<-today_transfer_rows(rows,teams,players)
 stopifnot(identical(names(x),c('Date','Name','Price','Buyer','Seller','Type')),
  identical(x$Date,c('01/11/2026 14:25 CET','01/11/2026 14:20 CET','30/10/2026 06:01 CET')))
 cat('PASS Date/Name headers and timezone-aware minute precision\n')
-# Newly published method evidence updates Today without another transfer fetch.
+# Opening the independent page reads history once. Ledger updates reuse those rows.
 reads<-0L
 rows$id<-c("e1","e2","e3");rows$is_clause<-NA
 get_championship_pressroom<-function(...){reads<<-reads+1L;rows}
 bind_factual_reads<-function(...)invisible(NULL)
-players_table_Server<-function(...)invisible(NULL)
-primary<-list(team_state=shiny::reactive(list(status='ready',data=list(budget=0,teamValue=0))),market_state=shiny::reactive(list(status='ready',data=data.frame())),retry_team=function(){},retry_market=function(){})
-shiny::testServer(today_Server,args=list(is_module_active=shiny::reactive(TRUE),login_token=shiny::reactive(c(userid='u',token='fixture')),championship_id=shiny::reactive('c'),user_team_id=shiny::reactive('a'),user_teams_RV=shiny::reactive(teams),primary_sources=primary),{
+active <- shiny::reactiveVal(FALSE)
+market_reads <- 0L
+shiny::testServer(league_transfers_Server,args=list(is_module_active=active,login_token=shiny::reactive(c(userid='u',token='fixture')),championship_id=shiny::reactive('c'),user_team_id=shiny::reactive('a'),user_teams_RV=shiny::reactive(teams),market_state=shiny::reactive({market_reads<<-market_reads+1L;list(data=players)})),{
+ session$flushReact()
+ stopifnot(reads == 0L)
+ active(TRUE)
  shared<-new.env();shared$identity<-'u|c|a';shared$transfers<-shiny::reactiveVal(data.frame())
  root<-session$rootScope();root$userData$rival_finance_shared<-shared
  session$flushReact();stopifnot(all(is.na(transfer_rows()$is_clause)))
  shared$transfers(data.frame(id='e1',is_clause=TRUE));session$flushReact()
- stopifnot(isTRUE(transfer_rows()$is_clause[1]),is.na(transfer_rows()$is_clause[2]))
+ stopifnot(isTRUE(transfer_rows()$is_clause[1]),is.na(transfer_rows()$is_clause[2]),reads == 1L)
+ stopifnot(nrow(transfer_display()) == 3L, market_reads == 1L)
 })
-cat('PASS Today consumes newly published transfer classification without starting finance acquisition\n')
+cat('PASS standalone history reads only when open and reuses rows for newly published transfer classification without starting finance acquisition\n')

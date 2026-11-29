@@ -199,7 +199,7 @@ async function verify(browser, width, theme) {
     const destinations = page.locator('#home_destinations [data-fm-page]');
     await destinations.first().waitFor();
     const ids = await destinations.evaluateAll(links => links.map(link => link.dataset.fmPage));
-    const pages = ['today','yourteam','lineup','players_in_championship','rivals','classification',
+    const pages = ['today','league_transfers','yourteam','lineup','players_in_championship','rivals','classification',
       'round_mvps','plots','notifications','games'];
     assert.deepEqual(ids.filter(id => id !== 'admin').sort(), pages.slice().sort());
     const positions = await destinations.evaluateAll(links => links.map(el => el.getBoundingClientRect().y));

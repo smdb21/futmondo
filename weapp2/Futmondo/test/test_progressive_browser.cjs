@@ -28,7 +28,7 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       await page.locator('#startup_status').filter({hasText:"Loading today's market…"}).waitFor();
       await page.locator('#today-kpi_cash_box').getByText('Current balance',{exact:true}).waitFor();
       await page.locator('#today-market_players-players_table .rt-select-input').first().waitFor();
-      assert.match(await page.locator('#today-recent_transfers').innerText(),/Loading/);
+      assert.equal(await page.locator('#shiny-tab-today [id$="-recent_transfers"]').count(),0);
       await page.evaluate(()=>{
         window.cardIdentityMs=null;const started=performance.now();
         const observer=new MutationObserver(()=>{

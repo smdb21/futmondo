@@ -56,7 +56,7 @@ ui<-shiny::fluidPage(shiny::tags$head(shiny::includeScript('www/worker-state.js'
  shiny::tags$style(shiny::HTML(fm_theme_css())),shiny::includeCSS('www/custom_style.css'),
  shiny::includeScript('www/info-disclosures.js')),
  shiny::selectInput('tabs','Page',choices=c(Today='today')),shiny::uiOutput('account_finance_summary'),
- shiny::uiOutput('worker_status'),today_UI('today'),
+ shiny::uiOutput('worker_status'),today_UI('today'),league_transfers_UI('league_transfers'),
  shiny::actionButton('publish','Publish new balance'),shiny::actionButton('refresh_saved','Read saved data'),shiny::actionButton('heartbeat','Heartbeat'),
  shiny::actionButton('expire','Expire saved observations'),shiny::actionButton('restore','Restore freshness'),
  shiny::actionButton('publish_player','Change a player value'),shiny::textOutput('heartbeat_value'))
@@ -76,6 +76,8 @@ server<-function(input,output,session){
  primary_market_state<-shiny::reactive(market_read(auth(),'league','team'))
  today<-today_Server('today',function()TRUE,auth,function()'league',function()'team',function()data.frame(),
   refresh_trigger=refresh,primary_sources=list(team_state=primary_team_state,market_state=primary_market_state,retry_team=function()NULL,retry_market=function()NULL))
+ league_transfers_Server('league_transfers',function()TRUE,auth,function()'league',function()'team',
+  function()data.frame(),primary_market_state,refresh)
  round_catalog_RV<-shiny::reactive(data.frame(round_number=14,begin_process=format(Sys.time()+7*86400,'%Y-%m-%dT%H:%M:%SZ',tz='UTC'),is_finished=FALSE))
  # Execute the actual app header/readiness definitions, not a copied facsimile.
  wanted<-c('account_finance_visible','output$account_finance_summary','output$round_finance_amounts','output$round_clause_pending','startup_primary_ready','round_finance_RV','round_finance_card_RV','round_clause_pending_display','round_finance_status_display','output$round_finance_status','round_finance_checked','output$round_finance_checked','round_heading_state','output$round_countdown')

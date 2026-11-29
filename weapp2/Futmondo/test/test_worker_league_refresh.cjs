@@ -14,6 +14,10 @@ const { PGlite } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futm
     await db.exec(schema.slice(0, schema.indexOf(migration)));
     await db.exec(migration);
     await db.exec(pageMigration);
+    const transferMigration = fs.readFileSync('scripts/migrations/20261129082124_league_transfers_page.sql', 'utf8');
+    assert.ok(schema.includes(transferMigration));
+    await db.exec(transferMigration);
+    await db.exec("INSERT INTO user_page_preferences(user_id,page,visited_at) VALUES ('fixture','league_transfers',now())");
     const scope = JSON.stringify({
       league: { competition_id: 'competition', season: 'season', scoring_version: 'score' },
       other: { competition_id: 'competition', season: 'season', scoring_version: 'score' }
@@ -121,6 +125,12 @@ const { PGlite } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futm
     assert.equal(await page('notifications'),1);
     assert.ok((await row(unread)).due);
     assert.equal(await page('today'),2); // market and information, transfers in backoff
+    const directory = await add(30,'get_teams',{team:''});
+    assert.equal(await page('league_transfers'),1); // history is still in backoff
+    assert.ok((await row(directory)).due);
+    await query("UPDATE worker_jobs SET last_error=null,league_refresh_at=null WHERE resource_key=$1", [history]);
+    assert.equal(await page('league_transfers'),2);
+    assert.ok((await row(history)).due);
     assert.equal(await page('unknown'),0);
     assert.equal((await query("SELECT has_function_privilege('authenticated','worker_page_refresh(text,text,text,text,text,boolean)','EXECUTE') consent"))[0].consent,false);
     await query("UPDATE worker_accounts SET excluded_leagues='[\"league\"]' WHERE account_id='mine'");

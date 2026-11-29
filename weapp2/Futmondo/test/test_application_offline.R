@@ -107,7 +107,8 @@ app_check('full server login, navigation, refresh and logout',{
   app_settle(session) # Finish the synthetic startup DB check before submitting.
   session$setInputs(tabs='login',`login-user_name`='offline@example.invalid',`login-password`='fixture',`login-login_button`=1)
   session$elapse(100);app_settle(session);stopifnot(valid_login(login_token_RV()))
-  tabs<-list(today=c('today-kpi_cash_box','today-market_players-players_table','today-recent_transfers'),
+  tabs<-list(today=c('today-kpi_cash_box','today-market_players-players_table'),
+   league_transfers=c('league_transfers-recent_transfers','league_transfers-transfer_coverage'),
    yourteam=c('players_in_teams-team_value_box','players_in_teams-players_table_in_teams-players_table'),
    players_in_championship='players_in_championship-championship_players_table-players_table',
    rivals=c('rivals-league_finances_table','rivals-league_finances_plot','rivals-team_valuation_history_plot'),
@@ -265,5 +266,5 @@ app_check('observed clause arrival removes a pending buy from available league p
  })
 })
 app_check('no HTTP or live database mutation attempts',stopifnot(offline_http_attempts==0L))
-cat('Offline lifecycle:',app_checks,'checks plus 8 tabs passed.\n')
+cat('Offline lifecycle:',app_checks,'checks plus 9 tabs passed.\n')
 for(method in c('GET','POST','PUT','PATCH','DELETE'))suppressMessages(untrace(method,where=asNamespace('httr')))

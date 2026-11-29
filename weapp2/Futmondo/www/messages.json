@@ -447,9 +447,9 @@
     "en": "Admin",
     "es-ES": "Administración"
   },
-  "nav.listings": {
-    "en": "Listings and recent transfers",
-    "es-ES": "Jugadores en venta y últimos traspasos"
+  "nav.league_transfers": {
+    "en": "Completed signings and sales",
+    "es-ES": "Fichajes y ventas completados"
   },
   "nav.squad": {
     "en": "Squad and offers",
@@ -2270,6 +2270,10 @@
   "feature.scheduled_clauses.description": {
     "en": "Where enabled, approve a one-time attempt for a rival player’s published opening. See scheduled buyouts on Home, review the recorded outcome or cancel a pending attempt.",
     "es-ES": "Si está habilitado, autoriza un único intento de compra cuando se abra la cláusula del rival. Consulta las compras programadas en Inicio, revisa el resultado o cancela un intento pendiente."
+  },
+  "home.continue_league_transfers": {
+    "en": "Continue to League transfers",
+    "es-ES": "Volver a Traspasos de la liga"
   },
   "home.continue_today": {
     "en": "Continue to Today's market",

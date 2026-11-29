@@ -52,7 +52,8 @@ An explicit click on the floating Refresh button sends the signed-in page and se
 | Page | Worker data requested |
 | --- | --- |
 | Classification | Selected round ranking, Best XI and calendar. Past rounds and ranges also refresh team round histories, the directory and the bonus calculation. A range refresh checks the live ranking jobs. |
-| Today’s market | Current listings, funds, spending capacity and league transfers. |
+| Today’s market | Current listings, funds, spending capacity and the transfer observations used for pending commitments. |
+| League transfers | League transfer history and team directory. |
 | Lineup | Official lineup, roster, team rules, allowed formations, calendar and fixture details. The editor follows the four saved lineup inputs while the refreshed view is visible. Existing edits stay in the draft. |
 | My team | Squad, own listings, offers, team information and transfers. |
 | Players | Championship player catalog, team directory and own team information. |

@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Independent league transfers page (2026-11-29)
+
+The offline Shiny lifecycle passed 14 checks and rendered nine pages, including Market and League transfers. In Spanish, Chromium opened the new table from Home at 390 and 1440 px, found its sidebar link, followed the saved return shortcut and measured zero horizontal overflow. The transfer fixture counted zero history reads while inactive, one on entry and no further history read when the rival ledger supplied a classification. Saved-page tests passed.
+
+PGlite verified that the new page can be saved and that its explicit refresh targets the team directory and eligible pressroom job while respecting backoff. The hosted migration was applied. A read-only schema check confirmed the page constraint, refresh mapping and server-only execution. Browser checks used a synthetic account locally.
+
 ## Login feature inventory (2026-11-29)
 
 After removing the match player points entry, the offline login render contained five Essentials and twelve Advanced entries. All 17 titles and descriptions resolved in English and Spanish, and the first three Advanced entries retained their order. The login page renders one fewer row without additional requests or reactive work.

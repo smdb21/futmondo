@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Independent league transfers page (2026-11-29)
+
+Moved completed league transfers from Today’s market to a dedicated sidebar destination and Home tile. The saved-page preference and page-specific refresh migration was applied to the configured database. [Verification](data_review_results.md#independent-league-transfers-page-2026-11-29)
+
 ## Login feature inventory (2026-11-29)
 
 Removed page refresh, kickoff balance, listings, squad availability, bulk pricing and match player points from the public login inventory. Revised the round standings, lineup optimization, player price trend and rival balance copy in both languages. The Advanced preview now leads with lineup optimization, confirmed signings and capped clause purchases. [Login render checks](data_review_results.md#login-feature-inventory-2026-11-29)
