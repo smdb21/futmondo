@@ -30,9 +30,8 @@ today_transfer_rows <- function(rows, teams=NULL, players=NULL,timezone=fm_displ
   transfer_type[system_side("buyer")]<-"Sold to LigaRadar"
   transfer_type[!is.na(method)&method]<-"Clause buyout"
   price<-suppressWarnings(as.numeric(field("price")))
-  money<-rep("",length(price));valid<-is.finite(price)
-  money[valid]<-paste0(formatC(price[valid],format="f",digits=0,big.mark=".",decimal.mark=",")," €")
-  data.frame(Date=escape(fm_format_datetime(field("created"),timezone)),Name=player,Price=escape(money),
+  price[!is.finite(price)] <- NA_real_
+  data.frame(Date=escape(fm_format_datetime(field("created"),timezone)),Name=player,Price=price,
     Buyer=party("buyer"),Seller=party("seller"),Type=escape(transfer_type),check.names=FALSE)
 }
 
@@ -184,9 +183,18 @@ league_transfers_Server <- function(id, is_module_active, login_token, champions
     })
     output$recent_transfers<-reactable::renderReactable({
       rows<-transfer_display()
+      columns <- if ("Price" %in% names(rows)) list(
+        Date = reactable::colDef(), Name = reactable::colDef(),
+        Price = reactable::colDef(align = "right", sortNALast = TRUE, cell = fm_table_money_cell),
+        Buyer = reactable::colDef(), Seller = reactable::colDef(),
+        Type = reactable::colDef(cell = htmlwidgets::JS("function(cell) {
+          const key = window.fmLanguage?.key(cell.value);
+          return key ? React.createElement('span', {'data-fm-msg': key}, fmLanguage.message(key)) : cell.value;
+        }"))
+      )
       fm_reactable(rows,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
-        defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
-        defaultColDef=reactable::colDef(html=TRUE),columns=if("Price"%in%names(rows))list(Price=reactable::colDef(align="right"))else list())
+        class="fm-league-transfers",defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
+        defaultColDef=reactable::colDef(html=TRUE),columns=columns)
     })
   })
 }

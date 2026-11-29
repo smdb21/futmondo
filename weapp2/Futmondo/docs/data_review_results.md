@@ -1,5 +1,9 @@
 # Futmondo data review and implementation results
 
+## League transfer translations and price sorting (2026-11-29)
+
+The table previously passed formatted price strings to Reactable and only registered the Price header for translation. Chromium exercised the populated module in Spanish and English at 360 and 1440 px. All six headers and all five transfer types translated. Fixture names matching interface words kept their spelling. Sorting 18 rows put zero, 19,521, 959,999, 999,999 and 2,000,000 in numerical order, with missing amounts last in both directions. Switching languages preserved the descending order and changed the currency display. Each session read the fixture history once across sorting and language changes. Formatting runs on mounted cells using the existing browser catalogue. The catalogue and client checks passed. [Browser regression](../test/test_league_transfer_table.cjs)
+
 ## Game navigation (2026-11-29)
 
 Offline Chromium at 360 px exercised all four game sections. A manager could save picks and read the reveal time before the cutoff. A closed round showed saved entries and the result. The admin fixture changed defaults and published a round. The member fixture showed a disabled Configuration tile and stayed out of settings when sent a direct section request. Moving from a saved entry to the same round’s reveal screen added zero game reads.

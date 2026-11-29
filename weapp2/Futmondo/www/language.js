@@ -65,7 +65,7 @@
   }
   // Widget data and controls share a DOM. Only the widget's own chrome and
   // select options explicitly marked by the static UI may change language.
-  const columnControls = '.fm-player-table .rt-th[aria-sort],.fm-player-table .rt-filter';
+  const columnControls = '.fm-player-table .rt-th[aria-sort],.fm-league-transfers .rt-th[aria-sort],.fm-player-table .rt-filter';
   const chrome = columnControls + ',.rt-page-button,.rt-page-info,.rt-page-size,.rt-no-data,.rt-search,.rt-page-size-select,.rt-page-jump,.shiny-output-error';
   const widgetLabels = new WeakMap();
   function widgetText(el, attr, translate) {

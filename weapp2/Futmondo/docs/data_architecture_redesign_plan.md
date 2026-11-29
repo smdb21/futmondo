@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## League transfer translations and price sorting (2026-11-29)
+
+League transfers now localizes its column headings and transaction types and sorts prices by their numeric amount. The project instructions cover translation of new interface text and table content. [Table behavior](today_module.md#league-transfers-2026-11-29)
+
 ## Game navigation (2026-11-29)
 
 Pick of the Round opens a color-themed menu for standings, entries, revealed picks and game administration. The floating Games shortcut opens the directory from signed-in destination pages. [Game navigation](pick_of_the_round.md) · [Floating controls](page_preferences.md#floating-page-controls)
