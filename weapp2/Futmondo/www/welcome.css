@@ -84,6 +84,7 @@
 .fm-welcome-tier li { border-top: 1px solid var(--fm-border); }
 .fm-welcome-tier li p { margin: 0 0 12px; font-size: 13px; }
 .fm-welcome-feature figure { margin: 0 0 14px; }
+.fm-welcome-feature figure a { display: block; cursor: zoom-in; }
 .fm-welcome-feature img { display: block; width: 100%; height: auto; border-radius: 6px; }
 .fm-welcome-feature figcaption { margin-top: 6px; font-size: 13px; color: var(--fm-muted); }
 .fm-welcome-more { margin-top: 4px; }

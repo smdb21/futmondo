@@ -18,6 +18,10 @@ PGlite verified that the new page can be saved and that its explicit refresh tar
 
 ## Login feature inventory (2026-11-29)
 
+The replacement welcome screenshots use saved Futmondo observations from November 29 for the account and league identified by the project’s pressroom capture. A read-only replay verified the SHA-256 and decoded size of 28 stored snapshots, matched 126 team scores to the independent round rankings, and checked all 117 displayed rank positions across rounds 1–13. The transfer projection contained 1,299 dated transfers from August 1 through November 29. All 18 weekly bar amounts and counts matched the saved records. Chromium captured the real dashboard and Trends module in both languages, including its sidebar, tabs and filters, with manager identities omitted. No capture data or credentials are bundled with the four static images.
+
+The 1040 × 800 WebP previews are 41–80 kB each. At 320 and 1280 px, Chromium fetched zero screenshots on initial welcome load, fetched just the selected language on expansion, opened both originals at full size and switched the open images when the language changed. The verification used local replays. No production database or Futmondo reads are needed to serve the images. Login and deployment checks passed.
+
 Offline Chromium at 320 and 1280 px found 17 collapsed feature details and six visible titles. Touch, Enter and Space operated the nested disclosures. Switching to Spanish translated the open caption. Both screenshots decoded at 600 × 420 px, with no horizontal overflow. Chromium requested neither image on initial load and fetched each when expanded (26,702 bytes combined). The disclosures use native HTML and add no Shiny inputs, database reads or timers. The login feedback and deployment contract checks passed.
 
 After removing the match player points entry, the offline login render contained five Essentials and twelve Advanced entries. All 17 titles and descriptions resolved in English and Spanish, and the first three Advanced entries retained their order. The login page renders one fewer row without additional requests or reactive work.

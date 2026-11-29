@@ -2148,12 +2148,12 @@
     "es-ES": "× Tendencia"
   },
   "welcome.example.league_charts": {
-    "en": "Cumulative points over 14 rounds in a sample league.",
-    "es-ES": "Puntos acumulados durante 14 jornadas en una liga de ejemplo."
+    "en": "League positions over 13 rounds. Open the full-size screenshot.",
+    "es-ES": "Puestos de la liga a lo largo de 13 jornadas. Abre la captura a tamaño completo."
   },
   "welcome.example.transfer_histogram": {
-    "en": "Daily transfer spending over three days in a sample league.",
-    "es-ES": "Gasto diario en traspasos durante tres días en una liga de ejemplo."
+    "en": "Weekly spending on 1,299 league transfers. Open the full-size screenshot.",
+    "es-ES": "Gasto semanal en 1299 traspasos de la liga. Abre la captura a tamaño completo."
   },
   "feature.scouting_filters.title": {
     "en": "Find players who fit your squad",

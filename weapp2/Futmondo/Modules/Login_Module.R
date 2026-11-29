@@ -33,12 +33,18 @@ login_feature_tiers <- function() {
 
 login_features_UI <- function(id) {
   ns <- NS(id)
-  screenshots <- c(league_charts = "league-points", transfer_histogram = "transfer-spending")
+  screenshots <- c(league_charts = "trends-standings", transfer_histogram = "trends-transfers")
   feature_row <- function(item) {
-    example <- if (item$id %in% names(screenshots)) tags$figure(
-      tags$img(src = paste0("welcome/", screenshots[[item$id]], ".webp"), alt = "",
-        width = 600, height = 420, loading = "lazy", decoding = "async"),
-      tags$figcaption(fm_msg(paste0("welcome.example.", item$id))))
+    example <- if (item$id %in% names(screenshots)) {
+      base <- paste0("welcome/", screenshots[[item$id]])
+      src <- paste0(base, "-en.webp")
+      caption <- ns(paste0(item$id, "_caption"))
+      tags$figure(
+        tags$a(href = src, target = "_blank", rel = "noopener", `aria-labelledby` = caption,
+          `data-welcome-preview` = base,
+          tags$img(src = src, alt = "", width = 1040, height = 800, loading = "lazy", decoding = "async")),
+        tags$figcaption(id = caption, fm_msg(paste0("welcome.example.", item$id))))
+    }
     tags$li(`data-feature` = item$id, tags$details(class = "fm-welcome-feature",
       tags$summary(fm_msg(paste0("feature.", item$id, ".title")),
         tags$span(class = "fm-welcome-sign", `aria-hidden` = "true")),

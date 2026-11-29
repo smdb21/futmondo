@@ -2337,7 +2337,7 @@
       "checksum": "0367051e6d54e7fa6297653d0da87d4c"
     },
     "Modules/Login_Module.R": {
-      "checksum": "7ea7169983da83d10bed71729c9df194"
+      "checksum": "d898b9ba45408734d1891f481a82feed"
     },
     "Modules/Market_Module.R": {
       "checksum": "676429892e2008352ddce0a3a4a2e32b"
@@ -2441,17 +2441,23 @@
     "www/plots-round-range.js": {
       "checksum": "1810a50c94688f95d05999c7cf29033a"
     },
-    "www/welcome/league-points.webp": {
-      "checksum": "863874ae0df3a4ecb4bc9b13ba9ce12e"
+    "www/welcome/trends-standings-en.webp": {
+      "checksum": "8ca969abac332239c1602d2707fb606a"
     },
-    "www/welcome/transfer-spending.webp": {
-      "checksum": "42ec87d454bea8463477a5c3b5ff3958"
+    "www/welcome/trends-standings-es.webp": {
+      "checksum": "72bd03d49de769ef428581d4b7384ace"
+    },
+    "www/welcome/trends-transfers-en.webp": {
+      "checksum": "100ba82f1f85f990e95acd6e1af42fdd"
+    },
+    "www/welcome/trends-transfers-es.webp": {
+      "checksum": "3da6d6d67b4d77a3ca7af66a45217252"
     },
     "www/welcome.css": {
-      "checksum": "339a1d73add92b51cdb8f2f20d58c9b8"
+      "checksum": "b73b3a21841485973e917270f464aa23"
     },
     "www/welcome.js": {
-      "checksum": "43b8f1ea825085e68036507969bca135"
+      "checksum": "e19b625db8faf868a54ee97c347d53f5"
     },
     "www/info-disclosures.js": {
       "checksum": "735f4daf7965199ad3b0dbbbc71f0941"
@@ -2481,7 +2487,7 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "a251fd2775f0befb02cb12ff7194d220"
+      "checksum": "97a07b173ebb20a85018ec85c62ba25a"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

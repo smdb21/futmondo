@@ -21,6 +21,19 @@
     var pending = false;
     var paused = false;
 
+    const previews = root.querySelectorAll('[data-welcome-preview]');
+    function updatePreviews() {
+      const locale = document.documentElement.lang === 'es-ES' ? 'es' : 'en';
+      for (const link of previews) {
+        const src = link.dataset.welcomePreview + '-' + locale + '.webp';
+        if (link.getAttribute('href') === src) continue;
+        link.href = src;
+        link.querySelector('img').src = src;
+      }
+    }
+    updatePreviews();
+    document.addEventListener('fm:language', updatePreviews);
+
     user.autocomplete = 'username';
     password.autocomplete = 'current-password';
     function updateControls() {
