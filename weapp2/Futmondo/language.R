@@ -101,11 +101,17 @@ fm_reactable <- function(data, ..., columns = NULL) {
 }
 
 fm_language_selector <- function() {
-  htmltools::tags$label(class = "fm-language-control",
-    htmltools::tags$span(class = "sr-only", fm_msg("language.label")),
-    htmltools::tags$select(`data-fm-language` = "", class = "fm-language",
-      htmltools::tags$option(value = "en", lang = "en", "English"),
-      htmltools::tags$option(value = "es-ES", lang = "es-ES", "Español (España)")))
+  option <- function(value, lang, name) {
+    htmltools::tags$button(type = "button", lang = lang, `data-fm-language` = value,
+      `aria-pressed` = if (value == "en") "true" else "false", name)
+  }
+  htmltools::tags$span(class = "fm-language-control",
+    htmltools::tags$button(type = "button", class = "btn fm-language", `aria-expanded` = "false",
+      `aria-label` = fm_message_text("language.current"), `data-fm-aria-label` = "language.current",
+      fm_msg("language.code"), htmltools::tags$span(class = "caret", `aria-hidden` = "true")),
+    htmltools::tags$span(class = "fm-language-options", role = "group", hidden = "hidden",
+      `aria-label` = fm_message_text("language.label"), `data-fm-aria-label` = "language.label",
+      option("en", "en", "English"), option("es-ES", "es-ES", "Español (España)")))
 }
 
 fm_language_assets <- function() {

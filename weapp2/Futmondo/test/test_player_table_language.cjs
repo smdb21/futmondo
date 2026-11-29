@@ -1,5 +1,6 @@
 // Run with test/test_player_table_sticky_browser.R --language. The fixture blocks external I/O.
 const assert = require('node:assert/strict');
+const {chooseLanguage} = require('./language_menu.cjs');
 const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
 
 (async () => {
@@ -15,8 +16,8 @@ const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await page.goto('http://127.0.0.1:' + (process.env.FUTMONDO_STICKY_TEST_PORT || 3917));
       const table = page.locator('#fixture-players_table');
       await table.locator('.rt-tr .fm-player-name').first().waitFor();
-      const language = page.locator('[data-fm-language]');
-      await language.selectOption('es-ES');
+      const control = page.locator('.fm-language-control:visible');
+      await chooseLanguage(control, 'es-ES');
       const header = text => table.locator('.rt-th').getByText(text, {exact: true});
       for (const label of ['Nombre', 'Posición', 'Media de las últimas 5 jornadas',
         'Media de las últimas 5 jornadas / valor de mercado (M€)',
@@ -48,12 +49,12 @@ const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await nameSort.click();
       const sort = await nameSort.getAttribute('aria-sort');
       assert.notEqual(sort, 'none');
-      await language.selectOption('en');
+      await chooseLanguage(control, 'en');
       assert.equal(await chip('team').innerText(), 'Free agents');
       assert.equal(await filter('team').inputValue(), 'Free');
       assert.equal(await table.getByRole('columnheader',{name:'Sort Name',exact:true}).getAttribute('aria-sort'), sort);
       assert.equal(await chip('club').innerText(), 'All clubs');
-      await language.selectOption('es-ES');
+      await chooseLanguage(control, 'es-ES');
       await page.locator('#fixture-recent_games_n').fill('1');
       await page.locator('#fixture-recent_games_n').press('Tab');
       await header('Media de la última jornada').waitFor();

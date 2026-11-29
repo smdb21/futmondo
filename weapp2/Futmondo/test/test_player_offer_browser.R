@@ -36,7 +36,7 @@ capacity <- function(...) list(status = 'ok', valid_until = as.numeric(Sys.time(
   funds = list(spendable_budget = 1000), outstanding = list(count = 0))
 ui <- fluidPage(tags$head(if (language_check) fm_language_assets(), tags$style(HTML(fm_theme_css())), includeCSS('www/custom_style.css'),
   includeScript('www/info-disclosures.js')),
-  if (language_check) tagList(div(class = 'fm-language-row', fm_language_selector()),
+  if (language_check) tagList(div(class = 'fm-header-brand', fm_language_selector()),
     actionButton('audit', 'Read fixture counters'), textOutput('counters')),
   actionButton('open_market', 'Open market player'), actionButton('open_rival', 'Open rival player'),
   tags$script(HTML("$(document).on('hidden.bs.modal', '#shiny-modal', function(){Shiny.setInputValue('fixture_closed', Math.random(), {priority:'event'});});")))

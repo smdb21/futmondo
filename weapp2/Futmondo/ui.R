@@ -22,7 +22,7 @@ header <- shinydashboardPlus::dashboardHeader(
   title = tags$span(class = "fm-header-brand",
     actionLink("open_welcome", "LigaRadar", class = "fm-header-title",
       `aria-label` = "LigaRadar — Welcome", `data-fm-aria-label` = "home.brand_welcome"),
-    uiOutput("notification_bell",inline=TRUE))
+    uiOutput("notification_bell",inline=TRUE), fm_language_selector())
 )
 body <- shinydashboard::dashboardBody(
   # Add custom CSS here
@@ -59,7 +59,6 @@ body <- shinydashboard::dashboardBody(
       fm_msg("ui.refresh_page"))
   ),
   # The server owns page visibility; keep account finances above page notices.
-  tags$div(class = "fm-language-row", fm_language_selector()),
   uiOutput("account_finance_summary",class="fm-summary-output"),
   uiOutput("startup_status"),
   uiOutput("page_preference_status"),

@@ -282,12 +282,16 @@
     } else if (el.matches(chrome)) widget(el);
     else if (el.matches('.selectize-control [data-value]')) selectItem(el);
     else if (el.dataset.fmMsg) render(el);
-    else if (el.hasAttribute('data-fm-language')) el.value = language;
+    else if (el.hasAttribute('data-fm-language')) {
+      const checked = String(el.dataset.fmLanguage === language);
+      if (el.getAttribute('aria-pressed') !== checked) el.setAttribute('aria-pressed', checked);
+    }
     else if (el.matches('.modal-header,dialog.fm-login-dialog')) {
-      const original = document.querySelector('.fm-language-row .fm-language-control');
+      const original = document.querySelector('.fm-header-brand .fm-language-control');
       if (original && !el.querySelector('.fm-language-control')) {
         const control = original.cloneNode(true);
-        control.querySelector('select').value = language;
+        control.querySelector('.fm-language-options').hidden = true;
+        control.querySelector('.fm-language').setAttribute('aria-expanded', 'false');
         el.append(control);
       }
     }
@@ -307,9 +311,50 @@
     document.dispatchEvent(new Event('fm:language'));
   }
   document.documentElement.lang = language;
-  document.addEventListener('change', event => {
-    if (event.target.matches('[data-fm-language]')) switchTo(event.target.value);
+  let openControl = null;
+  function setOpenControl(control) {
+    if (openControl) {
+      openControl.querySelector('.fm-language-options').hidden = true;
+      openControl.querySelector('.fm-language').setAttribute('aria-expanded', 'false');
+    }
+    openControl = control;
+    if (control) {
+      control.querySelector('.fm-language-options').hidden = false;
+      control.querySelector('.fm-language').setAttribute('aria-expanded', 'true');
+    }
+  }
+  document.addEventListener('click', event => {
+    const control = event.target.closest('.fm-language-control');
+    const option = event.target.closest('[data-fm-language]');
+    if (option) {
+      switchTo(option.dataset.fmLanguage);
+      setOpenControl(null);
+      control.querySelector('.fm-language').focus();
+    } else if (event.target.closest('.fm-language')) {
+      setOpenControl(openControl === control ? null : control);
+    } else if (openControl && !openControl.contains(event.target)) setOpenControl(null);
   });
+  document.addEventListener('focusin', event => {
+    if (openControl && !openControl.contains(event.target)) setOpenControl(null);
+  });
+  document.addEventListener('keydown', event => {
+    const control = event.target.closest('.fm-language-control');
+    if (!control) return;
+    if (event.key === 'Escape' && openControl === control) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpenControl(null);
+      control.querySelector('.fm-language').focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (openControl !== control) setOpenControl(control);
+      const options = Array.from(control.querySelectorAll('[data-fm-language]'));
+      const index = options.indexOf(event.target);
+      const next = index < 0 ? (event.key === 'ArrowDown' ? 0 : options.length - 1)
+        : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+      options[next].focus();
+    }
+  }, true);
   window.fmLanguage = {choiceScore, plotLabels, message, bind, setKnown, argument, switchTo,
     key: text => byEnglish.get(text), get language() { return language; }};
   function start() {

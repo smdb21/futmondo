@@ -3,6 +3,14 @@
     "en": "Language",
     "es-ES": "Idioma"
   },
+  "language.code": {
+    "en": "EN",
+    "es-ES": "ES"
+  },
+  "language.current": {
+    "en": "Language: English",
+    "es-ES": "Idioma: español de España"
+  },
   "login.features": {
     "en": "LigaRadar features",
     "es-ES": "Funciones de LigaRadar"

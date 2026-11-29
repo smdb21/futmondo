@@ -1,4 +1,34 @@
-.fm-language-control { display: inline-flex; align-items: center; margin: .4rem; max-width: 100%; }
-.fm-language { max-width: 100%; min-height: 36px; padding: .25em .4em; color: var(--fm-text); background: var(--fm-surface); border: 1px solid var(--fm-border); border-radius: 5px; font: inherit; }
-.fm-language-row { display: flex; justify-content: flex-end; }
+.fm-language-control { position: relative; display: inline-flex; align-items: center; flex: none; vertical-align: middle; }
+.fm-language-control .fm-language {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 44px; min-height: 40px; padding: 0 5px;
+  font-size: 14px; font-weight: 600; line-height: 1;
+}
+.fm-language-control .fm-language-options {
+  position: absolute; top: 100%; left: 0; z-index: 1000; min-width: max-content;
+  padding: 4px; background: var(--fm-surface); border: 1px solid var(--fm-border); border-radius: 5px;
+}
+.fm-language-control .fm-language-options > button {
+  display: flex; align-items: center; min-height: 40px; padding: 4px 12px;
+  width: 100%; border: 0; background: transparent; color: var(--fm-text);
+  font-size: 14px; line-height: 1.3; font-weight: 400; letter-spacing: normal;
+}
+.fm-language-control .fm-language-options > button[aria-pressed="true"] { font-weight: 700; background: var(--fm-highlight); }
+.fm-language-options[hidden] { display: none; }
+.fm-language-options > button:hover, .fm-language-options > button:focus-visible { text-decoration: underline; }
 .modal-header .fm-language-control, dialog .fm-language-control { display: flex; width: max-content; margin-inline-start: auto; }
+.modal-header .fm-language-control .fm-language-options, dialog .fm-language-control .fm-language-options { left: auto; right: 0; }
+
+/* The menu extends below the logo's fixed-height strip. */
+.main-header .logo:has(.fm-language-control) { overflow: visible; position: relative; z-index: 1001; }
+.fm-signed-in .main-header .logo { padding-inline: 3px; }
+.fm-signed-in .main-header .fm-header-brand { gap: 4px; }
+@media (min-width: 768px) {
+  .fm-signed-in .sidebar-mini.sidebar-collapse .main-header .logo { width: 92px !important; }
+  .fm-signed-in .sidebar-mini.sidebar-collapse .main-header .navbar { margin-left: 92px !important; }
+}
+@media (max-width: 767px) {
+  .fm-signed-in .fm-header-title { margin-inline-end: auto; }
+  .fm-signed-in .fm-header-brand .fm-language-options { left: auto; right: 0; }
+  .fm-language-control .fm-language, .fm-language-control .fm-language-options > button { min-height: 44px; }
+}

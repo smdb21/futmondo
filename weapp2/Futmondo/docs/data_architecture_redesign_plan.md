@@ -2930,3 +2930,7 @@ Implemented and verified bilingual rival history tabs, round reward labels and R
 Hide the signed-in mobile sidebar while retracted. Its translated menu labels remain available when the user opens it.
 
 The Spanish login heading now reads “Bienvenid@ a Liga Radar”.
+
+## Header language control · 2026-11-28
+
+Moved language selection to the top bar before and after login. The compact ES/EN button opens both language choices and stays synchronized with open forms. [Language contract](language.md)

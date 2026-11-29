@@ -1,6 +1,6 @@
 # LigaRadar display languages
 
-The language selector appears on the public welcome screen, on Home, and in dialogs. The initial language is English. Choosing Español (España) stores the preference in the browser. Each open tab has its own active language. Changing it does not send a Shiny input, reload the page, or call the worker. It updates labels on the existing controls, so the selection, focus, draft amounts, and pending manual-action state belong to the same form.
+The top bar has an EN or ES button beside the LigaRadar title and the signed-in notification bell. It opens the English and Español (España) choices before and after login. Dialogs use a synchronized copy so a language change can be made inside an open form. The options support touch, Tab, arrow keys, and Escape. The initial language is English. Choosing Español (España) stores the preference in the browser. Each open tab has its own active language. Changing it does not send a Shiny input, reload the page, or call the worker. It updates labels on the existing controls, so the selection, focus, draft amounts, and pending manual-action state belong to the same form.
 
 ## Writing messages
 

@@ -1,5 +1,6 @@
 // Run against the offline full-app and player-offer fixtures.
 const assert = require('node:assert/strict');
+const {chooseLanguage} = require('./language_menu.cjs');
 const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
 
 (async () => {
@@ -12,13 +13,13 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       const page = await browser.newPage({viewport: {width, height: 800}});
       await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
         ? route.continue() : route.abort());
-      page.on('pageerror', error => errors.push(error.message));
+      page.on('pageerror', error => errors.push(error.stack));
       await page.goto('http://127.0.0.1:38765/');
       await page.locator('#login-open_login').waitFor();
       pages.push(page);
     }
     const [english, spanish] = pages;
-    await spanish.locator('.fm-language-row select').selectOption('es-ES');
+    await chooseLanguage(spanish.locator('.main-header .fm-language-control'), 'es-ES');
     await spanish.getByRole('heading', {name: 'Bienvenid@ a Liga Radar'}).waitFor();
     await english.getByRole('heading', {name: 'Welcome to LigaRadar'}).waitFor();
     for (const page of pages) {
@@ -27,8 +28,23 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await page.locator('#login-password').fill('fixture');
       await page.locator('#login-login_button').click();
       await page.locator('.fm-home').waitFor();
-      const select = page.locator('.fm-language-row select');
+      const control = page.locator('.main-header .fm-language-control');
       const es = page === spanish;
+      const headerFits = () => control.evaluate(el => {
+        const header = el.closest('.main-header').getBoundingClientRect();
+        const elements = [el.closest('.fm-header-brand').querySelector('.fm-header-title'),
+          document.querySelector('#notification_bell a'), el.querySelector('button')];
+        const rects = elements.filter(node => node && node.getClientRects().length).map(node => node.getBoundingClientRect());
+        return rects.every((r, i) => r.width > 0 && r.left >= 0 && r.right <= innerWidth &&
+          r.top >= header.top - 1 && r.bottom <= header.bottom + 1 && (!i || rects[i - 1].right <= r.left + 1));
+      });
+      assert.ok(await headerFits(), 'Title, bell and language button fit the top bar');
+      const toggleLanguage = control.getByRole('button');
+      await toggleLanguage.focus();
+      await toggleLanguage.press('ArrowDown');
+      await control.getByRole('group').waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await toggleLanguage.getAttribute('aria-expanded'), 'false');
       await page.getByRole('heading', {name: es ? 'Inicio' : 'Home', exact: true}).waitFor();
       const format = await page.evaluate(() => {
         const value = Date.UTC(2026, 9, 25, 0, 30);
@@ -38,14 +54,14 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       assert.match(format[0], /25.*02:30|25.*2:30/);
       assert.match(format[1], /24.*17:30/);
       const league = await page.locator('#selected_league').inputValue();
-      await select.selectOption(es ? 'en' : 'es-ES');
+      await chooseLanguage(control, es ? 'en' : 'es-ES');
       assert.equal(await page.locator('#selected_league').inputValue(), league);
       assert.equal(await page.locator('#shiny-tab-login.active').count(), 1);
       await page.locator('#menu a[data-value="plots"]').evaluate(a => a.click());
       const filters = page.locator('#shiny-tab-plots input[type=radio]');
       await filters.last().evaluate(input => input.click());
       const choice = await filters.last().inputValue();
-      await select.selectOption(es ? 'es-ES' : 'en');
+      await chooseLanguage(control, es ? 'es-ES' : 'en');
       assert.equal(await page.locator('#shiny-tab-plots.active').count(), 1);
       assert.equal(await page.locator('#selected_league').inputValue(), league);
       assert.equal(await filters.last().isChecked(), true);
@@ -59,7 +75,7 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       });
       assert.equal(month.startsWith(es ? 'ene' : 'jan'), true);
       assert.equal(await datePicker.inputValue(), date);
-      await select.selectOption('es-ES');
+      await chooseLanguage(control, 'es-ES');
       if (page.viewportSize().width < 768)
         await page.locator('.sidebar-toggle').first().click();
       const awards = page.locator('#menu a[data-value="round_mvps"]');
@@ -91,6 +107,8 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
         // AdminLTE keeps the desktop collapse flag when the viewport narrows.
         await page.setViewportSize({width: 1024, height: phone.height});
         if (!await page.locator('body.sidebar-collapse').count()) await toggle.click();
+        await chooseLanguage(control, 'es-ES');
+        assert.ok(await headerFits(), 'The compact desktop header fits both controls');
         await page.setViewportSize(phone);
         await page.waitForFunction(() => document.querySelector('.main-sidebar').getBoundingClientRect().right <= 0);
         const leaks = await label.evaluate(el => {
@@ -114,7 +132,7 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await modal.locator('[id$="btn_bid_market"]').click();
       const amount = modal.locator('input[type=number]').first();
       await amount.fill('98765');
-      const lang = modal.locator('[data-fm-language]');
+      const control = modal.locator('.fm-language-control');
       // Flush the amount edit before measuring the language switch.
       await amount.blur();
       await page.waitForTimeout(400);
@@ -124,10 +142,14 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
         await page.waitForFunction(n => document.getElementById('counters').textContent.startsWith(n + '/'), ++probe);
         return (await page.locator('#counters').textContent()).split('/').slice(1).join('/');
       };
+      await control.locator('.fm-language').press('ArrowDown');
+      await control.getByRole('group').waitFor();
+      await page.keyboard.press('Escape');
+      assert.ok(await modal.isVisible(), 'Escape dismisses only the language choices');
       const before = await counters();
       assert.match(before, /^\d+\/0$/);
-      await lang.selectOption('en');
-      await lang.selectOption('es-ES');
+      await chooseLanguage(control, 'en');
+      await chooseLanguage(control, 'es-ES');
       await modal.getByRole('button', {name: 'Enviar puja', exact: true}).waitFor();
       assert.equal(await amount.inputValue(), '98765');
       assert.equal(await modal.locator('.fm-offer-total').textContent(), '98.765 €');

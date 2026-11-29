@@ -7152,3 +7152,9 @@ Reproduced the trailing “jornada” from the awards menu item after collapsing
 The offline Chromium test opened Rivals, retained the desktop collapse state at 360 px, checked that the closed label did not paint over content, then reopened the menu and checked the complete Spanish label. The desktop and purchase-draft checks also passed.
 
 The Spanish welcome copy passed the 1,337-entry bilingual catalogue check. This wording change uses the existing heading and adds no requests, rendering steps or timers.
+
+## Header language control · 2026-11-28
+
+Offline Chromium at 360 and 1440 px checked the title, bell and language button together, the two choices, their active state and keyboard dismissal. The compact desktop header remained usable. A 320 px touch check restored ES after reloading. The login dialog retained its draft. The two-session purchase check kept the same amount, issued zero additional source requests and submitted zero transactions when switching. The maximum of ten local language switches in the purchase fixture was 0.4 ms. Player filters and rival history pagination passed in both layouts.
+
+The selector reuses the browser catalogue and the existing preference. Opening and closing it changes local DOM state and adds no timers, Shiny inputs, worker requests or database reads. The catalogue and browser checks passed for 1,339 paired messages.

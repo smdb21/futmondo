@@ -1,5 +1,6 @@
 // Run alongside Rscript test/test_rival_summary_browser_app.R --language.
 const assert = require('node:assert/strict');
+const {chooseLanguage} = require('./language_menu.cjs');
 const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
 
 (async () => {
@@ -14,8 +15,8 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
         ? route.continue() : route.abort());
       await page.goto(process.env.FUTMONDO_TEST_URL || 'http://127.0.0.1:8497');
       await page.waitForFunction(() => window.Shiny?.shinyapp?.$socket?.readyState === 1);
-      const language = page.locator('[data-fm-language]');
-      await language.selectOption('es-ES');
+      const control = page.locator('.fm-language-control:visible');
+      await chooseLanguage(control, 'es-ES');
       await page.locator('a[data-value="rivals"]').evaluate(link => link.click());
       await page.evaluate(() => Shiny.setInputValue('rivals-fixture_ready', true));
       await page.locator('#rivals-league_finances_table').getByRole('button', {name:'Alpha'}).click();
@@ -32,17 +33,17 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await table.getByRole('button', {name:'Página siguiente'}).click();
       await table.getByText(/^Filas 16–/).waitFor();
       const nextPage = await info.textContent();
-      await language.selectOption('en');
+      await chooseLanguage(control, 'en');
       await table.getByText(/^16–\d+ of \d+ rows$/).waitFor();
       assert.equal(await wrapper(), 'Show [15]');
-      await language.selectOption('es-ES');
+      await chooseLanguage(control, 'es-ES');
       assert.equal(await info.textContent(), nextPage);
       await size.selectOption('30');
       await table.getByText(/^Filas 1–/).waitFor();
       await table.getByText('Once ideal · Jornada 13', {exact:true}).waitFor();
       await table.getByText('Prima por once ideal', {exact:true}).waitFor();
       assert.ok(await table.locator('.fm-bonus-icon[title="Prima por once ideal"]').count());
-      await language.selectOption('en');
+      await chooseLanguage(control, 'en');
       await table.getByText('Best XI · Round 13', {exact:true}).waitFor();
       assert.equal(await wrapper(), 'Show [30]');
       assert.deepEqual(errors, []);
