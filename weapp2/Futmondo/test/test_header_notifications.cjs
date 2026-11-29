@@ -1,14 +1,20 @@
 // Start Rscript test/test_browser_app.R from the application directory first.
 const assert = require('node:assert/strict');
-const { chromium } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futmondo-review-tools/node_modules') + '/playwright');
+const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || (process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futmondo-review-tools/node_modules') + '/playwright');
 (async () => {
-  const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.FUTMONDO_TEST_CHROMIUM || undefined,args:['--no-sandbox']});
   try {
     for (const width of [320,390,1440]) {
       const page = await browser.newPage({viewport:{width,height:900}});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:38765/') ? route.continue() : route.abort());
+      await page.route('**/*', route => {
+        const url = route.request().url();
+        if (url.startsWith('http://127.0.0.1:38765/')) return route.continue();
+        if (url.endsWith('/club-a.png')) return route.fulfill({contentType:'image/png',
+          body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/6xkAAAAASUVORK5CYII=', 'base64')});
+        return route.abort();
+      });
       await page.goto('http://127.0.0.1:38765/');
       const bell = page.locator('#open_notifications');
       await page.locator('#login-open_login').click();
@@ -33,7 +39,8 @@ const { chromium } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/fu
       const tile = page.locator('.fm-home-tile[data-fm-page="notifications"]');
       const badge = tile.locator('.fm-home-unread-count');
       await badge.waitFor();
-      assert.match(await badge.textContent(), /^\s*1\s+unread\s*$/);
+      assert.equal((await badge.locator('[aria-hidden="true"]').innerText()).trim(), '1');
+      assert.equal((await badge.locator('.sr-only').textContent()).trim(), '1 unread notification');
       assert.equal(await page.getByRole('button', {name:/Notifications\s+1 unread/}).count(), 1);
       assert.equal(await badge.evaluate(el => getComputedStyle(el).backgroundColor),
         await dot.evaluate(el => getComputedStyle(el).backgroundColor));
@@ -60,6 +67,22 @@ const { chromium } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/fu
         assert.ok(action && action.x >= bounds.x && action.x + action.width <= bounds.x + bounds.width && action.y >= bounds.y && action.y + action.height <= bounds.y + bounds.height, `${width}px ${label} fits inside unread card`);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false, `${width}px notifications page has no horizontal overflow`);
+      const crest = card.locator('img.fm-team-crest');
+      await crest.waitFor();
+      await page.waitForFunction(() => document.querySelector('#notifications-items .fm-team-crest')?.naturalWidth > 0);
+      assert.equal(await crest.getAttribute('alt'), 'Club A');
+      assert.match(await crest.getAttribute('src'), /\/club-a\.png$/);
+      for (let opening = 0; opening < 2; opening++) {
+        await card.getByRole('button', {name:'Player details',exact:true}).click();
+        const dialog = page.locator('#shiny-modal');
+        const player = dialog.locator('.player-card-identity[data-player-id="p1"]');
+        await player.waitFor();
+        assert.match(await player.innerText(), /Player 1/);
+        const identity = await player.boundingBox();
+        assert.ok(identity && identity.y >= 0 && identity.y < 900, 'Player identity opens in view');
+        await dialog.getByRole('button', {name:'Close',exact:true}).last().click();
+        await dialog.waitFor({state:'hidden'});
+      }
       if (width > 767) {
         await page.locator('.sidebar-toggle').click();
         await page.waitForFunction(() => document.body.classList.contains('sidebar-collapse'), null, {timeout:15000});

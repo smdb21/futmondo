@@ -259,6 +259,15 @@ award_player_button <- function(id, name) {
   tags$button(type = "button", class = "fm-award-player-link", `data-award-player` = id, name)
 }
 
+# Both inbox and award references can open before the saved catalog arrives.
+player_card_from_reference <- function(id, name, players) {
+  i <- match(id, as.character(players$id))
+  if (!is.na(i)) return(translate_player_positions(players[i, , drop=FALSE]))
+  row <- data.frame(id=id, name=name)
+  attr(row, "award_identity_only") <- TRUE
+  row
+}
+
 award_player_cards <- function(session, is_active, login, championship, team, refresh, find_name, catalog, find_fixture = function(id) NULL) {
   scope <- reactive({
     if (!isTRUE(is_active()) || !valid_login(login()) || !nzchar(fm_scalar(team(), ""))) return(NULL)
@@ -269,14 +278,7 @@ award_player_cards <- function(session, is_active, login, championship, team, re
   selected <- reactive({
     target <- selection()
     if (is.null(target) || !identical(scope(), target$scope)) return(NULL)
-    players <- catalog()$data
-    i <- match(target$id, as.character(players$id))
-    if (!is.na(i)) {
-      row <- translate_player_positions(players[i, , drop = FALSE])
-    } else {
-      row <- data.frame(id = target$id, name = target$name)
-      attr(row, "award_identity_only") <- TRUE
-    }
+    row <- player_card_from_reference(target$id, target$name, catalog()$data)
     attr(row, "award_fixture") <- target$fixture
     row
   })

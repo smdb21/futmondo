@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Notification player cards (2026-11-28)
+
+Implemented the inbox dialog and real-club crests using saved notification identities, league memberships and championship catalogs. [Inbox behavior](notifications_module.md#player-cards-and-club-crests-2026-11-28) · [Verification](data_review_results.md#notification-player-cards-2026-11-28)
+
 ## Player table clause expiration (2026-11-28)
 
 Implemented and verified locally. Player tables show the time remaining until the published clause deadline, with the exact local timestamp on hover. [Player table behavior](players_table_module.md#clause-expiration-countdown-2026-11-28)

@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Notification player cards (2026-11-28)
+
+Chromium opened, closed and reopened the correct player directly from the unread inbox row at 320, 390 and 1440 px. The crest loaded from a synthetic image response, the identity appeared in the viewport, and the inbox fit all three widths. A Shiny fixture verified matching player IDs across two championships, selection while the catalog was missing, enrichment on arrival, foreign team lookup and clearing the selection. The notification date and visibility checks passed. A checkout containing only this change passed all 14 offline lifecycle checks and eight rendered tabs.
+
+Three player notifications across two championships used two catalog lookups during the fixture’s first render. Round and membership events needed none. Opening a current-league card required zero membership lookups. The inbox reuses the worker’s persisted catalogs and loads crest images lazily. The checks used synthetic accounts and made no live transactions. The reported account’s hosted notification was not exercised.
+
 ## Player table clause expiration (2026-11-28)
 
 All 13 championship column checks passed, including known deadlines across Madrid’s autumn clock change, the final minute, elapsed deadlines and missing values. The offline Shiny lifecycle passed 14 checks and eight tabs. At 1440 and 390 px, Chromium rendered the countdown, exposed the exact local timestamp as its native tooltip and sorted the synthetic rows by the underlying date. Verification used local fixtures.

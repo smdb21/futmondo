@@ -1,5 +1,9 @@
 # LigaRadar additions to the official Futmondo workflows
 
+## Notification player cards (2026-11-28)
+
+Futmondo’s public client renders market notifications with the player name and routes market events to the championship market. The official guide describes the related offer workflow. LigaRadar’s existing **Player details** button opens that player’s card directly from the inbox and the row shows the real club’s crest. The client bundle inspected on November 28 had SHA-256 `08202076259d1678c7557478771d3aa38b5099f42044630569c704fdb7a7cd1c`. The signed-in official inbox layout was not verified. [Official client](https://app.futmondo.com/main.dart.js) · [Official selling guide](https://help.futmondo.com/article/195-poner-jugadores-a-la-venta-en-el-mercado)
+
 ## Page refresh (2026-11-27)
 
 Futmondo documents its market, lineup, round classification and ideal XI views. Its public client requests the round ranking and dream team separately. LigaRadar’s Essentials item `page_refresh` describes advancing the worker reads for the page a manager is viewing and displaying the resulting saved observations. The official sources establish the data views. The timing of authenticated official refreshes was not verified. [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)

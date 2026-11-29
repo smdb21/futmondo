@@ -1,14 +1,8 @@
-# Only player-specific notifications may open the player details panel.
-notification_has_player_details <- function(notification_row) {
-  if (!is.data.frame(notification_row) || nrow(notification_row)!=1L ||
-      !"player_id" %in% names(notification_row)) return(FALSE)
-  player_id <- as.character(notification_row$player_id[1])
-  if (is.na(player_id) || !nzchar(trimws(player_id))) return(FALSE)
-  fields <- intersect(c("type","action","message"),names(notification_row))
-  event <- tolower(paste(vapply(fields,function(x)as.character(notification_row[[x]][1]),character(1)),collapse=" "))
-  is_round_close <- grepl("round[[:space:]_-]*(close|closed|closure)",event) ||
-    grepl("(close|closed|closure)[[:space:]_-]*round",event)
-  !is_round_close
+# Futmondo uses the direct object for players, rounds and league members.
+notification_has_player_details <- function(rows) {
+  tolower(rows$type) %in% "market" &
+    rows$action %in% c("acceptBid", "rejectBid", "placeBid", "clause") &
+    !is.na(rows$player_id) & nzchar(trimws(rows$player_id))
 }
 
 # Shared account-local labels; original timestamps remain available to the view.
@@ -72,18 +66,21 @@ notifications_UI <- function(id) {
         shiny::column(3, `data-fm-event-options` = "", shiny::selectInput(ns("event_filter"), fm_msg("ui.event"), c("All"))),
         shiny::column(3, shiny::checkboxInput(ns("current_league"), fm_msg("ui.current_league_only"), TRUE),
           shiny::actionButton(ns("refresh"), fm_msg("ui.refresh")))))),
-    shiny::uiOutput(ns("status")), shiny::uiOutput(ns("items")),
-    shiny::uiOutput(ns("player_details")))
+    shiny::uiOutput(ns("status")), shiny::uiOutput(ns("items")))
 }
 
 notifications_Server <- function(id, is_module_active, login_token, championship_id,
                                   user_team_id, user_teams_RV, refresh_trigger = NULL, on_market_event=NULL, startup_ready=function()TRUE) {
   shiny::moduleServer(id, function(input, output, session) {
-    bind_factual_reads(c("get_notifications","get_championship_players","get_active_championships"),session,login_token,championship_id,user_team_id,is_active=is_module_active,refresh_trigger=function()paste(if(is.function(refresh_trigger))refresh_trigger()else 0L,tick(),sep=":"))
-
-    bind_factual_reads("get_notification_unread",session,login_token,
-      is_active=function()valid_login(login_token())&&isTRUE(startup_ready()),refresh_trigger=function()paste(if(is.function(refresh_trigger))refresh_trigger()else 0L,tick(),sep=":"))
     tick <- shiny::reactiveVal(0L)
+    refresh_key <- function() paste(if (is.function(refresh_trigger)) refresh_trigger() else 0L, tick())
+    bind_factual_reads("get_notifications", session, login_token, is_active=is_module_active, refresh_trigger=refresh_key)
+    catalog_read <- factual_read_adapter(session, "get_championship_players", login_token,
+      is_active=is_module_active, refresh_trigger=refresh_key, state_only=TRUE)
+    leagues_read <- factual_read_adapter(session, "get_active_championships", login_token,
+      is_active=is_module_active, refresh_trigger=refresh_key, state_only=TRUE)
+    bind_factual_reads("get_notification_unread",session,login_token,
+      is_active=function()valid_login(login_token())&&isTRUE(startup_ready()),refresh_trigger=refresh_key)
     count <- shiny::reactive({
       if (!valid_login(login_token())||!isTRUE(startup_ready())) return(NA_integer_)
       tick(); if (is.function(refresh_trigger)) refresh_trigger()
@@ -94,29 +91,61 @@ notifications_Server <- function(id, is_module_active, login_token, championship
     last_success <- shiny::reactiveVal(NULL)
     stale <- shiny::reactiveVal(FALSE)
     pending <- shiny::reactiveVal(TRUE)
-    selected <- shiny::reactiveVal(NULL)
-    detail_context <- shiny::reactiveVal(NULL)
-    pending_player <- shiny::reactiveVal(NULL)
+    selection <- shiny::reactiveVal(NULL)
+    generation <- 0L
     request_context <- shiny::reactive({
       auth<-login_token();if(!valid_login(auth))return(NULL)
       league_context_revision();ctx<-resource_context(auth,championship_id(),user_team_id())
       list(user=ctx$account_id,league=ctx$championship_id,team=ctx$user_team_id,competition=ctx$competition_id,season=ctx$season,scoring=ctx$scoring_version)
     })
+    target <- shiny::reactive({
+      item <- selection()
+      if (isTRUE(is_module_active()) && !is.null(item) && identical(item$origin, request_context())) item
+    })
+    detail_team <- shiny::reactive({
+      item <- target()
+      if (is.null(item)) return(NULL)
+      if (identical(item$league, item$origin$league)) return(item$origin$team)
+      state <- leagues_read(login=login_token())
+      leagues <- state$data$championships
+      ids <- vapply(leagues, function(x) fm_scalar(x$id %||% x$`_id`, ""), character(1))
+      i <- match(item$league, ids)
+      if (is.na(i)) return(if (identical(state$status, "loading")) NULL else "")
+      team <- leagues[[i]]$userteam
+      fm_scalar(team$id %||% team$`_id`, "")
+    })
+    catalog <- function(league) catalog_read(login=login_token(), championship_id=league)$data
+    selected <- shiny::reactive({
+      item <- target()
+      if (is.null(item) || !nzchar(fm_scalar(detail_team(), ""))) return(NULL)
+      player_card_from_reference(item$id, item$name, catalog(item$league))
+    })
     if (exists("selected_player_Server", mode="function")) {
       # Player links route through a dedicated module, preserving existing behavior.
       selected_player_Server("player", selected_player = selected, login_token = login_token,
-        championship_id = shiny::reactive(detail_context()$championship_id),
-        user_team_id = shiny::reactive(detail_context()$user_team_id),
+        championship_id = shiny::reactive(target()$league),
+        user_team_id = detail_team,
         refresh_trigger=refresh_trigger,
         on_bid_updated=function(...) {
           clear_api_cache(login_token()[["userid"]])
           if(is.function(on_market_event)) on_market_event(...)
         })
     }
-    shiny::observeEvent(request_context(),{pending_player(NULL);selected(NULL);detail_context(NULL)},ignoreNULL=FALSE,priority=100)
-    output$player_details <- shiny::renderUI({ if(!is.null(pending_player()))return(fm_info(fm_msg("ui.loading_player_details"),pending=TRUE));shiny::req(selected()); selected_player_UI(session$ns("player")) })
+    shiny::observe({
+      if (!is.null(selection()) && is.null(target())) {
+        selection(NULL)
+        shiny::removeModal(session)
+      }
+    })
+    output$player_details <- shiny::renderUI({
+      shiny::req(target())
+      team <- detail_team()
+      if (is.null(team)) return(shiny::p(fm_msg("ui.loading_player_details")))
+      if (!nzchar(team)) return(shiny::p(fm_msg("ui.player_details_are_unavailable_for_this_notification")))
+      selected_player_UI(session$ns("player"))
+    })
     shiny::observeEvent(login_token(), {
-      official(NULL);pending_player(NULL); selected(NULL); detail_context(NULL); last_success(NULL);pending(TRUE);stale(FALSE)
+      official(NULL); last_success(NULL);pending(TRUE);stale(FALSE)
     }, ignoreNULL = FALSE)
     refresh <- function() {
       auth <- login_token(); shiny::req(valid_login(auth))
@@ -168,6 +197,15 @@ notifications_Server <- function(id, is_module_active, login_token, championship
       d <- filtered()
       if (!nrow(d)) return(shiny::p(fm_msg("ui.no_notifications_match_these_filters")))
       date_labels <- notification_datetime_labels(d$created_at)
+      player_event <- notification_has_player_details(d) & !is.na(d$championship_id) & nzchar(d$championship_id)
+      logos <- clubs <- rep("", nrow(d))
+      for (league in unique(d$championship_id[player_event])) {
+        rows <- which(player_event & d$championship_id == league)
+        players <- catalog(league)
+        matches <- match(d$player_id[rows], as.character(players$id))
+        if (!is.null(players$team)) clubs[rows] <- as.character(players$team[matches])
+        if (!is.null(players$logo)) logos[rows] <- as.character(players$logo[matches])
+      }
       shiny::tagList(lapply(seq_len(nrow(d)), function(i) {
         r <- d[i,,drop=FALSE]
         event_js <- function(key, value) paste0("Shiny.setInputValue(",
@@ -176,8 +214,16 @@ notifications_Server <- function(id, is_module_active, login_token, championship
         shiny::div(class=paste("fm-notification",if(!r$is_read) "fm-notification-unread"),
           shiny::div(class="fm-notification-meta",r$league_name," · ",
             shiny::tags$time(datetime=if(date_labels[i]!="Date unavailable")r$created_at else NULL, fm_msg("format.value_date", date = fm_date_arg(if (date_labels[i] == "Date unavailable") NA_character_ else r$created_at)))),
-          shiny::strong(notification_message_UI(r)), shiny::p(r$player_name),
-          if(notification_has_player_details(r)) shiny::tags$button(class="btn btn-default",type="button",
+          shiny::strong(notification_message_UI(r)), shiny::p(
+            if (player_event[i]) {
+              club <- fm_scalar(clubs[i], "")
+              logo <- fm_scalar(logos[i], "")
+              if (!nzchar(logo)) logo <- get_team_image_name(club)
+              url <- lineup_fixture_crest_url(logo)
+              if (nzchar(url)) shiny::tags$img(src=url, alt=club, width=22, height=22,
+                class="fm-team-crest", loading="lazy", decoding="async", onerror="this.hidden=true;")
+            }, r$player_name),
+          if(player_event[i]) shiny::tags$button(class="btn btn-default",type="button",
             onclick=event_js("open_player",r$id),fm_msg("ui.player_details")),
           if(!r$is_read) shiny::tags$button(class="btn btn-default",type="button",
             onclick=event_js("mark_read",r$id),fm_msg("ui.mark_read")))
@@ -188,26 +234,22 @@ notifications_Server <- function(id, is_module_active, login_token, championship
       ok <- mark_notification_read(login_token(),r$id)
       if(isTRUE(ok)) { invalidate_resources(resource_context(login_token()),pattern="notification"); tick(tick()+1L) } else shiny::showNotification(fm_msg("ui.could_not_mark_this_notification_read_retry"),type="error")
     })
-    shiny::observeEvent(input$open_player,{
-      d<-filtered();row<-d[d$id==input$open_player,,drop=FALSE]
-      shiny::req(nrow(row)==1L,notification_has_player_details(row),valid_login(login_token()))
-      selected(NULL);detail_context(NULL)
-      pending_player(list(player_id=as.character(row$player_id),championship_id=as.character(row$championship_id),login=login_token(),origin=request_context()))
+    shiny::observeEvent(input$open_player, {
+      d <- filtered()
+      row <- d[d$id %in% input$open_player, , drop=FALSE]
+      shiny::req(is_module_active(), nrow(row) == 1L, notification_has_player_details(row),
+        nzchar(fm_scalar(row$championship_id, "")), request_context())
+      generation <<- generation + 1L
+      selection(list(id=row$player_id, name=row$player_name, league=row$championship_id,
+        origin=request_context()))
+      shiny::showModal(shiny::modalDialog(shiny::uiOutput(session$ns("player_details")),
+        shiny::tags$script(shiny::HTML(sprintf(
+          "$('#shiny-modal').one('hidden.bs.modal',function(){Shiny.setInputValue('%s',%d,{priority:'event'});});",
+          session$ns("card_closed"), generation))),
+        title=fm_msg("ui.player_details"), size="l", easyClose=TRUE, footer=shiny::modalButton(fm_msg("ui.close"))), session=session)
     })
-    shiny::observe({
-      shiny::req(is_module_active());target<-pending_player();shiny::req(!is.null(target))
-      if(!identical(target$origin,request_context())||!identical(target$login,login_token())){pending_player(NULL);return()}
-      active<-get_active_championships(target$login)$championships
-      ids<-vapply(active,function(x)fm_scalar(x$id %||% x$`_id`,""),character(1));index<-which(ids==target$championship_id)
-      if(length(index)!=1L){pending_player(NULL);return()}
-      league<-active[[index]];catalog<-get_championship_players(target$login,target$championship_id)
-      shiny::req(identical(target,pending_player()),identical(target$origin,request_context()))
-      rows<-if(is.data.frame(catalog)&&"id"%in%names(catalog))catalog[as.character(catalog$id)==target$player_id,,drop=FALSE]else data.frame()
-      if(nrow(rows)){
-        detail_context(list(championship_id=target$championship_id,user_team_id=fm_scalar(league$userteam$id %||% league$userteam$`_id`)))
-        selected(rows[1,,drop=FALSE])
-      }else shiny::showNotification(fm_msg("ui.player_details_are_unavailable_for_this_notification"),type="warning")
-      pending_player(NULL)
+    shiny::observeEvent(input$card_closed, {
+      if (isTRUE(input$card_closed == generation)) selection(NULL)
     })
     list(unread=count)
   })

@@ -208,9 +208,9 @@ app_check('one notification click completes cold async player loading',{
  shiny::testServer(notifications_Server,args=list(is_module_active=reactive(TRUE),login_token=reactive(app_auth),championship_id=league,user_team_id=reactive('team1'),user_teams_RV=reactive(app_teams)),{
   session$setInputs(read_filter='all',source_filter='Futmondo',event_filter='All',current_league=FALSE);app_settle(session)
   session$setInputs(open_player='notice1');app_settle(session)
-  stopifnot(selected()$id=='p1',detail_context()$championship_id=='champ',is.null(pending_player()))
+  stopifnot(selected()$id=='p1',target()$league=='champ',detail_team()=='team1')
   session$setInputs(open_player='');session$setInputs(open_player='notice1');league('other-league');app_settle(session)
-  stopifnot(is.null(selected()),is.null(detail_context()),is.null(pending_player()))
+  stopifnot(is.null(selected()),is.null(target()),is.null(selection()))
  });get_championship_players<-original_catalog
 })
 app_check('unavailable history cannot suppress live roster rows',{

@@ -52,3 +52,11 @@ request, persistent setting or CSS is needed.
 ## Home Notifications button
 
 Home displays the exact positive unread count beside the Notifications label in the same theme color as the header dot. Screen readers receive the number followed by “unread”. The badge clears when the count is zero or unavailable. The button opens the existing inbox. Only the badge subscribes to count changes, so updates preserve keyboard focus and the other Home buttons.
+
+## Player cards and club crests (2026-11-28)
+
+**Player details** opens the shared player card in a dialog at the current scroll position. Offer and clause notifications identify the player through `directObject.id` and the fantasy championship through `context.id`. The card uses the active team for a current-league event. For other leagues it resolves the account’s team from saved memberships and displays the result of that lookup in the dialog.
+
+The inbox matches visible player IDs against each championship’s persisted player catalog in one batch per league. The player’s club crest appears beside their name, using the catalog logo or the existing club-name fallback. Round and membership events use their direct object for a round or a manager and have no player controls. Older saved notification rows use the same fields.
+
+`player_card_from_reference()` opens a card with the reported player identity while catalog details are unavailable. The shared card can fill details from the matching saved summary, and a later catalog observation updates the open card. Closing the dialog or leaving the inbox clears the selection. Marking a notification read remains a separate action.

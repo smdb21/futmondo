@@ -11,6 +11,7 @@ stopifnot(identical(notification_datetime_labels(inputs),
  notification_datetime_labels(fm_time(inputs[1]))==expected)
 cat('PASS known account-zone/offset/day-rollover labels and missing/malformed dates\n')
 bind_factual_reads <- function(...)NULL
+factual_read_adapter <- function(...) function(...) list(data=NULL)
 selected_player_Server <- function(...)NULL
 record_round_publication_signal <- function(...)NULL
 notices <- normalize_notifications(list(list(`_id`='notice',created=inputs[1],updated=inputs[1],
