@@ -1,0 +1,87 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { PGlite } = require('@electric-sql/pglite');
+
+(async () => {
+  const db = new PGlite();
+  try {
+    await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS');
+    const migration=fs.readFileSync('scripts/migrations/20261129055424_league_round_picks.sql','utf8');
+    const schema=fs.readFileSync('scripts/schema.sql','utf8');
+    assert.ok(schema.includes(migration));
+    await db.exec(schema.replace(migration,''));
+    await db.exec(migration);
+    await db.exec('SET ROLE service_role');
+    const q = async (sql, args=[]) => (await db.query(sql, args)).rows;
+    const membership = { league: { competition_id: 'comp', season: '26', scoring_version: 'stats' } };
+    for (const account of ['a','b','c'])
+      await q('INSERT INTO worker_accounts(account_id,verified_leagues) VALUES($1,$2)',[account,membership]);
+    const change = async (account, action, data, season='26',league='league') =>
+      (await q('SELECT pick_change($1,$2,$3,$4,$5) AS v',[account,league,season,action,data]))[0].v;
+    const read = async (account, round=null, home=false) =>
+      (await q('SELECT pick_read($1,$2,$3,$4,$5) AS v',[account,'league','26',round,home]))[0].v;
+    const ok = v => assert.equal(v.ok,true,JSON.stringify(v));
+    const error = v => assert.ok(v.error,JSON.stringify(v));
+    const visits = await Promise.all(['a','b','c'].map(id=>change(id,'visit',{label:'Manager '+id})));
+    visits.forEach(ok);
+    const [founder] = await q('SELECT account FROM pick_members WHERE admin');
+    assert.equal((await q('SELECT account FROM pick_members WHERE admin')).length,1);
+    const a=founder.account, [b,c]=['a','b','c'].filter(x=>x!==a);
+    error(await change(b,'default',{count:3,previous:1}));
+    error(await change(a,'visit',{},'26','another-league'));
+    error(await change(a,'role',{account:a,admin:false}));
+    ok(await change(a,'role',{account:b,admin:true}));
+    ok(await change(b,'default',{count:3,previous:1}));
+    error(await change(a,'default',{count:7,previous:1}));
+    const data = {round_id:'r1', number:1, competition_id:'comp',scoring_version:'stats',
+      deadline:new Date(Date.now()+3600000).toISOString(), clubs:['X'], exclusions:['p4'],
+      source_at:new Date().toISOString(), revision:0, expected:3};
+    const pool = Object.fromEntries(['p1','p2','p3'].map(id=>[id,{name:id,club:'X',club_label:'Club X'}]));
+    ok(await change(a,'draft',data)); assert.equal((await read(c)).rounds,null);
+    error(await change(b,'publish',{...data,pool}));
+    error(await change(b,'publish',{...data,revision:1,pool:{p1:pool.p1}}));
+    error(await change(b,'publish',{...data,revision:1,pool:{...pool,p4:pool.p1}}));
+    ok(await change(b,'publish',{...data,revision:1,pool}));
+    ok(await change(a,'default',{previous:3,count:2}));
+    assert.equal((await read(c,'r1')).required,3);
+    error(await change(a,'draft',{...data,revision:2}));
+    ok(await change(a,'publish',{...data,round_id:'r2',number:2,override:1,expected:1,pool}));
+    const submit=(account,players,revision=0,round_id='r1')=>change(account,'entry',{players,revision,round_id});
+    for (const id of [a,b,c]) ok(await submit(id,Object.keys(pool)));
+    for (const invalid of [['p1'],['p1','p1','p2'],['p1','p2','p4']]) error(await submit(b,invalid,1));
+    error(await submit(b,Object.keys(pool)));
+    assert.deepEqual((await read(b)).own.players,Object.keys(pool));
+    assert.equal((await read(a)).entries,null);
+    assert.equal((await read(a)).scores,null);
+    assert.equal((await read(c,null,true)).pool,undefined);
+    ok(await submit(b,['p3'],0,'r2'));
+    await q("UPDATE pick_rounds SET deadline=clock_timestamp()-interval '1 second'");
+    error(await submit(b,Object.keys(pool),1));
+    let result=await read(a,'r1');
+    assert.equal(result.entries.length,4);
+    assert.equal(result.scores.length,4); // three overlapping players in round one, one in round two
+    const writeScore=async(id,round,points,at,scope='stats')=>{
+      const row={player_id:id,championship_id:'league',competition_id:'comp',season:'26',scoring_version:scope,
+        round,source_round_key:'id:r'+round,round_id:'r'+round,points,score_status:'final',observed_at:at};
+      await q('SELECT match_history_write($1)',[JSON.stringify([row])]);
+    };
+    for (const [i,p] of [8,0,-2].entries()) await writeScore('p'+(i+1),1,p,'2026-01-01');
+    await writeScore('p2',1,99,'2026-01-03','other');
+    const start=performance.now();
+    for(let i=0;i<10;i++) result=await read(a,'r1');
+    console.log('Mean full season read (3 managers, 4 entries):',((performance.now()-start)/10).toFixed(2),'ms');
+    const points=result.scores.filter(s=>s.round==='r1').map(s=>Number(s.points)).sort((a,b)=>a-b);
+    assert.deepEqual(points,[-2,0,8]);
+    assert.equal(result.scores.find(s=>s.round==='r2').points,null);
+    await writeScore('p1',1,5,'2026-01-02');
+    assert.equal(Number((await read(b)).scores.find(s=>s.id==='p1').points),5);
+    await q('UPDATE worker_accounts SET verified_leagues=\'{}\' WHERE account_id IN ($1,$2)',[a,b]);
+    error(await read(a)); ok(await change(c,'visit',{label:'C'}));
+    assert.equal((await read(c)).admin,true);
+    for(const role of ['anon','authenticated']){
+      assert.equal((await q("SELECT has_function_privilege($1,'pick_read(text,text,text,text,boolean)','execute') AS granted",[role]))[0].granted,false);
+      assert.equal((await q("SELECT has_table_privilege($1,'pick_entries','select') AS granted",[role]))[0].granted,false);
+    }
+    console.log('PASS membership, round rules, entry isolation, locking, score revisions and grants');
+  } finally { await db.close(); }
+})().catch(e=>{ console.error(e.message); process.exitCode=1; });

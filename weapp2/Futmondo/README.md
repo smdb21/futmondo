@@ -355,3 +355,5 @@ The Rivals page’s Refresh button also requests the existing league accounting 
 Page-aware Refresh requires `scripts/migrations/20261127231747_worker_page_refresh.sql` on existing installations before deploying the matching application and worker. Fresh databases include the RPC in `scripts/schema.sql`. It uses the existing worker configuration. [Page mapping and timing](docs/database_first_sync.md#refreshing-the-current-page)
 
 Existing installations must apply `scripts/migrations/20261128162739_interactive_match_details.sql` for on-demand fixture scores and player points. Fresh installations include the table in `scripts/schema.sql`. The server uses its existing database configuration and the signed-in session’s Futmondo access. [Match checks](docs/lineup_module.md#checking-an-individual-match--2026-11-28)
+
+Pick of the Round requires the [league picks migration](scripts/migrations/20261129055424_league_round_picks.sql) on existing installations before releasing the matching app. Fresh databases include it in `scripts/schema.sql`. It uses the existing server-side database configuration and factual worker. [Game rules and storage](docs/pick_of_the_round.md)

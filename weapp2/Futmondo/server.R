@@ -66,6 +66,11 @@ function(input, output, session) {
       feedback("Refresh needs a selected league. Choose a league and try again.")
       return()
     }
+    if (identical(input$tabs, "picks")) {
+      picks$refresh()
+      feedback("Reloading Pick of the Round.")
+      return()
+    }
     if(isTRUE(fm_worker_mode(login_token_RV()[['userid']]))) {
       team <- tryCatch(user_team_id_RV(), shiny.silent.error = function(e) NULL)
       if (!nzchar(fm_scalar(team, ""))) {
@@ -351,7 +356,7 @@ function(input, output, session) {
           tags$span(class = "fm-home-icon", icon(p$icon)),
           tags$span(class = "fm-home-tile-copy",
             tags$strong(fm_known_message(p$label), if (p$tab == "notifications") uiOutput("home_notification_badge", inline = TRUE)),
-            tags$small(fm_known_message(p$detail))))
+            tags$small(if (p$tab == "picks") uiOutput("home_picks", inline = TRUE) else fm_known_message(p$detail))))
       }))
   })
   output$home_continue <- renderUI({
@@ -580,6 +585,10 @@ selected_player_RV <- players_in_teams_Server(id = "players_in_teams",
                                                  league_settings_source = league_settings_source,
                                                  clause_transfers_source = clause_transfers_RV,
                                                  team_info_source = primary_team_state)
+
+  picks <- picks_Server("picks", login_token_RV, championship_id_RV, user_team_id_RV, user_team_name_RV,
+    reactive(input$tabs), round_catalog_RV, refresh_trigger)
+  output$home_picks <- renderUI(picks$home())
 
   lineup <- lineup_Server("lineup", reactive(identical(input$tabs,"lineup")),
     login_token_RV, championship_id_RV, user_team_id_RV, round_catalog_RV,

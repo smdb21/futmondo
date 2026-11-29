@@ -2938,3 +2938,7 @@ The Spanish login heading now reads “Bienvenid@ a Liga Radar”.
 ## Header language control · 2026-11-28
 
 Moved language selection to the top bar before and after login. The compact ES/EN button opens both language choices and stays synchronized with open forms. [Language contract](language.md)
+
+## Pick of the Round — implemented and production schema verified, 2026-11-28
+
+League-scoped admins, published club pools, configurable exact pick counts, private submissions and shared official-score standings have isolated SQL, Shiny lifecycle and mobile coverage. Production migration `20261129061548_league_round_picks` installed the verified schema. Authenticated hosted gameplay remains a separate check. [Game contract](pick_of_the_round.md)

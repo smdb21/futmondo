@@ -2289,10 +2289,10 @@
       "checksum": "e4f6244a5f5dedb3409c50e2d3ea1d5f"
     },
     "futmondo_functions.R": {
-      "checksum": "a641e386b2c9e2312ce071ad628970d5"
+      "checksum": "1bb9ed6b173db6df62caf9be6c52b6c3"
     },
     "global.R": {
-      "checksum": "a169bbcfaccdef552f0353317320788b"
+      "checksum": "1f91820d7b40a4c24a713b468b4ef2fa"
     },
     "history_baseline_store.R": {
       "checksum": "fae2bbeb23335fe69729f675970cc655"
@@ -2337,13 +2337,16 @@
       "checksum": "0367051e6d54e7fa6297653d0da87d4c"
     },
     "Modules/Login_Module.R": {
-      "checksum": "06d8e8f0220fdf81bf03203973d28fa1"
+      "checksum": "dd582a4acf10409892addf858437e3f1"
     },
     "Modules/Market_Module.R": {
       "checksum": "676429892e2008352ddce0a3a4a2e32b"
     },
     "Modules/Notifications_Module.R": {
       "checksum": "b2d530199a3e8af20ef02e2f9bd40e43"
+    },
+    "Modules/Picks_Module.R": {
+      "checksum": "088f492a94b5c54783584f9462793db4"
     },
     "Modules/Players_in_Championship_Module.R": {
       "checksum": "1350a3d807f5b9dba5150ba9668691c1"
@@ -2373,7 +2376,7 @@
       "checksum": "99b859171a08453d220abef588beb875"
     },
     "page_preferences.R": {
-      "checksum": "dc21e1ed939475ec24ee0a47c726abc2"
+      "checksum": "b7f7bcb3aae0415dccf9543ad3770c9d"
     },
     "player_columns_to_hide.txt": {
       "checksum": "b37073ca56555c199582ecd6e09168e2"
@@ -2400,7 +2403,7 @@
       "checksum": "6941ec3d550551d6c41a20b6a4d2ff3e"
     },
     "server.R": {
-      "checksum": "359f1a28d9ff954e1bd5016be4a2a609"
+      "checksum": "c39ed4e67cac5ffe2c20c7de25263894"
     },
     "supabase_connector.R": {
       "checksum": "f49117c4a21dd8d417a32070c206f2cf"
@@ -2409,7 +2412,7 @@
       "checksum": "d27c0d69c8f1f25be0ca87f5a1912085"
     },
     "ui.R": {
-      "checksum": "ea6cc62ad9a58c21d5bd2f034bb31965"
+      "checksum": "569e36809dffe4196916d7c089401e39"
     },
     "utils.R": {
       "checksum": "b0cc5084b225aaec12a2c150edc1d4e1"
@@ -2472,7 +2475,7 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "1109659fa99a2a41f9294d2db64b2fd8"
+      "checksum": "8fd1c51c173c156e6e2b2db12f100497"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

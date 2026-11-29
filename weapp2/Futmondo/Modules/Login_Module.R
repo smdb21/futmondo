@@ -25,6 +25,7 @@ login_feature_tiers <- function() {
         feature("live_substitutions"),
         feature("match_player_points"),
         feature("scheduled_lineups"),
+        feature("pick_round"),
         feature("round_award_rankings"),
         feature("recent_average"),
         feature("squad_value_trend"),

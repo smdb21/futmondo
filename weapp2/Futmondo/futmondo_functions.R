@@ -597,6 +597,12 @@ get_championship_players <- function(login, championship_id) {
     ret <- enrich_player_clubs(ret, login, championship_id)
     
     ret <- ret %>% dplyr::arrange(name)
+    # championshipplayers returns the full league list in answer.players (no pagination).
+    # Record parser evidence for consumers that need a complete selectable roster.
+    attr(ret, "complete") <- isTRUE(nrow(ret) == length(players)) &&
+      all(c("id","name","teamId") %in% names(ret)) && !anyNA(ret$id) &&
+      all(nzchar(ret$id)) && !anyDuplicated(ret$id) && !anyNA(ret$name) && all(nzchar(ret$name)) &&
+      !anyNA(ret$teamId) && all(nzchar(ret$teamId))
     ret
   }, context=resource_context(login=login,championship_id=championship_id))
 }

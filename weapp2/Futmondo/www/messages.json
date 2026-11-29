@@ -1,4 +1,288 @@
 {
+  "picks.reload_game": {
+    "en": "Reload game",
+    "es-ES": "Volver a cargar el juego"
+  },
+  "picks.reloading_pick_of_the_round": {
+    "en": "Reloading Pick of the Round.",
+    "es-ES": "Cargando los elegidos de la jornada."
+  },
+  "picks.loading_round": {
+    "en": "Loading round…",
+    "es-ES": "Cargando la jornada…"
+  },
+  "picks.no_published_round": {
+    "en": "No published round",
+    "es-ES": "Sin jornada publicada"
+  },
+  "picks.no_published_round_yet": {
+    "en": "No published round yet.",
+    "es-ES": "Todavía no hay ninguna jornada publicada."
+  },
+  "picks.entry_saved": {
+    "en": "Entry saved",
+    "es-ES": "Selección guardada"
+  },
+  "picks.no_pick": {
+    "en": "No pick",
+    "es-ES": "Sin selección"
+  },
+  "picks.choose_players": {
+    "en": "Choose players",
+    "es-ES": "Elige jugadores"
+  },
+  "picks.entries_closed": {
+    "en": "Entries closed",
+    "es-ES": "Plazo cerrado"
+  },
+  "picks.your_players": {
+    "en": "Your players",
+    "es-ES": "Tus jugadores"
+  },
+  "picks.saved_entry": {
+    "en": "Saved entry",
+    "es-ES": "Selección guardada"
+  },
+  "picks.save_entry": {
+    "en": "Save entry",
+    "es-ES": "Guardar selección"
+  },
+  "picks.round_results": {
+    "en": "Round results",
+    "es-ES": "Resultados de la jornada"
+  },
+  "picks.no_entries": {
+    "en": "No entries",
+    "es-ES": "Sin participaciones"
+  },
+  "picks.pending": {
+    "en": "Pending",
+    "es-ES": "Pendiente"
+  },
+  "picks.copy_result": {
+    "en": "Copy result",
+    "es-ES": "Copiar resultado"
+  },
+  "picks.copied": {
+    "en": "Copied",
+    "es-ES": "Copiado"
+  },
+  "picks.provisional_results_winner_pending": {
+    "en": "Provisional results · winner pending",
+    "es-ES": "Resultados provisionales · ganador pendiente"
+  },
+  "picks.season_standings": {
+    "en": "Season standings",
+    "es-ES": "Clasificación de la temporada"
+  },
+  "picks.league_settings_and_admins": {
+    "en": "League settings and admins",
+    "es-ES": "Ajustes y administradores de la liga"
+  },
+  "picks.default_players_per_manager": {
+    "en": "Default players per manager",
+    "es-ES": "Jugadores por participante por defecto"
+  },
+  "picks.save_league_default": {
+    "en": "Save league default",
+    "es-ES": "Guardar el valor de la liga"
+  },
+  "picks.league_member": {
+    "en": "League member",
+    "es-ES": "Miembro de la liga"
+  },
+  "picks.appoint_admin": {
+    "en": "Appoint admin",
+    "es-ES": "Nombrar administrador"
+  },
+  "picks.remove_admin_role": {
+    "en": "Remove admin role",
+    "es-ES": "Quitar el rol de administrador"
+  },
+  "picks.waiting_for_a_verified_future_first_kickoff": {
+    "en": "Waiting for a verified future first kickoff.",
+    "es-ES": "Esperando la confirmación del primer partido de una jornada futura."
+  },
+  "picks.waiting_for_a_complete_saved_championship_player_catalog": {
+    "en": "Waiting for a complete saved championship player catalog.",
+    "es-ES": "Esperando el catálogo completo de jugadores del campeonato."
+  },
+  "picks.round_setup": {
+    "en": "Round setup",
+    "es-ES": "Configurar jornada"
+  },
+  "picks.copy_last_round": {
+    "en": "Copy last round",
+    "es-ES": "Copiar la jornada anterior"
+  },
+  "picks.eligible_clubs": {
+    "en": "Eligible clubs",
+    "es-ES": "Clubes permitidos"
+  },
+  "picks.exclude_players": {
+    "en": "Exclude players",
+    "es-ES": "Excluir jugadores"
+  },
+  "picks.override_the_league_pick_count_for_this_round": {
+    "en": "Override the league pick count for this round",
+    "es-ES": "Cambiar el número de elegidos para esta jornada"
+  },
+  "picks.players_per_manager_this_round": {
+    "en": "Players per manager this round",
+    "es-ES": "Jugadores por participante en esta jornada"
+  },
+  "picks.enter_a_positive_whole_number": {
+    "en": "Enter a positive whole number.",
+    "es-ES": "Introduce un número entero positivo."
+  },
+  "picks.publishing_freezes_the_pool_pick_count_and_first_kickoff_deadline": {
+    "en": "Publishing freezes the pool, pick count and first-kickoff deadline.",
+    "es-ES": "Al publicar se fijan los jugadores disponibles, el número de elegidos y el plazo hasta el primer partido."
+  },
+  "picks.save_draft": {
+    "en": "Save draft",
+    "es-ES": "Guardar borrador"
+  },
+  "picks.publish_round": {
+    "en": "Publish round",
+    "es-ES": "Publicar jornada"
+  },
+  "picks.a_complete_current_fixture_schedule_is_required_to_save_the_round": {
+    "en": "A complete, current fixture schedule is required to save the round.",
+    "es-ES": "Se necesita un calendario completo y actualizado para guardar la jornada."
+  },
+  "picks.publication_needs_a_current_catalog_with_enough_eligible_players": {
+    "en": "Publication needs a current catalog with enough eligible players.",
+    "es-ES": "Para publicar necesitas un catálogo actualizado con suficientes jugadores disponibles."
+  },
+  "picks.saving": {
+    "en": "Saving…",
+    "es-ES": "Guardando…"
+  },
+  "picks.saved": {
+    "en": "Saved",
+    "es-ES": "Guardado"
+  },
+  "picks.manager": {
+    "en": "Manager",
+    "es-ES": "Participante"
+  },
+  "picks.game_data_could_not_be_loaded_reload_to_retry": {
+    "en": "Game data could not be loaded. Reload to retry.",
+    "es-ES": "No se han podido cargar los datos. Vuelve a cargar el juego."
+  },
+  "picks.game_membership_could_not_be_loaded_reload_to_retry": {
+    "en": "Game membership could not be loaded. Reload to retry.",
+    "es-ES": "No se ha podido comprobar tu acceso a la liga. Vuelve a cargar el juego."
+  },
+  "picks.membership_could_not_be_verified": {
+    "en": "Membership could not be verified.",
+    "es-ES": "No se ha podido verificar que perteneces a esta liga."
+  },
+  "picks.save_was_not_confirmed_reload_the_game": {
+    "en": "Save was not confirmed. Reload the game.",
+    "es-ES": "El guardado no se ha confirmado. Vuelve a cargar el juego."
+  },
+  "picks.save_could_not_be_confirmed_reload_to_check_the_stored_value": {
+    "en": "Save could not be confirmed. Reload to check the stored value.",
+    "es-ES": "No se ha podido confirmar el guardado. Vuelve a cargar para comprobar los datos."
+  },
+  "picks.league_membership_is_awaiting_verification": {
+    "en": "League membership is awaiting verification.",
+    "es-ES": "Está pendiente la verificación de tu acceso a la liga."
+  },
+  "picks.you_no_longer_have_permission_for_this_action": {
+    "en": "You no longer have permission for this action.",
+    "es-ES": "Ya no tienes permiso para esta acción."
+  },
+  "picks.choose_a_verified_league_member": {
+    "en": "Choose a verified league member.",
+    "es-ES": "Elige un miembro verificado de la liga."
+  },
+  "picks.appoint_another_admin_first": {
+    "en": "Appoint another admin first.",
+    "es-ES": "Primero nombra a otro administrador."
+  },
+  "picks.member_has_not_visited_this_league": {
+    "en": "Member has not visited this league.",
+    "es-ES": "Este miembro todavía no ha visitado la liga."
+  },
+  "picks.league_settings_changed_reload_before_saving": {
+    "en": "League settings changed. Reload before saving.",
+    "es-ES": "Los ajustes de la liga han cambiado. Vuelve a cargar antes de guardar."
+  },
+  "picks.season_identity_has_changed_or_is_unavailable": {
+    "en": "Season identity has changed or is unavailable.",
+    "es-ES": "La temporada ha cambiado o no está disponible."
+  },
+  "picks.entries_are_closed": {
+    "en": "Entries are closed.",
+    "es-ES": "Se ha cerrado el plazo."
+  },
+  "picks.select_the_required_number_of_distinct_eligible_players": {
+    "en": "Select the required number of distinct eligible players.",
+    "es-ES": "Selecciona el número indicado de jugadores distintos disponibles."
+  },
+  "picks.your_entry_changed_in_another_session_reload_before_replacing_it": {
+    "en": "Your entry changed in another session. Reload before replacing it.",
+    "es-ES": "Tu selección cambió en otra sesión. Vuelve a cargar antes de sustituirla."
+  },
+  "picks.round_rules_changed_reload_before_saving": {
+    "en": "Round rules changed. Reload before saving.",
+    "es-ES": "Las reglas de la jornada han cambiado. Vuelve a cargar antes de guardar."
+  },
+  "picks.a_verified_future_first_kickoff_is_required": {
+    "en": "A verified future first kickoff is required.",
+    "es-ES": "Se necesita una fecha futura confirmada para el primer partido."
+  },
+  "picks.competition_or_scoring_context_has_changed": {
+    "en": "Competition or scoring context has changed.",
+    "es-ES": "La competición o el sistema de puntuación han cambiado."
+  },
+  "picks.the_required_count_changed_review_the_preview": {
+    "en": "The required count changed. Review the preview.",
+    "es-ES": "El número de jugadores ha cambiado. Revisa la vista previa."
+  },
+  "picks.the_eligible_pool_is_incomplete_or_too_small": {
+    "en": "The eligible pool is incomplete or too small.",
+    "es-ES": "La lista de jugadores está incompleta o es demasiado corta."
+  },
+  "picks.progress": {
+    "en": "{count} of {required} selected",
+    "es-ES": "{count} de {required} elegidos"
+  },
+  "picks.eligible": {
+    "en": "{count} eligible players",
+    "es-ES": "{count} jugadores disponibles"
+  },
+  "picks.shortfall": {
+    "en": "Add {count} more to publish.",
+    "es-ES": "Añade {count} más para publicar."
+  },
+  "picks.cutoff": {
+    "en": "Choose {count} · {date}",
+    "es-ES": "Elige {count} · {date}"
+  },
+  "picks.home": {
+    "en": "Round {round} · {count} required · {date}",
+    "es-ES": "Jornada {round} · {count} elegidos · {date}"
+  },
+  "picks.count_default": {
+    "en": "{count} required · league default",
+    "es-ES": "{count} elegidos · valor de la liga"
+  },
+  "picks.count_override": {
+    "en": "{count} required · round override",
+    "es-ES": "{count} elegidos · valor de la jornada"
+  },
+  "picks.unavailable": {
+    "en": "Unavailable from last round: {items}",
+    "es-ES": "No disponibles desde la jornada anterior: {items}"
+  },
+  "picks.result": {
+    "en": "Pick of the Round {round} · {winners} · {points} points",
+    "es-ES": "Elegidos de la jornada {round} · {winners} · {points} puntos"
+  },
   "language.label": {
     "en": "Language",
     "es-ES": "Idioma"
@@ -1874,6 +2158,22 @@
   "feature.lineup_optimizer.description": {
     "en": "Use 1–20 completed rounds to compare allowed formations. Check bench cover and edit the XI on the pitch to see how its points estimate changes.",
     "es-ES": "Usa entre 1 y 20 jornadas terminadas para comparar formaciones válidas. Revisa las posiciones cubiertas en el banquillo y cambia el once en el campo para ver cómo varía la estimación de puntos."
+  },
+  "feature.pick_round.title": {
+    "en": "Play Pick of the Round",
+    "es-ES": "Juega a los elegidos de la jornada"
+  },
+  "feature.pick_round.description": {
+    "en": "Choose players from your league admin’s pool before kickoff and compete on their official points.",
+    "es-ES": "Elige jugadores de la lista de tu administrador antes del primer partido y compite con sus puntos oficiales."
+  },
+  "picks.title": {
+    "en": "Pick of the Round",
+    "es-ES": "Elegidos de la jornada"
+  },
+  "picks.shortcut": {
+    "en": "Pick players for this round",
+    "es-ES": "Elige jugadores para esta jornada"
   },
   "feature.price_efficiency.title": {
     "en": "Find points for your budget",

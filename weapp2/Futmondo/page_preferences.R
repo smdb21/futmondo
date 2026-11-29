@@ -2,14 +2,14 @@
 fm_navigation_pages <- function(is_admin = FALSE) {
   pages <- data.frame(
     tab = c("today", "yourteam", "lineup", "players_in_championship", "rivals",
-      "classification", "plots", "round_mvps", "notifications", "admin"),
+      "classification", "plots", "round_mvps", "notifications", "picks", "admin"),
     label = c("Today's market", "My team", "Lineup", "Players", "Rivals",
-      "Classification", "Trends", "Round awards", "Notifications", "Admin"),
+      "Classification", "Trends", "Round awards", "Notifications", "Pick of the Round", "Admin"),
     icon = c("bolt", "users", "futbol", "table", "users-viewfinder", "trophy",
-      "chart-column", "medal", "bell", "gears"),
+      "chart-column", "medal", "bell", "star", "gears"),
     detail = c("Listings and recent transfers", "Squad and offers", "Formation and fixtures",
       "Compare league players", "Squads and finances", "Standings by round",
-      "League trends and transfers", "Best XI and MVPs", "League activity", "League administration"))
+      "League trends and transfers", "Best XI and MVPs", "League activity", "Pick players for this round", "League administration"))
   pages[pages$tab != "admin" | isTRUE(is_admin), , drop = FALSE]
 }
 
