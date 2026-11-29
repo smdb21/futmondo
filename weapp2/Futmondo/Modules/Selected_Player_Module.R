@@ -1947,7 +1947,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         if(is.null(card_states$summary()$data)&&!identical(card_states$summary()$status,"loading"))fm_info(
           if(isTRUE(availability_mode())&&is.null(card_states$summary()$error))"Player history has not been saved yet."else
           resource_failure_message(card_states$summary()$error),error=!is.null(card_states$summary()$error)),
-        if(length(notice))fm_info(paste(notice, collapse=" "),error=TRUE),
+        if(length(notice))fm_info(notice,error=TRUE),
         if(nrow(rounds$unassociated))tagList(
           tags$h5(fm_msg("ui.other_matches")),
           div(class="player-round-boxes",lapply(seq_len(nrow(rounds$unassociated)),function(i){
@@ -2088,21 +2088,16 @@ player_trend_points_dates <- function(points, rounds, calendar_dates=data.frame(
 }
 
 player_round_history_notice <- function(history, rounds, match_state) {
-  if (identical(match_state$status, "loading")) return(character())
-  notice <- character()
+  if (identical(match_state$status, "loading")) return(list())
   missing <- sum(vapply(rounds$rounds, function(round) !nrow(round$fixtures), logical(1)))
   unassociated <- nrow(rounds$unassociated)
-  if (missing || unassociated) {
-    notice <- c(notice,
-      if (missing == 1L) "One round has no verified player fixture." else
-        if (missing) sprintf("%d rounds have no verified player fixture.", missing),
-      if (unassociated == 1L) "One match record has no verified points link." else
-        if (unassociated) sprintf("%d match records have no verified points link.", unassociated))
-  }
-  if (!is.null(match_state$error)) notice <- c(notice, resource_failure_message(match_state$error))
-  if (nrow(history$valuation) && any(is.na(rounds$dates) & is.finite(history$points$points)))
-    notice <- c(notice,"The points chart uses a separate round axis because some dates are unavailable.")
-  notice
+  Filter(Negate(is.null), list(
+    if (missing > 0L) fm_count_msg("card.missing_fixture", missing),
+    if (unassociated > 0L) fm_count_msg("card.unlinked_match", unassociated),
+    if (!is.null(match_state$error)) fm_known_message(resource_failure_message(match_state$error)),
+    if (nrow(history$valuation) && any(is.na(rounds$dates) & is.finite(history$points$points)))
+      fm_msg("card.separate_round_axis")
+  ))
 }
 
 # Convert stored final per-round observations into the card chart series.

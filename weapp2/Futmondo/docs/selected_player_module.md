@@ -88,7 +88,7 @@ identity. The stored source payload and historical rows are preserved.
 
 Recent rounds shows unmatched scores and match records along with one notice
 summarizing unresolved fixture/points links and any remaining date-axis
-fallback. The chart uses existing point timestamps or dates of associated
+fallback. Each sentence follows the selected language, including singular and plural round and match counts. The chart uses existing point timestamps or dates of associated
 fixtures first. An undated score can use the last confirmed kickoff of its
 fully dated, completed round, labeled **Round calendar** in the chart hover.
 A calendar date supplies no evidence of player participation. Unresolved

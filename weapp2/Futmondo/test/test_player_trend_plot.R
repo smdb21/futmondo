@@ -86,6 +86,22 @@ check("undated scores stay visible with an explicitly independent round axis",{
    grepl("separate round axis", player_round_history_notice(combined,list(rounds=list(),unassociated=data.frame(),
      dates=combined$points$date),list(status="ok")),fixed=TRUE))
 })
+check("the player-card warning translates each applicable sentence with its own count",{
+  render <- function(tag) {
+    args <- tag$attribs$`data-fm-args`
+    fm_message_text(tag$attribs$`data-fm-msg`, if(is.null(args))list()else jsonlite::fromJSON(args,simplifyVector=FALSE), "es-ES")
+  }
+  for(n in c(1L,14L)){
+    grouped <- list(rounds=rep(list(list(fixtures=data.frame())),n), unassociated=data.frame(round=seq_len(n)), dates=combined$points$date)
+    notice <- player_round_history_notice(combined,grouped,list(status="ok"))
+    translated <- vapply(notice,render,character(1))
+    stopifnot(length(translated)==3L,
+      startsWith(translated[1],if(n==1L)"En una jornada "else "En 14 jornadas "),
+      startsWith(translated[2],if(n==1L)"Un partido "else "14 partidos "),
+      startsWith(translated[3],"Como faltan algunas fechas"),
+      grepl('data-fm-msg="card.separate_round_axis"',as.character(fm_info(notice,error=TRUE)),fixed=TRUE))
+  }
+})
 check("existing scoped match dates align points without a new read",{
  history<-combined;history$context<-list(player_id="p",season="2026",competition_id="league")
  history$points$source<-"futmondo"

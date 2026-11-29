@@ -2,6 +2,8 @@
 
 ## Launch-season history repair (2026-11-29)
 
+Verified the remaining warning in English and Spain Spanish with one and 14 unresolved records. At 360 px, offline Chromium translated the open 14-round disclosure in both directions without horizontal overflow. The existing language scanner handles the individual messages in place, with no additional API requests, database reads or chart updates.
+
 The production league metadata contained one source season identifier, `2025-2026`. The read-only collision check found 284 match and 24 finance identities present in both season scopes. The 76 equal-time match observations agreed in every factual field. Supabase migration `20261129075130_launch_season_history` completed. A follow-up audit found zero missing seasons in all 17 public base tables with a season column. Both compressed transfer baselines passed the normal hash and frame checks before and after repair. Both legacy lineup payloads agree with their corrected database keys.
 
 Chust has 14 distinct recorded rounds. Replaying his saved scores with cold league metadata linked all 14 unique calendar fixtures and their kickoff dates, including his seven points against Atlético on November 28. The saved-card test covered expired league metadata and refresh with zero Futmondo reads. The isolated database test retained negative points, zero, source timestamps and explicit other-season fixtures, and rolled back on conflicting evidence. The offline lifecycle passed 14 checks and eight tabs. The authenticated hosted card was not exercised.

@@ -4927,6 +4927,26 @@
     "en": "{count} saved values",
     "es-ES": "{count} valoraciones guardadas"
   },
+  "card.missing_fixture_one": {
+    "en": "One round has no verified player fixture.",
+    "es-ES": "En una jornada no se ha podido verificar a qué partido corresponde la puntuación del jugador."
+  },
+  "card.missing_fixture_many": {
+    "en": "{count} rounds have no verified player fixture.",
+    "es-ES": "En {count} jornadas no se ha podido verificar a qué partido corresponde la puntuación del jugador."
+  },
+  "card.unlinked_match_one": {
+    "en": "One match record has no verified points link.",
+    "es-ES": "Un partido ha quedado sin vincular a una puntuación."
+  },
+  "card.unlinked_match_many": {
+    "en": "{count} match records have no verified points link.",
+    "es-ES": "{count} partidos han quedado sin vincular a una puntuación."
+  },
+  "card.separate_round_axis": {
+    "en": "The points chart uses a separate round axis because some dates are unavailable.",
+    "es-ES": "Como faltan algunas fechas, el gráfico muestra los puntos en un eje aparte, por jornadas."
+  },
   "card.round_points": {
     "en": "{points} pts",
     "es-ES": "{points} ptos."

@@ -2,6 +2,8 @@
 
 ## Launch-season history (2026-11-29)
 
+The player-card fixture warning now follows the selected language for both singular and plural counts and the chart’s round-axis explanation.
+
 Implemented the owner-confirmed single-season rule in player cards and historical storage. Production baselines and relational records were repaired and verified. The database-first player-card path reproduced Chust’s 14 dated round scores offline. [Data contract](general_competition_context.md#launch-season-history) · [Checks and rollout](data_review_results.md#launch-season-history-repair-2026-11-29)
 
 ## Notification player cards (2026-11-28)
