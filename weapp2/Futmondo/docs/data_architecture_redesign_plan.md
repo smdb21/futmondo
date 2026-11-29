@@ -2942,3 +2942,7 @@ Moved language selection to the top bar before and after login. The compact ES/E
 ## Pick of the Round — implemented and production schema verified, 2026-11-28
 
 League-scoped admins, published club pools, configurable exact pick counts, private submissions and shared official-score standings have isolated SQL, Shiny lifecycle and mobile coverage. Production migration `20261129061548_league_round_picks` installed the verified schema. Authenticated hosted gameplay remains a separate check. [Game contract](pick_of_the_round.md)
+
+## Pick of the Round position rule · 2026-11-28
+
+Implemented the optional league setting for distinct primary positions, including publication feasibility, frozen roles and duplicate-position rejection on replacement. Production Supabase migration `20261129065105_pick_distinct_positions` is installed. [Game rules](pick_of_the_round.md#different-positions)

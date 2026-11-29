@@ -1,4 +1,36 @@
 {
+  "picks.position_setting": {
+    "en": "Require a different primary position for every pick",
+    "es-ES": "Exigir una posición principal distinta para cada elegido"
+  },
+  "picks.position_rule": {
+    "en": "Each pick must have a different primary position.",
+    "es-ES": "Cada elegido debe tener una posición principal distinta."
+  },
+  "picks.position_conflict": {
+    "en": "Choose a different primary position for each player.",
+    "es-ES": "Elige una posición principal distinta para cada jugador."
+  },
+  "picks.position_limit": {
+    "en": "Choose at most four players when different positions are required.",
+    "es-ES": "Elige como máximo cuatro jugadores si se exigen posiciones distintas."
+  },
+  "picks.position_coverage": {
+    "en": "Different primary positions available: {count}.",
+    "es-ES": "Posiciones principales distintas disponibles: {count}."
+  },
+  "picks.unverified_roles": {
+    "en": "Primary position unverified: {players}. Exclude them or wait for a verified position.",
+    "es-ES": "Posición principal sin verificar: {players}. Exclúyelos o espera a que se verifique su posición."
+  },
+  "picks.position_shortfall": {
+    "en": "The pool needs more different positions or a lower pick count.",
+    "es-ES": "Añade más posiciones distintas al grupo o reduce el número de elegidos."
+  },
+  "picks.position_unknown": {
+    "en": "Every eligible player needs a verified primary position.",
+    "es-ES": "Todos los jugadores disponibles deben tener una posición principal verificada."
+  },
   "picks.reload_game": {
     "en": "Reload game",
     "es-ES": "Volver a cargar el juego"
@@ -2164,8 +2196,8 @@
     "es-ES": "Juega a los elegidos de la jornada"
   },
   "feature.pick_round.description": {
-    "en": "Choose players from your league admin’s pool before kickoff and compete on their official points.",
-    "es-ES": "Elige jugadores de la lista de tu administrador antes del primer partido y compite con sus puntos oficiales."
+    "en": "Pick from your league admin’s pool before kickoff, following the round’s count and optional position rule. Compete on official points.",
+    "es-ES": "Elige jugadores antes del primer partido según la lista, el número de elegidos y la regla opcional de posiciones de tu liga. Compite con los puntos oficiales."
   },
   "picks.title": {
     "en": "Pick of the Round",

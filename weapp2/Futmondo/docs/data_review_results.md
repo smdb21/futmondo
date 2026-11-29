@@ -7173,3 +7173,9 @@ Known-answer R fixtures verified joint wins at six points (8 + 0 − 2), pending
 
 
 Supabase applied `20261129061548_league_round_picks`. Read-only production checks confirmed RLS on all four tables, private entries, service-role RPC access and denial of the synthetic nonmember read. The security advisor reported informational RLS-without-policy findings for the intentionally server-only tables. Verification created no production member, pick or round.
+
+## Pick of the Round position rule · 2026-11-28
+
+The isolated database test exercised default-off compatibility, stale previews, admin authorization, unknown positions, insufficient coverage, and validation against the frozen pool after the league setting changed. A rejected replacement retained the previously saved players. R fixtures verified primary-role normalization and secondary-role handling. The 360px Chromium test exercised the settings checkbox, duplicate midfielder feedback, save, and publication. Editing the selection added zero database reads. Position normalization runs once per distinct catalog role and validation scans only the selected players. Ten full season reads averaged 0.95 ms on the small local PGlite fixture. Hosted latency was not measured.
+
+The offline lifecycle passed 14 checks plus eight tabs, the bilingual catalogue verified 1,422 messages, and all three deployment-contract checks passed. Production read-only checks confirmed both new columns default off and the write RPC retains server-only access. All gameplay tests used synthetic leagues and players.

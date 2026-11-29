@@ -2,6 +2,12 @@
 
 League admins set **Players per manager**, initially one. In each upcoming round they can inherit that value or override it. They choose real clubs, exclude individual players, preview the exact pool and publish. **Copy last round** copies the previous published round’s clubs, exclusions and explicit override. An inherited count follows the current league default. Missing clubs and exclusions are identified when copying. Players may appear in several managers’ entries.
 
+## Different positions
+
+In **League settings and admins**, enable **Require a different primary position for every pick** and save the league default. Each new publication freezes the current rule along with the player pool and count. Existing published rounds retain their rules. The draft preview shows how many of goalkeeper (GK), defender (DEF), midfielder (MID) and forward (FWD) are represented after exclusions. To publish, the pool must contain enough distinct positions and every eligible player must have a verified primary role. For example, a three-pick round can use GK, DEF and FWD, or any other three different positions.
+
+The picker labels each eligible player with their frozen primary position. Secondary roles do not change a player's category. A repeated position disables **Save entry**. The database independently checks the submitted player IDs against their frozen positions on every entry and replacement. With the switch off, any combination of eligible players is allowed.
+
 ## Enrollment and permissions
 
 Opening a verified fantasy league records the signed-in account’s first LigaRadar visit. Historic team creation and the overwritable last-league preference cannot establish who first used LigaRadar. Existing leagues therefore use the first verified post-migration visit. League settings and role grants are serialized per championship. Admins can appoint and remove other verified visitors. The last active admin must appoint a successor before stepping down. If every admin loses verified championship membership, the next verified visitor takes over. Game roles persist across seasons and give no site-wide administration privileges.

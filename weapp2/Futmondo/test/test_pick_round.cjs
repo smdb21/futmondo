@@ -9,8 +9,11 @@ const { PGlite } = require('@electric-sql/pglite');
     const migration=fs.readFileSync('scripts/migrations/20261129055424_league_round_picks.sql','utf8');
     const schema=fs.readFileSync('scripts/schema.sql','utf8');
     assert.ok(schema.includes(migration));
-    await db.exec(schema.replace(migration,''));
+    const positions=fs.readFileSync('scripts/migrations/20261129064643_pick_distinct_positions.sql','utf8');
+    assert.ok(schema.includes(positions));
+    await db.exec(schema.replace(migration,'').replace(positions,''));
     await db.exec(migration);
+    await db.exec(positions);
     await db.exec('SET ROLE service_role');
     const q = async (sql, args=[]) => (await db.query(sql, args)).rows;
     const membership = { league: { competition_id: 'comp', season: '26', scoring_version: 'stats' } };
@@ -55,11 +58,31 @@ const { PGlite } = require('@electric-sql/pglite');
     assert.equal((await read(a)).scores,null);
     assert.equal((await read(c,null,true)).pool,undefined);
     ok(await submit(b,['p3'],0,'r2'));
+    const settings={previous:2,count:2,previous_positions:false,distinct_positions:true};
+    error(await change(c,'default',settings));
+    error(await change(a,'default',{...settings,count:5}));
+    ok(await change(a,'default',settings));
+    error(await change(b,'default',settings));
+    assert.equal((await read(a,'r1')).distinct_positions,false);
+    const restricted={...data,round_id:'positions',number:3,expected:2};
+    error(await change(a,'publish',{...restricted,pool})); // stale preview
+    restricted.expected_positions=true;
+    error(await change(a,'publish',{...restricted,pool})); // missing roles
+    const positioned={p1:{...pool.p1,position:'MID'},p2:{...pool.p2,position:'MID'}};
+    error(await change(a,'publish',{...restricted,pool:positioned}));
+    positioned.p3={...pool.p3,position:'GK'};
+    ok(await change(a,'publish',{...restricted,pool:positioned}));
+    assert.equal((await read(c,'positions')).distinct_positions,true);
+    ok(await change(a,'default',{...settings,previous_positions:true,distinct_positions:false}));
+    ok(await submit(c,['p1','p3'],0,'positions'));
+    error(await change(c,'entry',{round_id:'positions',revision:1,players:['p1','p2'],distinct_positions:false}));
+    assert.deepEqual((await read(c,'positions')).own.players,['p1','p3']);
+
     await q("UPDATE pick_rounds SET deadline=clock_timestamp()-interval '1 second'");
     error(await submit(b,Object.keys(pool),1));
     let result=await read(a,'r1');
-    assert.equal(result.entries.length,4);
-    assert.equal(result.scores.length,4); // three overlapping players in round one, one in round two
+    assert.equal(result.entries.length,5);
+    assert.equal(result.scores.length,6); // three shared picks, one single pick, two positions
     const writeScore=async(id,round,points,at,scope='stats')=>{
       const row={player_id:id,championship_id:'league',competition_id:'comp',season:'26',scoring_version:scope,
         round,source_round_key:'id:r'+round,round_id:'r'+round,points,score_status:'final',observed_at:at};
@@ -69,12 +92,12 @@ const { PGlite } = require('@electric-sql/pglite');
     await writeScore('p2',1,99,'2026-01-03','other');
     const start=performance.now();
     for(let i=0;i<10;i++) result=await read(a,'r1');
-    console.log('Mean full season read (3 managers, 4 entries):',((performance.now()-start)/10).toFixed(2),'ms');
+    console.log('Mean full season read (3 managers, 5 entries):',((performance.now()-start)/10).toFixed(2),'ms');
     const points=result.scores.filter(s=>s.round==='r1').map(s=>Number(s.points)).sort((a,b)=>a-b);
     assert.deepEqual(points,[-2,0,8]);
     assert.equal(result.scores.find(s=>s.round==='r2').points,null);
     await writeScore('p1',1,5,'2026-01-02');
-    assert.equal(Number((await read(b)).scores.find(s=>s.id==='p1').points),5);
+    assert.equal(Number((await read(b)).scores.find(s=>s.id==='p1' && s.round==='r1').points),5);
     await q('UPDATE worker_accounts SET verified_leagues=\'{}\' WHERE account_id IN ($1,$2)',[a,b]);
     error(await read(a)); ok(await change(c,'visit',{label:'C'}));
     assert.equal((await read(c)).admin,true);
