@@ -95,7 +95,7 @@ normalize_active_league_contexts <- function(answer,account_id,observed_at=Sys.t
     if(!nzchar(cid))return(NULL)
     matched<-Filter(function(x)is.list(x)&&identical(fm_scalar(x$id %||% x$`_id`,""),lid),leagues)
     league<-if(length(matched)==1L)matched[[1]]else list()
-    season<-fm_scalar(league$season,"unknown");competition<-if(length(matched)==1L&&nzchar(lid))lid else "unknown"
+    season<-fm_record_season(league$season);competition<-if(length(matched)==1L&&nzchar(lid))lid else "unknown"
     scoring<-fm_scoring_version(champ$pointSystem %||% champ$ps,champ$custom)
     stamp<-fm_time(observed_at)
     list(account_id=as.character(account_id),championship_id=cid,competition_id=competition,season=season,
@@ -210,10 +210,10 @@ normalize_player_memberships <- function(players,context,source="futmondo_catalo
 .fm_history_scope_cache <- new.env(parent=emptyenv())
 league_history_scope <- function(championship_id,account_id=NULL,lookup=TRUE) {
   cid<-fm_scalar(championship_id,"")
-  unknown<-list(competition_id="unknown",season="unknown",scoring_version="unknown",known=FALSE,source="none")
+  unknown<-list(competition_id="unknown",season=fm_record_season(NULL),scoring_version="unknown",known=FALSE,source="none")
   if(!nzchar(cid))return(unknown)
   pack<-function(row,source){
-    out<-list(competition_id=fm_scalar(row$competition_id,"unknown"),season=fm_scalar(row$season,"unknown"),
+    out<-list(competition_id=fm_scalar(row$competition_id,"unknown"),season=fm_record_season(row$season),
       scoring_version=fm_scalar(row$scoring_version,"unknown"),source=source)
     out$known<-fm_context_known(out$competition_id)&&fm_context_known(out$season);out}
   ctx<-getOption("futmondo.persistence_context")

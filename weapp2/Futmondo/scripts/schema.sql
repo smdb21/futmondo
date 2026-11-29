@@ -3208,6 +3208,14 @@ DO $$ BEGIN
 END $$;
 -- The locked transaction proved bidirectional row equality before releasing space.
 DROP TABLE public.player_membership_legacy;
+-- Keep the launch season's opaque source identifier until a second season is admitted.
+CREATE OR REPLACE FUNCTION public.record_season(value text) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path=pg_catalog AS $$
+  SELECT CASE WHEN coalesce(btrim(value),'') IN ('','unknown') THEN '2025-2026' ELSE value END
+$$;
+REVOKE ALL ON FUNCTION public.record_season(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.record_season(text) TO service_role;
+
 CREATE FUNCTION public.membership_write(p_payload jsonb,p_ignore boolean DEFAULT true) RETURNS boolean
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=public,pg_temp AS $$
 DECLARE row_data jsonb;r public.player_membership_observations;e bigint;s bigint;
@@ -3216,6 +3224,7 @@ BEGIN
  FOR row_data IN SELECT value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_payload)='array' THEN p_payload ELSE jsonb_build_array(p_payload) END) LOOP
  IF jsonb_typeof(row_data)<>'object' OR EXISTS(SELECT 1 FROM jsonb_object_keys(row_data) k WHERE k<>ALL(ARRAY['player_id','competition_id','season','real_club_id','observed_at','effective_at','source'])) THEN RAISE EXCEPTION 'Invalid membership fields'; END IF;
  r:=jsonb_populate_record(NULL::public.player_membership_observations,row_data);
+ r.season := public.record_season(r.season);
  -- A transaction-scoped identity lock serializes concurrent first inserts and corrections.
  PERFORM pg_advisory_xact_lock(hashtextextended(jsonb_build_array(r.player_id,r.competition_id,r.season,r.real_club_id)::text,0));
  SELECT id INTO e FROM membership_entities WHERE player_id=r.player_id AND competition_id=r.competition_id AND season=r.season AND real_club_id IS NOT DISTINCT FROM r.real_club_id;
@@ -3403,6 +3412,7 @@ BEGIN
  FOR item IN SELECT value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_payload)='array' THEN p_payload ELSE jsonb_build_array(p_payload) END) LOOP
  IF jsonb_typeof(item)<>'object' OR EXISTS(SELECT 1 FROM jsonb_object_keys(item) k WHERE k<>ALL(ARRAY['player_id','championship_id','competition_id','season','value','change','points','avg_points','avg_last_five','matches','id','observed_at','recorded_at'])) THEN RAISE EXCEPTION 'Invalid history fields'; END IF;
  r:=jsonb_populate_record(NULL::public.player_history,jsonb_build_object('competition_id','unknown','season','unknown','change',0,'points',0,'matches',0,'recorded_at',now())||item);
+ r.season := public.record_season(r.season);
  IF EXISTS(SELECT 1 FROM blocked_leagues WHERE championship_id=r.championship_id) THEN CONTINUE; END IF;
  IF r.competition_id IS NULL OR r.season IS NULL OR r.value IS NULL THEN RAISE EXCEPTION 'Missing history value' USING ERRCODE='23502'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('price'||jsonb_build_array(r.player_id,r.championship_id,r.competition_id,r.season)::text,0));
@@ -3614,6 +3624,7 @@ BEGIN
  FOR item IN SELECT value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_payload)='array' THEN p_payload ELSE jsonb_build_array(p_payload) END) LOOP
  IF jsonb_typeof(item)<>'object' OR EXISTS(SELECT 1 FROM jsonb_object_keys(item) k WHERE k<>ALL(ARRAY['player_id','championship_id','competition_id','season','scoring_version','round','source_round_key','points','score_status','is_home','minutes_raw','start_raw','participation','round_id','match_id','source_round_number','occurred_at','round_start_at','observed_at'])) THEN RAISE EXCEPTION 'Invalid history fields'; END IF;
  r:=jsonb_populate_record(NULL::public.player_match_observations,jsonb_build_object('competition_id','unknown','source_round_key','')||item);
+ r.season := public.record_season(r.season);
  IF EXISTS(SELECT 1 FROM blocked_leagues WHERE championship_id=r.championship_id) THEN CONTINUE; END IF;
  IF r.player_id IS NULL OR r.championship_id IS NULL OR r.competition_id IS NULL OR r.season IS NULL OR r.scoring_version IS NULL OR r.round IS NULL OR r.source_round_key IS NULL OR r.score_status IS NULL OR r.observed_at IS NULL THEN RAISE EXCEPTION 'Missing history value' USING ERRCODE='23502'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('match'||jsonb_build_array(r.player_id,r.championship_id,r.competition_id,r.season,r.scoring_version,r.round,r.source_round_key)::text,0));
@@ -3828,6 +3839,7 @@ BEGIN
  FOR item IN SELECT value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_payload)='array' THEN p_payload ELSE jsonb_build_array(p_payload) END) LOOP
  IF jsonb_typeof(item)<>'object' OR EXISTS(SELECT 1 FROM jsonb_object_keys(item) k WHERE k<>ALL(ARRAY['account_id','championship_id','competition_id','season','evidence_type','source_id','payload','observed_at'])) THEN RAISE EXCEPTION 'Invalid history fields'; END IF;
  r:=jsonb_populate_record(NULL::public.rival_finance_evidence,jsonb_build_object('competition_id','unknown')||item);
+ r.season := public.record_season(r.season);
  IF EXISTS(SELECT 1 FROM blocked_leagues WHERE championship_id=r.championship_id) THEN CONTINUE; END IF;
  IF r.account_id IS NULL OR r.championship_id IS NULL OR r.competition_id IS NULL OR r.season IS NULL OR r.evidence_type IS NULL OR r.source_id IS NULL OR r.payload IS NULL OR r.observed_at IS NULL THEN RAISE EXCEPTION 'Missing history value' USING ERRCODE='23502'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('finance'||jsonb_build_array(r.account_id,r.championship_id,r.competition_id,r.season,r.evidence_type,r.source_id)::text,0));
@@ -5522,6 +5534,35 @@ END $$;
 REVOKE ALL ON FUNCTION public.pick_read(text,text,text,text,boolean),public.pick_change(text,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.pick_read(text,text,text,text,boolean),public.pick_change(text,text,text,text,jsonb) TO service_role;
 NOTIFY pgrst,'reload schema';
+COMMIT;
+
+BEGIN;
+CREATE OR REPLACE FUNCTION public.fill_record_season() RETURNS trigger
+LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN
+  NEW.season := public.record_season(NEW.season);
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.fill_record_season() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.fill_record_season() TO service_role;
+
+DO $guard$
+DECLARE tbl text;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY['finance_history_entities','fixture_observations','league_context_observations',
+    'league_rule_snapshots','lineup_match_details','market_transactions','match_history_entities','membership_entities',
+    'player_daily_snapshots','player_round_history_checks','price_history_entities','round_dream_team',
+    'team_lineup_snapshots','user_team_history'] LOOP
+    IF tbl='fixture_observations' AND to_regclass('public.fixture_observations') IS NULL THEN CONTINUE; END IF;
+    EXECUTE format('CREATE OR REPLACE TRIGGER fill_record_season BEFORE INSERT OR UPDATE OF season ON public.%I
+      FOR EACH ROW WHEN (coalesce(btrim(NEW.season),'''') IN ('''',''unknown'')) EXECUTE FUNCTION public.fill_record_season()',tbl);
+  END LOOP;
+END $guard$;
+
+-- A signed baseline must be serialized with the same identity inside and out.
+ALTER TABLE public.complete_history_baselines DROP CONSTRAINT IF EXISTS complete_baseline_has_season;
+ALTER TABLE public.complete_history_baselines ADD CONSTRAINT complete_baseline_has_season
+  CHECK (season = public.record_season(season));
 COMMIT;
 
 BEGIN;

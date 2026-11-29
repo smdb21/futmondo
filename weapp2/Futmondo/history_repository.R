@@ -201,7 +201,7 @@ get_player_card_history<-function(login,championship_id,user_team_id,player_id,r
 
 # Pure assembly allows summary points to render before either stored history read.
 assemble_player_card_history <- function(summary,lineup,stored,prices,context,profile=NULL) {
-  api_season<-league_season_context(context$championship_id,summary$championship$season %||% summary$championship$seasonId,account_id=context$account_id)
+  api_season<-league_season_context(context$championship_id,summary$championship$season %||% summary$championship$seasonId,account_id=context$account_id,fallback=context$season)
   api_scoring<-normalize_league_rules(list(),lineup,context$championship_id)$scoring_version
   live<-if(!is.null(summary))normalize_player_match_observations(summary,context$player_id,context$championship_id,
     scoring_version=api_scoring,season=api_season,observed_at=attr(summary,"observed_at") %||% Sys.time(),competition_id=fm_scalar(context$competition_id,"unknown"))else data.frame()

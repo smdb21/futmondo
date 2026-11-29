@@ -90,7 +90,7 @@ check('persisted context is used after memory is empty, and cached in a bounded 
   stopifnot(!league_history_scope('league-a')$known)
 })
 
-check('history reader prefers the resolved season and keeps unknown as an archive scope', {
+check('history reader uses the launch season when only the competition remains unresolved', {
   reset(); remember_league_context(ctx_row('acct', 'league-a', 'comp-1', '2025-2026'))
   seen <- NULL
   read_league_team_history_daily <<- function(...) NULL
@@ -99,7 +99,7 @@ check('history reader prefers the resolved season and keeps unknown as an archiv
   stopifnot(seen$season == 'eq.2025-2026', seen$competition_id == 'eq.comp-1', identical(attr(h, 'fetch_status'), 'partial'))
   reset(); supabase_get <<- function(...) NULL; seen <- NULL
   get_league_standings_history('league-a')
-  stopifnot(seen$season == 'eq.unknown', seen$competition_id == 'eq.unknown')
+  stopifnot(seen$season == 'eq.2025-2026', seen$competition_id == 'eq.unknown')
 })
 check('season-scoped history is not written under an unknown context', {
   reset()

@@ -127,16 +127,17 @@ selected(award_row)
 shiny::testServer(selected_player_Server, args=list(selected_player=selected, login_token=reactive(auth),
   championship_id=reactive('league'), user_team_id=reactive('mine')), {
   settle(session)
-  stopifnot(grepl('Midfielder · Levante', output$player_identity_summary$html, fixed=TRUE),
+  identity_text <- function() trimws(gsub('[[:space:]]+', ' ', gsub('<[^>]+>', '', output$player_identity_summary$html)))
+  stopifnot(grepl('Midfielder · Levante', identity_text(), fixed=TRUE),
     grepl('fixture.png', output$player_identity_summary$html, fixed=TRUE),
     grepl('117', output$player_points_description_box$html),
     grepl('45', output$player_last_points_description_box$html),
     grepl('Avg 9', output$player_last_points_description_box$html),
-    grepl('15.379.650', output$player_value_description_box$html, fixed=TRUE),
-    grepl('331.152', output$player_value_description_box$html, fixed=TRUE))
+    grepl('15,379,650', output$player_value_description_box$html, fixed=TRUE),
+    grepl('331,152', output$player_value_description_box$html, fixed=TRUE))
   selected(transform(row, role='Forward', team='Later club', points=-2, change=0))
   settle(session)
-  stopifnot(grepl('Forward · Later club', output$player_identity_summary$html, fixed=TRUE),
+  stopifnot(grepl('Forward · Later club', identity_text(), fixed=TRUE),
     grepl('-2', output$player_points_description_box$html, fixed=TRUE),
     selected_player()$user_team_id=='rival', selected_player()$price==175, !length(source_reads))
 })
@@ -197,26 +198,26 @@ shiny::testServer(selected_player_Server, args=list(selected_player=selected, lo
   settle(session)
   stopifnot(!blocked(output$action_buttons$html, 'btn_pay_clause'))
   publish_clause('rival', future); settle(session)
-  stopifnot(grepl('Release Clause Locked', output$action_buttons$html, fixed=TRUE),
+  stopifnot(grepl('Release clause locked', output$action_buttons$html, fixed=TRUE),
     !grepl('btn_pay_clause', output$action_buttons$html, fixed=TRUE))
   for (transferred in c(TRUE, NA)) {
     publish_clause('rival', past, transferred); settle(session)
     html <- output$action_buttons$html
-    reason <- if (isTRUE(transferred)) 'Release clause purchased' else 'transfer status unverified'
+    reason <- if (isTRUE(transferred)) 'Release clause purchased' else 'Transfer status unverified'
     stopifnot(grepl(reason, html, fixed=TRUE),
-      !grepl('Release Clause Locked|btn_pay_clause|schedule_clause', html), !length(source_reads))
+      !grepl('Release clause locked|btn_pay_clause|schedule_clause', html), !length(source_reads))
   }
   publish_clause('rival', past, TRUE, transfer_date=future); settle(session)
   html <- output$action_buttons$html
-  stopifnot(grepl(paste('Transfer scheduled for', fm_format_datetime(future)), html, fixed=TRUE),
-    !grepl('Release Clause Locked|btn_pay_clause|schedule_clause', html), !length(source_reads))
+  stopifnot(grepl('card.transfer_scheduled', html, fixed=TRUE) && grepl(format(fm_date_arg(future)$value, scientific=FALSE), html, fixed=TRUE),
+    !grepl('Release clause locked|btn_pay_clause|schedule_clause', html), !length(source_reads))
   remember_action_context('clause')
   for (opens in c(past, future)) {
     publish_clause('', opens); settle(session)
     html <- output$action_buttons$html
     stopifnot(player_target_ready(), selected_player()$clause_price==300,
-      grepl('Ownership: Free Agent', html, fixed=TRUE), !blocked(html, 'btn_bid_market'),
-      !grepl('btn_pay_clause|Release Clause Locked|schedule_clause|test_locked_clause', html),
+      grepl('Free Agent', html, fixed=TRUE), !blocked(html, 'btn_bid_market'),
+      !grepl('btn_pay_clause|Release clause locked|schedule_clause|test_locked_clause', html),
       !length(source_reads))
   }
   publish_clause('', past); settle(session)
@@ -254,6 +255,9 @@ scoped_summary$prices <- list(list(date='2026-09-03T00:00:00Z',price=200))
 snapshot('get_player_summary',c(args,list(player_id='player')),scoped_summary,scoped)
 snapshot('get_lineup_from_team',args,list(pointSystem='fixture'),scoped_team)
 restore_all();selected(row)
+# A card can open long after the five-minute metadata deadline.
+key <- fm_league_context_key(auth[['userid']], 'league')
+.fm_league_contexts$items[[key]]$expires_at <- rival_finance_stamp(now-1)
 shiny::testServer(selected_player_Server,args=list(selected_player=selected,login_token=reactive(auth),
   championship_id=reactive('league'),user_team_id=reactive('mine')),{
   for (pass in 1:2) {

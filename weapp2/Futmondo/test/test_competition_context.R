@@ -11,11 +11,20 @@ check('source league and season resolve separately for each account championship
  publish_active_league_contexts(auth,active)
  a<-resource_context(auth,'english-game','team');b<-resource_context(auth,'european-game','team')
  stopifnot(a$competition_id=='premier',a$season=='S-current',b$competition_id=='europe',b$season=='S-other',
-   resource_context(account_id='other-account',championship_id='english-game')$season=='unknown')
+   resource_context(account_id='other-account',championship_id='english-game')$season=='2025-2026')
 })
-check('explicit unknown archives never become the current known season',{
+check('missing seasons use the recorded season while other unknown dimensions remain isolated',{
  old<-resource_context(auth,'english-game',season='unknown',scoring_version='unknown',competition_id='unknown')
- stopifnot(old$season=='unknown',old$scoring_version=='unknown',old$competition_id=='unknown')
+ stopifnot(old$season=='S-current',old$scoring_version=='unknown',old$competition_id=='unknown')
+})
+check('launch-season fallback covers absent blank and unknown observations', {
+ for (input in list(NULL, NA_character_, ' ', 'unknown')) {
+   stopifnot(identical(fm_record_season(input),'2025-2026'))
+   matches <- normalize_player_matches(list(league=list(season='recorded'), matches=list(list(r=1,season=input))))
+   stopifnot(matches$season=='recorded')
+ }
+ stopifnot(fm_record_season('prior-season')=='prior-season',
+   normalize_player_match_observations(list(points=list(list(round=14,points=7))),'p','league')$season=='2025-2026')
 })
 check('equivalent scoring settings share one fingerprint across every consumer',{
  a<-list(stats='ff',media=list(list(media='official',pct=100)))

@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Launch-season history (2026-11-29)
+
+Implemented the owner-confirmed single-season rule in player cards and historical storage. Production baselines and relational records were repaired and verified. The database-first player-card path reproduced Chust’s 14 dated round scores offline. [Data contract](general_competition_context.md#launch-season-history) · [Checks and rollout](data_review_results.md#launch-season-history-repair-2026-11-29)
+
 ## Notification player cards (2026-11-28)
 
 Implemented the inbox dialog and real-club crests using saved notification identities, league memberships and championship catalogs. [Inbox behavior](notifications_module.md#player-cards-and-club-crests-2026-11-28) · [Verification](data_review_results.md#notification-player-cards-2026-11-28)

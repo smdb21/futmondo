@@ -14,6 +14,7 @@ resource_context <- function(login=NULL, championship_id=NULL, user_team_id=NULL
   retain_identity<-stored_mode||isTRUE(getOption("futmondo.worker_live",FALSE))
   metadata<-league_context_metadata(championship_id,account,allow_stale=retain_identity)
   if(missing(season))season<-metadata$season %||% season
+  if(nzchar(fm_scalar(championship_id,"")))season<-fm_record_season(season,fm_record_season(metadata$season))
   if(missing(scoring_version))scoring_version<-metadata$scoring_version %||% scoring_version
   competition_id<-competition_id %||% metadata$competition_id %||% "unknown"
   structure(list(account_id=account,championship_id=fm_scalar(championship_id,""),

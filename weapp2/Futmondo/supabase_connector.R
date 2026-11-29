@@ -393,7 +393,7 @@ read_league_team_history_daily <- function(championship_id, scope, page_size = 1
 }
 
 get_league_standings_history <- function(championship_id) {
-  # A resolved season is preferred; "unknown" remains a valid archive scope.
+  # Season identity survives expiry of the latest league observation.
   scope <- league_history_scope(championship_id)
   daily <- if (isTRUE(scope$known)) read_league_team_history_daily(championship_id, scope) else NULL
   if (is.data.frame(daily)) return(daily)
@@ -427,7 +427,7 @@ get_user_teams_finances <- function(championship_id) {
 }
 
 get_league_finances_history <- function(championship_id) {
-  # A resolved season is preferred; "unknown" remains a valid archive scope.
+  # Season identity survives expiry of the latest league observation.
   scope <- league_history_scope(championship_id)
   query <- list(
     select = "budget,team_value,points,position,recorded_at,user_teams!inner(name,championship_id)",
@@ -467,7 +467,8 @@ sync_pressroom_transactions_to_supabase<-function(pressroom_df,championship_id,d
  d<-pressroom_df;labels<-as.character(d$player_name %||% d$player_id);unknown<-is.na(labels)|!nzchar(trimws(labels));labels[unknown]<-ids[unknown]
  parents<-data.frame(id=ids,name=labels,slug="",stringsAsFactors=FALSE);parents<-parents[order(unknown),,drop=FALSE];parents<-parents[!duplicated(parents$id),,drop=FALSE]
  buyer<-as.character(d$buyer_team_id);seller<-as.character(d$seller_team_id);buyer[is.na(buyer)|!nzchar(buyer)]<-NA_character_;seller[is.na(seller)|!nzchar(seller)]<-NA_character_
- payload<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=league_persistence_scope(championship_id)$competition_id,buyer_team_id=buyer,seller_team_id=seller,price=suppressWarnings(as.numeric(d$price)),is_clause=if("is_clause"%in%names(d))as.logical(d$is_clause)else ifelse(is.na(buyer)|is.na(seller),FALSE,NA),source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=as.character(d$created))
+ scope<-league_persistence_scope(championship_id)
+ payload<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=scope$competition_id,season=scope$season,buyer_team_id=buyer,seller_team_id=seller,price=suppressWarnings(as.numeric(d$price)),is_clause=if("is_clause"%in%names(d))as.logical(d$is_clause)else ifelse(is.na(buyer)|is.na(seller),FALSE,NA),source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=as.character(d$created))
  payload<-payload[!duplicated(payload$source_event_id),,drop=FALSE]
  domain<-if(requireNamespace("shiny",quietly=TRUE))shiny::getDefaultReactiveDomain()else NULL
  queued<-(!is.null(domain)||!is.null(getOption("futmondo.persistence_context")))&&exists("defer_persistence",mode="function")
@@ -796,7 +797,7 @@ supabase_post<-function(table_name,payload,conflict=supabase_conflict_key(table_
    cid<-if(is.data.frame(payload))unique(as.character(payload$championship_id))else payload$championship_id
    if(length(cid)==1L){
      scope<-league_persistence_scope(cid)
-     fields<-if(table_name=="market_transactions")"competition_id"else if(table_name%in%c("round_dream_team","league_rule_snapshots"))names(scope)else c("competition_id","season")
+     fields<-if(table_name%in%c("round_dream_team","league_rule_snapshots"))names(scope)else c("competition_id","season")
      for(field in setdiff(fields,names(payload)))payload[[field]]<-if(is.data.frame(payload))rep(scope[[field]],nrow(payload))else scope[[field]]
    }
    # Never store season-scoped history under an unresolved context; the next
@@ -881,7 +882,7 @@ pressroom_history_batch_operations <- function(d,championship_id,stamp,context=N
   parents<-parents[order(unknown),,drop=FALSE];parents<-parents[!duplicated(parents$id),,drop=FALSE]
   buyer<-as.character(d$buyer_team_id);seller<-as.character(d$seller_team_id)
   buyer[is.na(buyer)|!nzchar(buyer)]<-NA_character_;seller[is.na(seller)|!nzchar(seller)]<-NA_character_
-  facts<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=competition,buyer_team_id=buyer,seller_team_id=seller,
+  facts<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=competition,season=fm_record_season(context$season,league_stable_season(championship_id)),buyer_team_id=buyer,seller_team_id=seller,
     price=suppressWarnings(as.numeric(d$price)),is_clause=if("is_clause"%in%names(d))as.logical(d$is_clause)else ifelse(is.na(buyer)|is.na(seller),FALSE,NA),
     source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=as.character(d$created))
   rows<-list(players=parents,market_transactions=facts,
@@ -965,6 +966,7 @@ persist_auction_history <- function(pressroom_df, championship_id) {
 }
 
 read_player_match_history<-function(championship_id,cutoff=Sys.time(),final_only=TRUE,season="unknown",scoring_version="unknown",player_ids=NULL,round_min=NULL,round_max=NULL,max_rows=5000L,competition_id=NULL){
+ season<-fm_record_season(season,league_stable_season(championship_id))
  competition_id<-fm_scalar(competition_id,league_stable_competition(championship_id))
  q<-list(championship_id=paste0("eq.",championship_id),competition_id=paste0("eq.",competition_id),season=paste0("eq.",season),scoring_version=paste0("eq.",scoring_version),observed_at=paste0("lte.",format(fm_time(cutoff),"%Y-%m-%dT%H:%M:%OSZ",tz="UTC")),order="player_id.asc,round.asc,observed_at.asc")
  q$select<-"player_id,championship_id,competition_id,season,scoring_version,round,source_round_number,source_round_key,round_id,match_id,points,score_status,observed_at"

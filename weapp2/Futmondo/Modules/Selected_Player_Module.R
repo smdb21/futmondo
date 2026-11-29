@@ -1648,11 +1648,21 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       sp<-raw_selected_player();if(is.null(sp)||!valid_login(get_reactive_val(login_token)))return(NULL)
       resource_context(get_reactive_val(login_token),get_reactive_val(championship_id),get_reactive_val(user_team_id),sp$id,session_id=session$token)
     })
-    history_context <- reactive({
+    fixture_context <- reactive({
       ctx<-card_context();if(is.null(ctx))return(NULL)
-      if(isTRUE(session$rootScope()$userData$league_context_enabled)){resolved<-card_states$resolved()$data;req(!is.null(resolved),resolved$competition_id!="unknown",resolved$season!="unknown")}
+      if(isTRUE(session$rootScope()$userData$league_context_enabled)){
+        resolved<-card_states$resolved()$data
+        req(identical(resolved$account_id,ctx$account_id),identical(resolved$championship_id,ctx$championship_id),
+          fm_context_known(resolved$competition_id))
+        ctx$competition_id<-resolved$competition_id
+        ctx$season<-fm_record_season(resolved$season,ctx$season)
+      }
+      ctx
+    })
+    history_context <- reactive({
+      ctx<-fixture_context();if(is.null(ctx))return(NULL)
       summary<-card_states$summary()$data;lineup<-card_states$lineup()$data
-      ctx$season<-league_season_context(ctx$championship_id,summary$championship$season %||% summary$championship$seasonId,account_id=ctx$account_id)
+      ctx$season<-league_season_context(ctx$championship_id,summary$championship$season %||% summary$championship$seasonId,account_id=ctx$account_id,fallback=ctx$season)
       ctx$scoring_version<-normalize_league_rules(list(),lineup,ctx$championship_id)$scoring_version
       supplied_competition<-fm_scalar(summary$championship$competitionId %||% summary$championship$competition$id,"")
       if(nzchar(supplied_competition)&&ctx$competition_id!="unknown"&&!identical(supplied_competition,ctx$competition_id))stop("Player summary competition mismatch")
@@ -1726,8 +1736,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     # this display interest league-scoped and independent of player Refresh.
     card_states$calendar<-card_read("card_fixture_calendar","get_finished_rounds",
       function(ctx)list(login=get_reactive_val(login_token),championship_id=ctx$championship_id),
-      context=team_card_context,active=function() {
-        ctx <- team_card_context()
+      context=function(){ctx<-fixture_context();if(!is.null(ctx))ctx$player_id<-"";ctx},active=function() {
+        ctx <- fixture_context()
         isTRUE(availability_mode()) && fm_context_known(ctx$competition_id) && fm_context_known(ctx$season)
       },refresh=function()0L)
     context_ready<-function()!identical(card_states$summary()$status,"loading")&&!identical(card_states$lineup()$status,"loading")

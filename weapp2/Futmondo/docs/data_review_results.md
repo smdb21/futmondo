@@ -1,5 +1,13 @@
 # Futmondo data review and implementation results
 
+## Launch-season history repair (2026-11-29)
+
+The production league metadata contained one source season identifier, `2025-2026`. The read-only collision check found 284 match and 24 finance identities present in both season scopes. The 76 equal-time match observations agreed in every factual field. Supabase migration `20261129075130_launch_season_history` completed. A follow-up audit found zero missing seasons in all 17 public base tables with a season column. Both compressed transfer baselines passed the normal hash and frame checks before and after repair. Both legacy lineup payloads agree with their corrected database keys.
+
+Chust has 14 distinct recorded rounds. Replaying his saved scores with cold league metadata linked all 14 unique calendar fixtures and their kickoff dates, including his seven points against Atlético on November 28. The saved-card test covered expired league metadata and refresh with zero Futmondo reads. The isolated database test retained negative points, zero, source timestamps and explicit other-season fixtures, and rolled back on conflicting evidence. The offline lifecycle passed 14 checks and eight tabs. The authenticated hosted card was not exercised.
+
+The card reuses the existing resolved league state and saved fixture calendar. The change adds no source requests, database reads, timers or chart redraw triggers for a season lookup. New observation writes resolve a missing season before the existing indexed identity lookup. The one-time repair updated affected rows in place. [Data contract](general_competition_context.md#launch-season-history)
+
 ## Notification player cards (2026-11-28)
 
 Chromium opened, closed and reopened the correct player directly from the unread inbox row at 320, 390 and 1440 px. The crest loaded from a synthetic image response, the identity appeared in the viewport, and the inbox fit all three widths. A Shiny fixture verified matching player IDs across two championships, selection while the catalog was missing, enrichment on arrival, foreign team lookup and clearing the selection. The notification date and visibility checks passed. A checkout containing only this change passed all 14 offline lifecycle checks and eight rendered tabs.

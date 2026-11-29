@@ -318,7 +318,7 @@ fm_worker_run<-function(descriptor){
   args<-lapply(as.list(match.call())[-1L],eval,envir=parent.frame())
   value<-do.call(original_context,args)
   if(identical(value$account_id,ctx$account_id)&&identical(value$championship_id,ctx$championship_id)&&nzchar(value$championship_id)){
-   if(!'season'%in%names(args)&&!fm_context_known(value$season))value$season<-ctx$season
+   if(!'season'%in%names(args)&&fm_context_known(ctx$season) && is.null(league_context_metadata(ctx$championship_id,ctx$account_id,allow_stale=TRUE)))value$season<-ctx$season
    if(!'scoring_version'%in%names(args)&&!fm_context_known(value$scoring_version))value$scoring_version<-ctx$scoring_version
    if(is.null(args$competition_id)&&!fm_context_known(value$competition_id))value$competition_id<-ctx$competition_id
   }
@@ -335,6 +335,7 @@ fm_worker_run<-function(descriptor){
  original_season<-env$league_season_context
  season_wrapper<-function(){
   args<-lapply(as.list(match.call())[-1L],eval,envir=parent.frame())
+  if(same_scope(args$championship_id,args$account_id) && fm_context_known(ctx$season) && is.null(args$fallback))args$fallback<-ctx$season
   value<-do.call(original_season,args)
   if(same_scope(args$championship_id,args$account_id)){
    if(fm_context_known(value)&&fm_context_known(ctx$season)&&!identical(value,ctx$season))stop('Conflicting authoritative season metadata')

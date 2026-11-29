@@ -29,7 +29,7 @@ Whenever API results are described as cached, include database persistence in th
 
 A timer or `tryCatch()` does not make synchronous HTTP non-blocking. Verify responsiveness with delayed-request checks. The Contabo VM permits evaluating child processes and managed services; verify actual VM resources and deployment capabilities before sizing or configuring them. See docs/contabo_performance_review.md. Reviewing background-processing options does not authorize deploying services or reintroducing unattended authenticated collection, stored background sessions, or automatic transactions.
 
-Do not manufacture historical values, scores, dates, balances, or season identity. Keep unavailable values distinct from true zero; preserve negative points. Keep different leagues, seasons, and scoring versions separate. Retried persistence must not duplicate source observations.
+Do not manufacture historical values, scores, dates, balances, or season identity. Keep unavailable values distinct from true zero; preserve negative points. The owner confirmed on 2026-11-28 that LigaRadar started in the current season and all existing application history belongs to it. Repair missing, blank or `unknown` season fields on stored facts and new writes using the current Futmondo season identifier (the launch database records `2025-2026`). Use the source identifier without deriving it from dates. Preserve explicit seasons and keep leagues and scoring versions separate. Revisit the single-season fallback before ingesting a second season. Retried persistence must not duplicate source observations.
 
 In transaction records a missing or empty buyer/seller ID means the Futmondo System/Market, not a corrupt counterparty. Preserve this domain rule.
 

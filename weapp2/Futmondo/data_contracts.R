@@ -450,6 +450,7 @@ normalize_player_match_observations <- function(summary, player_id, championship
   points <- summary$points
   if (is.null(points) || !length(points)) return(data.frame())
   if (is.data.frame(points)) points <- split(points, seq_len(nrow(points)))
+  season <- fm_record_season(season)
   # Historical round numbers do not establish per-player score finality.
   dplyr::bind_rows(lapply(points, function(p) {
     round <- fm_number(p$round)
@@ -491,11 +492,17 @@ fm_scoring_version <- function(point_system=NULL,custom=NULL) {
   value<-fm_canonical_scoring(list(point_system=point_system,custom=custom))
   unclass(as.character(openssl::sha256(charToRaw(jsonlite::toJSON(value,auto_unbox=TRUE,null="null",digits=NA)))))
 }
+# The launch database contains one season. Futmondo's identifier is opaque.
+fm_record_season <- function(value, fallback="2025-2026") {
+  season <- fm_scalar(value, "")
+  if (trimws(season) %in% c("", "unknown")) fallback else season
+}
+
 league_season_context <- function(championship_id, observed_season=NULL,
-                                  configured=Sys.getenv("FUTMONDO_SEASON_CONTEXTS","{}"),account_id=NULL) {
-  observed<-fm_scalar(observed_season,"")
-  metadata<-if(exists("league_context_metadata",mode="function"))league_context_metadata(championship_id,account_id)else NULL
-  season<-fm_scalar(metadata$season,"unknown")
+                                  configured=Sys.getenv("FUTMONDO_SEASON_CONTEXTS","{}"),account_id=NULL, fallback=NULL) {
+  observed<-fm_record_season(observed_season,"")
+  metadata<-if(exists("league_context_metadata",mode="function"))league_context_metadata(championship_id,account_id,allow_stale=TRUE)else NULL
+  season<-fm_record_season(metadata$season,"unknown")
   if(nzchar(observed)&&observed!="unknown"){
     if(season!="unknown"&&!identical(observed,season))stop("Conflicting authoritative season metadata")
     return(observed)
@@ -503,8 +510,8 @@ league_season_context <- function(championship_id, observed_season=NULL,
   if(season!="unknown")return(season)
   mapping<-tryCatch(jsonlite::fromJSON(configured,simplifyVector=FALSE),error=function(e)list())
   id<-fm_scalar(championship_id,"")
-  if(!nzchar(id)||!is.list(mapping))return("unknown")
-  fm_scalar(mapping[[id]],"unknown")
+  if(!nzchar(id))return("unknown")
+  fm_record_season(if(is.list(mapping))mapping[[id]], fm_record_season(fallback))
 }
 
 normalize_league_rules <- function(info, lineup = NULL, championship_id=NULL) {

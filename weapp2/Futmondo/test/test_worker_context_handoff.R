@@ -2,7 +2,7 @@ options(futmondo.offline=TRUE)
 suppressPackageStartupMessages(source('global.R'))
 fm_worker_configured<-function()TRUE
 clear_api_cache();auth<-c(userid='handoff-fixture',token='synthetic');args<-list(championship_id='league',user_team_id='mine')
-unknown<-resource_context(auth,'league','mine');known<-unknown;known$competition_id<-'competition';known$season<-'season';known$scoring_version<-'score'
+unknown<-resource_context(auth,'league','mine');known<-unknown;known$competition_id<-'competition';known$season<-'2025-2026';known$scoring_version<-'score'
 old<-fm_worker_descriptor('get_players_from_team',args,unknown);canonical<-fm_worker_descriptor('get_players_from_team',args,known)
 s<-fm_worker_account_state(auth[['userid']]);s$bootstrap_complete<-TRUE;s$known<-TRUE;s$account<-list(enabled=TRUE,auth_status='active',generation=1L)
 old_value<-observed_data(data.frame(id='old'),observed_at=Sys.time()-600);attr(old_value,'valid_until')<-as.numeric(Sys.time())-540
@@ -35,7 +35,7 @@ shiny::testServer(function(input,output,session){
  cancelled<-NULL;waiting<-TRUE;p<-fm_worker_fetch('get_players_from_team',args,unknown,is_current=function()waiting)
  promises::then(p,function(value)stop('Old scope must not receive canonical rows'),function(e){waiting<<-FALSE;cancelled<<-e})
  fm_worker_poll(auth[['userid']],session$token,TRUE);flush(session)
- stopifnot(output$id=='current',current()$context$season=='season',inherits(cancelled,'fm_async_cancelled'),!length(s$waiters),
+ stopifnot(output$id=='current',current()$context$season=='2025-2026',inherits(cancelled,'fm_async_cancelled'),!length(s$waiters),
    !old$resource_key%in%names(s$descriptors),canonical$resource_key%in%names(s$descriptors),is.null(fm_worker_get(auth[['userid']],old$resource_key)),
    identical(fm_worker_get(auth[['userid']],canonical$resource_key)$manifest$context,canonical$context))
  cat('PASS unresolved factual resource rebinds automatically to canonical context; obsolete waiters cancel and no rows are cached under the old key\n')

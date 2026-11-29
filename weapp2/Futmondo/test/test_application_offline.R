@@ -225,7 +225,7 @@ app_check('observed averages work with unknown finality and reuse matrix reads a
  fixture_scoring<-normalize_league_rules(list(),get_lineup_from_team(),'champ')$scoring_version
  read_league_round_points<-function(championship_id,...){
   stopifnot(identical(championship_id,'champ'));average_reads<<-average_reads+1L
-  d<-data.frame(player_id='p1',championship_id='champ',season='unknown',
+  d<-data.frame(player_id='p1',championship_id='champ',season='2025-2026',
    scoring_version=rep(fixture_scoring,3),round=c(8,10,9),points=c(7,18,19),
    observed_at='2026-10-30T12:00:00Z',score_status=c('unknown','unknown','provisional'))
   attr(d,'complete')<-TRUE;d

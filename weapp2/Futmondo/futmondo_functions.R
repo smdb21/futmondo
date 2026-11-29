@@ -3209,7 +3209,7 @@ normalize_player_matches <- function(answer) {
       status=fm_scalar(match$st, ""),
        match_id=fm_scalar(match$id %||% match$`_id` %||% match$matchId, ""),
        round_id=fm_scalar(match$roundId, ""),
-       season=fm_scalar(match$season %||% match$seasonId %||% answer$season %||% answer$seasonId %||% answer$league$season,"unknown"),
+       season=fm_record_season(match$season %||% match$seasonId %||% answer$season %||% answer$seasonId, fm_record_season(answer$league$season)),
        competition_id=fm_scalar(match$competitionId %||% answer$competitionId %||% answer$league$`_id` %||% answer$league$id,"unknown"),
        fixture_season=fm_scalar(match$season %||% match$seasonId %||% answer$season %||% answer$seasonId,"unknown"),stringsAsFactors=FALSE)
   })
