@@ -8,6 +8,8 @@ PGlite verified that the new page can be saved and that its explicit refresh tar
 
 ## Login feature inventory (2026-11-29)
 
+Offline Chromium at 320 and 1280 px found 17 collapsed feature details and six visible titles. Touch, Enter and Space operated the nested disclosures. Switching to Spanish translated the open caption. Both screenshots decoded at 600 × 420 px, with no horizontal overflow. Chromium requested neither image on initial load and fetched each when expanded (26,702 bytes combined). The disclosures use native HTML and add no Shiny inputs, database reads or timers. The login feedback and deployment contract checks passed.
+
 After removing the match player points entry, the offline login render contained five Essentials and twelve Advanced entries. All 17 titles and descriptions resolved in English and Spanish, and the first three Advanced entries retained their order. The login page renders one fewer row without additional requests or reactive work.
 
 The offline Shiny render contained five Essentials and thirteen Advanced entries. The three visible Advanced rows were lineup optimization, confirmed signings and capped clause purchases, in that order. All 18 titles and descriptions resolved in English and Spanish. The login feedback test passed five server checks and its Chromium checks, including the tier layout at 320 and 1200 px. The public list renders four fewer rows than the previous revision, with no new requests, timers or reactive updates.

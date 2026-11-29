@@ -2127,6 +2127,14 @@
     "en": "× Trend",
     "es-ES": "× Tendencia"
   },
+  "welcome.example.league_charts": {
+    "en": "Cumulative points over 14 rounds in a sample league.",
+    "es-ES": "Puntos acumulados durante 14 jornadas en una liga de ejemplo."
+  },
+  "welcome.example.transfer_histogram": {
+    "en": "Daily transfer spending over three days in a sample league.",
+    "es-ES": "Gasto diario en traspasos durante tres días en una liga de ejemplo."
+  },
   "feature.scouting_filters.title": {
     "en": "Find players who fit your squad",
     "es-ES": "Busca jugadores que encajen en tu plantilla"
@@ -2220,8 +2228,8 @@
     "es-ES": "Prepara la alineación para los próximos fichajes"
   },
   "feature.scheduled_lineups.description": {
-    "en": "Include signings due before kickoff in a draft XI and bench. Where enabled, approve a lineup submission timed for an incoming signing.",
-    "es-ES": "Incluye en tu borrador del once y del banquillo los fichajes que llegarán antes del inicio. Si la función está habilitada, puedes autorizar el envío de la alineación cuando se incorpore un fichaje."
+    "en": "Include signings due before kickoff in a draft XI and bench. Schedule the lineup for when the signing arrives.",
+    "es-ES": "Incluye en tu borrador del once y del banquillo los fichajes que llegarán antes del inicio. Programa el envío de la alineación para cuando llegue el fichaje."
   },
   "feature.round_award_rankings.title": {
     "en": "Find repeat Best XI and MVP picks",
@@ -2268,8 +2276,8 @@
     "es-ES": "Programa un fichaje por cláusula con precio máximo"
   },
   "feature.scheduled_clauses.description": {
-    "en": "Where enabled, approve a one-time attempt for a rival player’s published opening. See scheduled buyouts on Home, review the recorded outcome or cancel a pending attempt.",
-    "es-ES": "Si está habilitado, autoriza un único intento de compra cuando se abra la cláusula del rival. Consulta las compras programadas en Inicio, revisa el resultado o cancela un intento pendiente."
+    "en": "Set a maximum price and approve one purchase attempt when a rival player’s clause opens. Track scheduled purchases on Home or cancel a pending attempt from the player’s card.",
+    "es-ES": "Fija un precio máximo y autoriza un intento de compra cuando se abra la cláusula de un rival. Consulta las compras programadas en Inicio o cancela un intento pendiente desde la ficha del jugador."
   },
   "home.continue_league_transfers": {
     "en": "Continue to League transfers",

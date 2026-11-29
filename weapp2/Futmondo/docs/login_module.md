@@ -47,7 +47,7 @@ Focused verification: `Rscript test/test_remember_login.R`, `node test/test_reme
 
 ## Public feature inventory
 
-`login_feature_tiers()` supplies both lists to `login_features_UI(id)`. Each tier shows three uses straight away. Its native **More** disclosure contains the remaining entries. All feature IDs remain available in the public markup. Opening a disclosure works with touch, mouse and keyboard. The tier names describe how a manager might use a feature, and both are available under the existing access rules.
+`login_feature_tiers()` supplies both lists to `login_features_UI(id)`. Each tier shows three uses straight away. Its native **More** disclosure contains the remaining entries. Each feature shows one title and a plus sign. Activating the title row opens its description and changes the sign to a minus. The league charts and transfer spending entries include lazy-loaded screenshots from the offline chart fixture, with localized captions identifying the sample data. Both levels of disclosure use native HTML and work with touch, mouse and keyboard. The tier names describe how a manager might use a feature, and both are available under the existing access rules.
 
 [Feature comparison](feature_comparison.md) records official equivalents, exact LigaRadar additions, current implementation evidence and the public-documentation comparison limits. Official suggested lineups and player averages already exist; the list describes the configurable historical optimization/ranking differences specifically. The rendering adds no reactive dependency, request, storage, timer or calculation. Authentication controls and remembered-session behavior are unchanged.
 

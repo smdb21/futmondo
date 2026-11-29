@@ -81,23 +81,30 @@
 .fm-welcome-tier-heading h2 { font-size: 24px; }
 .fm-welcome-tier-summary { margin: 12px 0 20px; }
 .fm-welcome-tier ul { padding: 0; margin: 0; list-style: none; }
-.fm-welcome-tier li { padding: 12px 0; border-top: 1px solid var(--fm-border); }
-.fm-welcome-tier li h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; line-height: 1.35; }
-.fm-welcome-tier li p { margin: 0; font-size: 13px; }
+.fm-welcome-tier li { border-top: 1px solid var(--fm-border); }
+.fm-welcome-tier li p { margin: 0 0 12px; font-size: 13px; }
+.fm-welcome-feature figure { margin: 0 0 14px; }
+.fm-welcome-feature img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.fm-welcome-feature figcaption { margin-top: 6px; font-size: 13px; color: var(--fm-muted); }
 .fm-welcome-more { margin-top: 4px; }
-.fm-welcome-more summary {
+.fm-welcome-feature > summary, .fm-welcome-more > summary {
   display: flex;
-  gap: 8px;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
   min-height: 44px;
-  border-top: 1px solid var(--fm-border);
+  padding: 6px 0;
   font-weight: 700;
   cursor: pointer;
   list-style: none;
 }
-.fm-welcome-more summary::-webkit-details-marker { display: none; }
-.fm-welcome-more[open] summary > i { transform: rotate(180deg); }
+.fm-welcome-feature > summary { font-size: 15px; line-height: 1.35; }
+.fm-welcome-more > summary { border-top: 1px solid var(--fm-border); }
+.fm-welcome-tier summary::-webkit-details-marker { display: none; }
+.fm-welcome-more[open] > summary > i { transform: rotate(180deg); }
+.fm-welcome-sign { flex: none; width: 1em; text-align: center; font-size: 20px; line-height: 1; }
+.fm-welcome-sign::before { content: "+"; }
+.fm-welcome-feature[open] > summary .fm-welcome-sign::before { content: "−"; }
 .fm-login-dialog {
   position: fixed;
   inset: 0;

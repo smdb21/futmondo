@@ -6,6 +6,8 @@ Moved completed league transfers from Today’s market to a dedicated sidebar de
 
 ## Login feature inventory (2026-11-29)
 
+The welcome page now shows each feature as a short title. Its plus control reveals the description and, for league points and transfer spending, a screenshot from a sample league. [Welcome page behavior](login_module.md#public-feature-inventory)
+
 Removed page refresh, kickoff balance, listings, squad availability, bulk pricing and match player points from the public login inventory. Revised the round standings, lineup optimization, player price trend and rival balance copy in both languages. The Advanced preview now leads with lineup optimization, confirmed signings and capped clause purchases. [Login render checks](data_review_results.md#login-feature-inventory-2026-11-29)
 
 ## Launch-season history (2026-11-29)

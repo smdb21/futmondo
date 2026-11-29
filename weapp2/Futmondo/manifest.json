@@ -2337,7 +2337,7 @@
       "checksum": "0367051e6d54e7fa6297653d0da87d4c"
     },
     "Modules/Login_Module.R": {
-      "checksum": "dd582a4acf10409892addf858437e3f1"
+      "checksum": "7ea7169983da83d10bed71729c9df194"
     },
     "Modules/Market_Module.R": {
       "checksum": "676429892e2008352ddce0a3a4a2e32b"
@@ -2441,8 +2441,14 @@
     "www/plots-round-range.js": {
       "checksum": "1810a50c94688f95d05999c7cf29033a"
     },
+    "www/welcome/league-points.webp": {
+      "checksum": "863874ae0df3a4ecb4bc9b13ba9ce12e"
+    },
+    "www/welcome/transfer-spending.webp": {
+      "checksum": "42ec87d454bea8463477a5c3b5ff3958"
+    },
     "www/welcome.css": {
-      "checksum": "96246fca28b7169cbc24a6d3a03ccd29"
+      "checksum": "339a1d73add92b51cdb8f2f20d58c9b8"
     },
     "www/welcome.js": {
       "checksum": "43b8f1ea825085e68036507969bca135"
@@ -2475,7 +2481,7 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "1fd57337f41264060642fcb4f6303443"
+      "checksum": "a251fd2775f0befb02cb12ff7194d220"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

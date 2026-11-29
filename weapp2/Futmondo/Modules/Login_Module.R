@@ -33,9 +33,17 @@ login_feature_tiers <- function() {
 
 login_features_UI <- function(id) {
   ns <- NS(id)
-  feature_row <- function(item) tags$li(`data-feature` = item$id,
-    tags$h4(fm_msg(paste0("feature.", item$id, ".title"))),
-    tags$p(fm_msg(paste0("feature.", item$id, ".description"))))
+  screenshots <- c(league_charts = "league-points", transfer_histogram = "transfer-spending")
+  feature_row <- function(item) {
+    example <- if (item$id %in% names(screenshots)) tags$figure(
+      tags$img(src = paste0("welcome/", screenshots[[item$id]], ".webp"), alt = "",
+        width = 600, height = 420, loading = "lazy", decoding = "async"),
+      tags$figcaption(fm_msg(paste0("welcome.example.", item$id))))
+    tags$li(`data-feature` = item$id, tags$details(class = "fm-welcome-feature",
+      tags$summary(fm_msg(paste0("feature.", item$id, ".title")),
+        tags$span(class = "fm-welcome-sign", `aria-hidden` = "true")),
+      tags$p(fm_msg(paste0("feature.", item$id, ".description"))), example))
+  }
   tags$section(class = "fm-welcome-tiers", `aria-label` = "LigaRadar features", `data-fm-aria-label` = "login.features",
     lapply(login_feature_tiers(), function(tier) {
       tags$section(class = paste("fm-welcome-tier", paste0("fm-welcome-tier-", tier$id)),

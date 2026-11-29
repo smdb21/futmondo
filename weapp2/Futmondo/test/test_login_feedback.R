@@ -21,6 +21,15 @@ stopifnot(grepl('id="login-login_progress"', login_markup, fixed = TRUE),
   grepl('<dialog id="login-login_dialog"', login_markup, fixed = TRUE),
   !grepl('<dialog[^>]* open=', login_markup))
 
+# Every welcome feature exposes its title before its description is expanded.
+welcome <- xml2::read_html(login_markup)
+rows <- xml2::xml_find_all(welcome, "//li[@data-feature]")
+features <- xml2::xml_find_all(rows, "./details[not(@open)]")
+stopifnot(length(features) == length(rows), length(features) > 0L,
+  all(!is.na(xml2::xml_find_first(features, "./summary/*[@data-fm-msg]"))),
+  all(!is.na(xml2::xml_find_first(features, "./summary/*[@aria-hidden='true']"))),
+  all(!is.na(xml2::xml_find_first(features, "./p/*[@data-fm-msg]"))))
+
 attempts <- 0L
 login_outcome <- "error"
 fm_async_login <- function(...) {
