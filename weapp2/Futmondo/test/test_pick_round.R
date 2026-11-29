@@ -74,6 +74,33 @@ run_game <- function(input, output, session) {
   game <- picks_Server("game", function() auth,function() "league",function() "team",function() "Manager",
     function() "picks",function() fixture,NULL,store)
 }
+# The directory reads one compact summary. Home and unrelated pages need no pick reads.
+shiny::testServer(function(input, output, session) {
+  counts <- new.env()
+  counts$reads <- logical()
+  store <- function(name, args, owner) {
+    if (name == "pick_change") return(promises::promise_resolve(list(ok=TRUE)))
+    counts$reads <- c(counts$reads, args$p_home)
+    promises::promise_resolve(list())
+  }
+  game <- picks_Server("game", function() auth, function() "league", function() "team",
+    function() "Manager", reactive(input$tabs), function() fixture, NULL, store)
+}, {
+  visit_page <- function(tab) {
+    session$setInputs(tabs=tab)
+    for (i in 1:5) { later::run_now(0); session$flushReact() }
+  }
+  visit_page("login")
+  stopifnot(length(counts$reads) == 0L)
+  visit_page("games")
+  stopifnot(identical(counts$reads, TRUE), grepl("No published round", as.character(game$home()), ignore.case=TRUE))
+  visit_page("picks")
+  stopifnot(identical(counts$reads, c(TRUE, FALSE)))
+  visit_page("login")
+  stopifnot(identical(counts$reads, c(TRUE, FALSE)))
+})
+cat("PASS Home, Games summary and full game read counts\n")
+
 if (identical(Sys.getenv("PICK_BROWSER_FIXTURE"),"true")) {
   shiny::runApp(shinyApp(fluidPage(tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
     picks_UI("game"),textOutput("reads")),run_game),host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)

@@ -200,7 +200,7 @@ async function verify(browser, width, theme) {
     await destinations.first().waitFor();
     const ids = await destinations.evaluateAll(links => links.map(link => link.dataset.fmPage));
     const pages = ['today','yourteam','lineup','players_in_championship','rivals','classification',
-      'round_mvps','plots','notifications'];
+      'round_mvps','plots','notifications','games'];
     assert.deepEqual(ids.filter(id => id !== 'admin').sort(), pages.slice().sort());
     const positions = await destinations.evaluateAll(links => links.map(el => el.getBoundingClientRect().y));
     assert.equal(positions.filter(y => y === positions[0]).length, width < 768 ? 2 : 3);
@@ -257,6 +257,11 @@ async function verify(browser, width, theme) {
     for (const id of ids) {
       await openPage(id);
       await page.locator('#shiny-tab-' + id + '.active').waitFor();
+      if (id === 'games') {
+        const gameGrid = page.getByRole('navigation', {name: 'Games', exact:true});
+        await gameGrid.getByRole('button', {name: /Pick of the Round/}).click();
+        await page.locator('#shiny-tab-picks.active').waitFor();
+      }
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await returnHome();
       await overview.waitFor();

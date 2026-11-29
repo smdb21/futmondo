@@ -603,6 +603,22 @@
     "en": "Your team is unavailable for this league. Try Refresh again when it loads.",
     "es-ES": "Tu equipo aún no está disponible en esta liga. Vuelve a actualizar cuando se cargue."
   },
+  "home.games": {
+    "en": "Games",
+    "es-ES": "Juegos"
+  },
+  "home.league_games": {
+    "en": "Compete with league members",
+    "es-ES": "Compite con los miembros de tu liga"
+  },
+  "home.continue_games": {
+    "en": "Continue to Games",
+    "es-ES": "Volver a Juegos"
+  },
+  "home.reloading_games": {
+    "en": "Reloading games.",
+    "es-ES": "Volviendo a cargar los juegos."
+  },
   "home.pages": {
     "en": "League pages",
     "es-ES": "Páginas de la liga"

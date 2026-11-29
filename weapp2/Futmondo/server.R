@@ -66,9 +66,9 @@ function(input, output, session) {
       feedback("Refresh needs a selected league. Choose a league and try again.")
       return()
     }
-    if (identical(input$tabs, "picks")) {
+    if (isTRUE(input$tabs %in% c("games", "picks"))) {
       picks$refresh()
-      feedback("Reloading Pick of the Round.")
+      feedback(if (input$tabs == "games") "Reloading games." else "Reloading Pick of the Round.")
       return()
     }
     if(isTRUE(fm_worker_mode(login_token_RV()[['userid']]))) {
@@ -346,10 +346,11 @@ function(input, output, session) {
     first <- c("lineup", "yourteam", "today")
     pages[match(c(first, setdiff(pages$tab, first)), pages$tab), , drop = FALSE]
   })
-  output$home_destinations <- renderUI({
+  destination_grid <- function(parent, label_key) {
     req(valid_login(login_token_RV()))
     pages <- destination_pages()
-    tags$nav(class = "fm-home-grid", `aria-label` = "League pages",
+    pages <- pages[pages$parent == parent, , drop = FALSE]
+    tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text(label_key), `data-fm-aria-label` = label_key,
       lapply(seq_len(nrow(pages)), function(i) {
         p <- pages[i, ]
         tags$button(type = "button", class = "fm-home-tile", `data-fm-page` = p$tab,
@@ -358,12 +359,16 @@ function(input, output, session) {
             tags$strong(fm_known_message(p$label), if (p$tab == "notifications") uiOutput("home_notification_badge", inline = TRUE)),
             tags$small(if (p$tab == "picks") uiOutput("home_picks", inline = TRUE) else fm_known_message(p$detail))))
       }))
-  })
+  }
+  output$home_destinations <- renderUI(destination_grid("login", "home.pages"))
+  output$game_destinations <- renderUI(destination_grid("games", "home.games"))
   output$home_continue <- renderUI({
     req(valid_login(login_token_RV()))
     pages <- destination_pages()
     last <- page_preferences$last_page()
     if (is.null(last) || !last %in% pages$tab) return(NULL)
+    parent <- pages$parent[match(last, pages$tab)]
+    if (parent != "login") last <- parent
     tags$button(type = "button", class = "fm-home-continue", `data-fm-page` = last,
       fm_msg(paste0("home.continue_", last)), icon("arrow-right"))
   })

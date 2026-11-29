@@ -145,13 +145,13 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     read_game <- function() {
       ctx <- visited()
       target <- chosen()
-      home <- identical(page(), "login")
+      home <- identical(page(), "games")
       reload()
       if (is.null(ctx) || !identical(ctx, context()) || (!home && !active())) return()
       if (!is.null(refresh)) refresh()
       serial <<- serial + 1L
       seq <- serial
-      current <- function() matches(ctx) && seq == serial && (if (home) identical(isolate(page()), "login") else isTRUE(isolate(active())))
+      current <- function() matches(ctx) && seq == serial && (if (home) identical(isolate(page()), "games") else isTRUE(isolate(active())))
       promises::then(store("pick_read", c(args(ctx), list(p_round = if (home) NULL else target,
         p_home = home)), owner), function(v) {
         if (!current()) return(NULL)
@@ -177,7 +177,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
 
     # Wake once at the nearest published deadline, including when viewing an older round.
     observe({
-      home <- identical(page(), "login")
+      home <- identical(page(), "games")
       if (!home && !active()) return()
       s <- if (home) summary() else view()
       open <- if (home) list(s) else s$rounds

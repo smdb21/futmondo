@@ -2950,3 +2950,7 @@ League-scoped admins, published club pools, configurable exact pick counts, priv
 ## Pick of the Round position rule · 2026-11-28
 
 Implemented the optional league setting for distinct primary positions, including publication feasibility, frozen roles and duplicate-position rejection on replacement. Production Supabase migration `20261129065105_pick_distinct_positions` is installed. [Game rules](pick_of_the_round.md#different-positions)
+
+## Welcome Games grid · 2026-11-28
+
+Implemented the Games directory on signed-in Home. Pick of the Round is its first destination and uses the existing game and entry status. [Navigation contract](page_preferences.md)

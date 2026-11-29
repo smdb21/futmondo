@@ -1,5 +1,7 @@
 # Pick of the Round
 
+From the signed-in Welcome page, open **Games** and choose **Pick of the Round**. The game tile shows the current round and entry status on desktop.
+
 League admins set **Players per manager**, initially one. In each upcoming round they can inherit that value or override it. They choose real clubs, exclude individual players, preview the exact pool and publish. **Copy last round** copies the previous published round’s clubs, exclusions and explicit override. An inherited count follows the current league default. Missing clubs and exclusions are identified when copying. Players may appear in several managers’ entries.
 
 ## Different positions
@@ -18,10 +20,10 @@ The factual worker’s championship catalog already calls `POST /5/league/champi
 
 The migration adds server-only `pick_leagues`, `pick_members`, `pick_rounds` and `pick_entries` with RLS. `pick_change` takes the authenticated actor, championship, season, action and action data. It checks verified membership and permissions, serializes changes under the league row lock, and validates the revision before changing a stored draft or entry. An entry is one array of distinct eligible player IDs. Replacements happen in one transaction and the database clock governs acceptance. A failed or uncertain acknowledgement leaves the manager able to reload the recorded entry.
 
-`pick_read` takes actor, championship, season, optional round and Home-summary flag. Home reads one round and the manager’s entry. The game page returns season round metadata, the selected pool, members, the actor’s selected entry and revealed entries. An admin cannot read another manager’s entry through the game before the frozen cutoff. The score query looks up each distinct revealed round/player once against the existing latest-score view using the frozen competition and scoring version. No separate score cache or copy of season totals is needed.
+`pick_read` takes actor, championship, season, optional round and the compact-summary flag `p_home`. The Games grid reads one round and the manager’s entry. The game page returns season round metadata, the selected pool, members, the actor’s selected entry and revealed entries. An admin cannot read another manager’s entry through the game before the frozen cutoff. The score query looks up each distinct revealed round/player once against the existing latest-score view using the frozen competition and scoring version. No separate score cache or copy of season totals is needed.
 
 ## Results
 
 Each submitted entry earns the sum of its selected players’ reported points. Zero and negative scores count. Missing picks add nothing. A missing player score keeps the entry total pending. Season standings show the sum of fully scored entries and mark pending or open results provisional. An entrant with only unresolved totals has no numeric subtotal. A closed round with numeric totals and no explicitly provisional scores settles the game, with all highest-scoring entries sharing the win. This is the side competition’s settlement rule. Original player-score finality metadata is preserved. Source corrections flow through to both result tables. Earlier and later fixture groups in the same round share one frozen cutoff.
 
-`picks_Server()` supplies the Home status and the page refresh action. The picker, preview, club exclusions and progress count operate locally. The open page waits for the cutoff with a session-owned timer and adopts new calendar observations to reread revealed scores. The game reload action runs a bounded asynchronous database request. Changing a pick does not change the manager’s official lineup, points, balance or transactions.
+`picks_Server()` supplies the Games tile status and the page refresh action. The picker, preview, club exclusions and progress count operate locally. The open page waits for the cutoff with a session-owned timer and adopts new calendar observations to reread revealed scores. The game reload action runs a bounded asynchronous database request. Changing a pick does not change the manager’s official lineup, points, balance or transactions.

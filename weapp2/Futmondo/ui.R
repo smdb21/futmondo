@@ -97,6 +97,7 @@ body <- shinydashboard::dashboardBody(
       tabName = "today",
       today_UI(id = "today")
     ),
+    fm_information_tab(tabName = "games", uiOutput("game_destinations")),
     fm_information_tab(tabName = "picks", picks_UI("picks")),
     fm_information_tab(tabName = "lineup", lineup_UI("lineup")),
     fm_information_tab(

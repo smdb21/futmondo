@@ -2,18 +2,22 @@
 fm_navigation_pages <- function(is_admin = FALSE) {
   pages <- data.frame(
     tab = c("today", "yourteam", "lineup", "players_in_championship", "rivals",
-      "classification", "plots", "round_mvps", "notifications", "picks", "admin"),
+      "classification", "plots", "round_mvps", "notifications", "games", "picks", "admin"),
     label = c("Today's market", "My team", "Lineup", "Players", "Rivals",
-      "Classification", "Trends", "Round awards", "Notifications", "Pick of the Round", "Admin"),
+      "Classification", "Trends", "Round awards", "Notifications", "Games", "Pick of the Round", "Admin"),
     icon = c("bolt", "users", "futbol", "table", "users-viewfinder", "trophy",
-      "chart-column", "medal", "bell", "star", "gears"),
+      "chart-column", "medal", "bell", "gamepad", "star", "gears"),
     detail = c("Listings and recent transfers", "Squad and offers", "Formation and fixtures",
       "Compare league players", "Squads and finances", "Standings by round",
-      "League trends and transfers", "Best XI and MVPs", "League activity", "Pick players for this round", "League administration"))
+      "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "League administration"))
+  pages$parent <- ifelse(pages$tab == "picks", "games", "login")
   pages[pages$tab != "admin" | isTRUE(is_admin), , drop = FALSE]
 }
 
-fm_saved_pages <- function(is_admin = FALSE) fm_navigation_pages(is_admin)$tab
+fm_saved_pages <- function(is_admin = FALSE) {
+  pages <- fm_navigation_pages(is_admin)
+  setdiff(pages$tab, pages$parent)
+}
 
 fm_page_store <- function(user_id, page = NULL, visited_at = NULL, owner = "") {
   if (!is.character(user_id) || length(user_id) != 1L || is.na(user_id) ||
