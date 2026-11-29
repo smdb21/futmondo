@@ -11,18 +11,30 @@ rows <- data.frame(id=paste0("p",1:4), name=c("Alex","Bea","Chen","Diaz"),
   teamId=c("A","A","B","B"), team=c("East","East","West","West"))
 attr(rows,"complete") <- TRUE
 state <- list(status="ok",data=rows,observed_at=Sys.time(), freshness="fresh")
-factual_read_adapter <- function(...) function(...) state
+directory <- list(status="ok", data=data.frame(teamId=c("A","B"), team=c("East","West")), freshness="fresh")
+factual_read_adapter <- function(session, handler, ...) {
+  if (handler == "get_real_clubs") function(...) directory else function(...) state
+}
 fixture <- data.frame(round_id=c("r1","r2","r3"), round_number=1:3,
   first_kickoff=pick_stamp(Sys.time()+c(-86400,86400,172800)), is_finished=c(TRUE,FALSE,FALSE))
 lineup_fixture_view <- function(rounds,target,...) list(complete=TRUE,stale=FALSE,
   rows=data.frame(kickoff=rounds$first_kickoff[rounds$round_id==target$id]))
-roles <- pick_catalog(state)$position
+roles <- pick_catalog(state, directory)$position
 stopifnot(identical(roles,c("GK","DEF","MID","MID")))
 pool <- setNames(lapply(seq_len(4),function(i) list(name=rows$name[i],position=roles[i],club=rows$teamId[i],club_label=rows$team[i])),rows$id)
 stopifnot(pick_positions_valid(pool,c("p1","p2","p3")), !pick_positions_valid(pool,c("p3","p4")),
   !pick_positions_valid(pool,c("p1","unknown")))
 unknown_role <- state; unknown_role$data$role[1] <- "unverified"
-stopifnot(is.na(pick_catalog(unknown_role)$position[1]))
+stopifnot(is.na(pick_catalog(unknown_role, directory)$position[1]))
+# A player record may reference a club outside this championship.
+orphan <- rows[1,]; orphan$id <- "6866a463588465330dd378d1"; orphan$name <- "Rupérez"
+orphan$teamId <- "51fbd40cb53862dd3e00001c"; orphan$team <- NA_character_
+state$data <- rbind(rows, orphan); attr(state$data,"complete") <- TRUE
+state$data$team[1] <- NA_character_
+verified <- pick_catalog(state, directory)
+stopifnot(identical(verified$id, rows$id), verified$club_label[1] == "East",
+  is.null(pick_catalog(state, list(status="loading"))),
+  is.null(pick_catalog(state, list(status="ok", data=transform(directory$data,team=teamId)))))
 rule <- function(id,n,count) list(round_id=id,number=n,required=count,locked=n==1L,revision=1L,
   deadline=fixture$first_kickoff[n],clubs=list("A","B"),exclusions=list("p4"),count_override=3L)
 members <- lapply(c("member","peer","other"), function(id) list(account=id,label=id,admin=id=="member",
@@ -40,12 +52,13 @@ stopifnot(!pick_report(missing,fixture)$rounds$r1$final, sum(is.na(pick_report(m
 missing$scores[[1]]$points <- -3
 stopifnot(min(pick_report(missing,fixture)$standings$Points)== -5)
 state_bad <- state; attr(state_bad$data,"complete") <- FALSE
-stopifnot(nrow(pick_catalog(state))==4,is.null(pick_catalog(state_bad)),!pick_count_valid(2.5))
+stopifnot(nrow(pick_catalog(state, directory))==4,is.null(pick_catalog(state_bad, directory)),!pick_count_valid(2.5))
 cat("PASS official totals, corrections, ties, missing scores, completeness\n")
 
 # Drive the actual module with a synthetic storage boundary, including in Chromium.
 run_game <- function(input, output, session) {
   admin <- !identical(isolate(session$clientData$url_search), "?member")
+  saved_draft <- reactiveVal("")
   default_positions <- FALSE
   rules <- c(history$rounds,list(rule("r2",2,3)))
   entry <- NULL; reads <- reactiveVal(0L); writes <- list()
@@ -56,6 +69,7 @@ run_game <- function(input, output, session) {
       if (op=="entry") entry <<- list(players=as.list(args$p_data$players),revision=1L)
       if (op %in% c("draft","publish")) {
         p <- args$p_data; new <- rule(p$round_id,p$number,if(op=="publish") p$expected)
+        if (op == "draft") saved_draft(jsonlite::toJSON(p[c("clubs","exclusions")], auto_unbox=FALSE))
         new$clubs <- as.list(p$clubs); new$exclusions <- as.list(p$exclusions)
         new$distinct_positions <- p$expected_positions; new$count_override <- p$override; rules <<- c(Filter(function(x) x$round_id!=new$round_id,rules),list(new))
       }
@@ -72,6 +86,7 @@ run_game <- function(input, output, session) {
     promises::promise_resolve(value)
   }
   output$reads <- renderText(reads())
+  output$saved_draft <- renderText(saved_draft())
   game <- picks_Server("game", function() auth,function() "league",function() "team",function() "Manager",
     function() "picks",function() fixture,NULL,store)
 }
@@ -104,5 +119,5 @@ cat("PASS Home, Games summary and full game read counts\n")
 
 if (identical(Sys.getenv("PICK_BROWSER_FIXTURE"),"true")) {
   shiny::runApp(shinyApp(fluidPage(tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
-    tags$style(HTML(fm_theme_css())), includeCSS("www/home.css"), picks_UI("game"),textOutput("reads")),run_game),host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)
+    tags$head(fm_language_assets()), tags$style(HTML(fm_theme_css())), includeCSS("www/home.css"), picks_UI("game"),textOutput("reads"), textOutput("saved_draft")),run_game),host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)
 }

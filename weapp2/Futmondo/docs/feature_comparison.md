@@ -10,6 +10,8 @@ Advanced welcome item `pick_round` adds a league side competition. LigaRadar adm
 
 The same Advanced item includes an optional one-player-per-primary-position rule. The championship catalog supplies `role` and secondary `role2`. LigaRadar uses the official primary role in its own contest, freezes it when publishing, and validates entries against it. The public guide describes official lineup choices and does not establish an equivalent configurable side-game rule. Checked 2026-11-28. [Official rules](https://help.futmondo.com/article/91-reglas-del) · [Catalog contract](har_api_reference.md#23-post-5leaguechampionshipplayers)
 
+Reviewed 2026-11-29. Futmondo’s public rules explain the first-match lineup deadline and accumulation of player points. LigaRadar’s in-game Instructions also explain the side competition’s eligible pool, optional position constraint, entry reveal and shared round wins. This updates the existing Advanced game entry. [Official rules](https://help.futmondo.com/article/91-reglas-del) · [Game behavior](pick_of_the_round.md)
+
 ## Page refresh (2026-11-27)
 
 Futmondo documents its market, lineup, round classification and ideal XI views. Its public client requests the round ranking and dream team separately. LigaRadar’s signed-in Refresh control advances worker reads for the current page and displays the resulting saved observations. The official sources establish the data views. The timing of authenticated official refreshes was not verified. [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)

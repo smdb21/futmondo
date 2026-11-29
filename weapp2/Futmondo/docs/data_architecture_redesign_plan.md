@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Game eligibility and instructions (2026-11-29)
+
+Round setup uses the persisted championship directory to select eligible clubs, filters player exclusions immediately as clubs change and validates them again on save. A bilingual Instructions tile explains entries and scoring. [Game contract](pick_of_the_round.md#clubs-and-player-exclusions)
+
 ## League transfer translations and price sorting (2026-11-29)
 
 League transfers now localizes its column headings and transaction types and sorts prices by their numeric amount. The project instructions cover translation of new interface text and table content. [Table behavior](today_module.md#league-transfers-2026-11-29)

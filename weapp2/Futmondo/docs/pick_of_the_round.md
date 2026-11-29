@@ -2,11 +2,17 @@
 
 From the signed-in Welcome page, open **Games** and choose **Pick of the Round**. The game tile shows the current round and entry status on desktop.
 
-The game opens on a four-tile menu. **Season standings** shows the league table. **Make picks** opens the selected round’s entry form. **Other managers’ picks** shows the reveal deadline for an open round and the saved entries and results for a closed round. **Configuration** opens league settings and round setup for league game admins. Other managers see a locked, disabled tile. **Game menu** returns to the four choices.
+The game opens on a five-tile menu. **Season standings** shows the league table. **Make picks** opens the selected round’s entry form. **Other managers’ picks** shows the reveal deadline for an open round and the saved entries and results for a closed round. **Configuration** opens league settings and round setup for league game admins. Other managers see a locked, disabled tile. **Instructions** explains how to submit picks, the deadline, the reveal and scoring in four short steps. **Game menu** returns to the five choices.
 
 The game tile, the open game and its surrounding navigation use lavender text in the dark theme and deep purple text in the light theme. Game tiles and pages share the game identifier in `data-fm-game` so the directory and the selected game use the same color.
 
 League admins set **Players per manager**, initially one. In each upcoming round they can inherit that value or override it. They choose real clubs, exclude individual players, preview the exact pool and publish. **Copy last round** copies the previous published round’s clubs, exclusions and explicit override. An inherited count follows the current league default. Missing clubs and exclusions are identified when copying. Players may appear in several managers’ entries.
+
+## Clubs and player exclusions
+
+Round setup joins the saved championship player catalog to Futmondo’s saved club directory by `teamId`. The directory provides the selectable clubs’ names. A player assigned to a club outside this championship stays in the source catalog and is ineligible for a new round here. The directory comes from the existing worker request to `POST /1/league/championshipteams` with `query.championshipId`. Each object in `answer[]` supplies the club’s `id` and `name`. [Club directory contract](har_api_reference.md#2-post-1leaguechampionshipteams)
+
+**Exclude players** lists players from the currently selected eligible clubs. Removing a club immediately removes its players from the list and clears their exclusions. Adding it back makes its players available again. Draft saves, publication and **Copy last round** intersect exclusions with the current club selection. Published rounds keep their frozen player pools.
 
 ## Different positions
 

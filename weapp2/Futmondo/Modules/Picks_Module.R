@@ -20,7 +20,7 @@ pick_rpc <- function(name, args, owner) {
   })
 }
 
-pick_catalog <- function(state) {
+pick_catalog <- function(state, directory) {
   rows <- state$data
   if (!identical(state$status, "ok") || !is.null(state$error) || !is.data.frame(rows) ||
       !isTRUE(attr(rows, "complete")) || !all(c("id","name","teamId") %in% names(rows))) return(NULL)
@@ -31,9 +31,19 @@ pick_catalog <- function(state) {
   if (anyNA(rows$id) || any(!nzchar(rows$id)) || anyDuplicated(rows$id) ||
       anyNA(rows$name) || any(!nzchar(rows$name))) return(NULL)
   if (anyNA(rows$club) || any(!nzchar(rows$club))) return(NULL)
-  rows$club_label <- as.character(rows$team %||% rows$club)
-  missing <- is.na(rows$club_label) | !nzchar(rows$club_label)
-  rows$club_label[missing] <- rows$club[missing]
+  clubs <- directory$data
+  if (!identical(directory$status, "ok") || !is.null(directory$error) ||
+      !is.data.frame(clubs) || !nrow(clubs) || identical(attr(clubs, "complete"), FALSE) ||
+      !all(c("teamId","team") %in% names(clubs))) return(NULL)
+  ids <- as.character(clubs$teamId)
+  labels <- trimws(as.character(clubs$team))
+  if (anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids) ||
+      anyNA(labels) || any(!nzchar(labels)) || any(labels == ids)) return(NULL)
+  # The player feed can retain players whose club is outside the championship.
+  index <- match(rows$club, ids)
+  rows <- rows[!is.na(index), , drop = FALSE]
+  rows$club_label <- labels[index[!is.na(index)]]
+  if (!nrow(rows)) return(NULL)
   roles <- as.character(rows$role %||% rep(NA_character_, nrow(rows)))
   unique_roles <- unique(roles)
   positions <- analytics_player_positions(data.frame(role=unique_roles), multiposition=FALSE)
@@ -101,23 +111,29 @@ pick_section_tile <- function(ns, section, glyph, label, disabled = FALSE) {
 
 picks_UI <- function(id) {
   ns <- NS(id)
-  tags$div(`data-fm-game` = "picks", tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
+  tags$div(`data-fm-game` = "picks", singleton(tags$head(includeScript("www/pick-exclusions.js"))),
+    tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
     conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
       tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text("picks.title"),
         `data-fm-aria-label` = "picks.title",
         pick_section_tile(ns, "standings", "trophy", "picks.season_standings"),
         pick_section_tile(ns, "entry", "star", "picks.make_picks"),
         pick_section_tile(ns, "results", "users", "picks.other_picks"),
-        uiOutput(ns("config_tile"), class = "fm-game-config-tile"))),
+        uiOutput(ns("config_tile"), class = "fm-game-config-tile"),
+        pick_section_tile(ns, "instructions", "book-open", "picks.instructions"))),
     conditionalPanel("output.section && output.section !== 'menu'", ns = ns,
       actionButton(ns("back"), fm_msg("picks.game_menu"), icon = icon("arrow-left")),
-      conditionalPanel("output.section !== 'standings'", ns = ns, uiOutput(ns("choose"))),
+      conditionalPanel("['entry', 'results', 'config'].includes(output.section)", ns = ns, uiOutput(ns("choose"))),
       conditionalPanel("output.section === 'entry'", ns = ns,
         tags$h3(fm_msg("picks.make_picks")), uiOutput(ns("entry"))),
       conditionalPanel("output.section === 'results'", ns = ns,
         tags$h3(fm_msg("picks.other_picks")), uiOutput(ns("results"))),
       conditionalPanel("output.section === 'standings'", ns = ns,
         tags$h3(fm_msg("picks.season_standings")), uiOutput(ns("standings"))),
+      conditionalPanel("output.section === 'instructions'", ns = ns,
+        tags$h3(fm_msg("picks.instructions")),
+        tags$ol(tags$li(fm_msg("picks.instructions_choose")), tags$li(fm_msg("picks.instructions_save")),
+          tags$li(fm_msg("picks.instructions_reveal")), tags$li(fm_msg("picks.instructions_score")))),
       conditionalPanel("output.section === 'config'", ns = ns,
         tags$h3(fm_msg("picks.configuration")), uiOutput(ns("settings")), uiOutput(ns("draft")))),
     actionButton(ns("retry"), fm_msg("picks.reload_game")))
@@ -151,7 +167,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     observeEvent(active(), { if (!active()) selected_section("menu") }, ignoreNULL = FALSE)
     observeEvent(input$open_section, {
       value <- input$open_section
-      req(active(), value %in% c("standings", "entry", "results", "config"), value != "config" || admin())
+      req(active(), value %in% c("standings", "entry", "results", "config", "instructions"), value != "config" || admin())
       selected_section(value)
     })
     observeEvent(input$back, selected_section("menu"))
@@ -363,13 +379,14 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       tagList(if (too_many) tags$p(fm_msg("picks.position_limit")),
         pick_button("default", "Save league default", !valid_count || too_many || busy()))
     })
+    editing_draft <- reactive(section() == "config" && admin() && is.null(rule()$required))
     catalog_read <- factual_read_adapter(session, "get_championship_players", login, league, team,
-      is_active = active, state_only = TRUE)
-    catalog_state <- reactive({
-      req(section() == "config", admin(), is.null(rule()$required))
-      catalog_read(login = login(), championship_id = league())
-    })
-    catalog <- resource_display_source(session, function() pick_catalog(catalog_state()))
+      is_active = editing_draft, state_only = TRUE)
+    directory_read <- factual_read_adapter(session, "get_real_clubs", login, league, team,
+      is_active = editing_draft, state_only = TRUE)
+    catalog_state <- reactive({ req(editing_draft()); catalog_read(login = login(), championship_id = league()) })
+    directory_state <- reactive({ req(editing_draft()); directory_read(login = login(), championship_id = league()) })
+    catalog <- resource_display_source(session, function() pick_catalog(catalog_state(), directory_state()))
     previous <- reactive({
       rows <- future_rounds()
       number <- rows$round_number[match(target(),rows$round_id)]
@@ -382,28 +399,32 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       dates <- future_rounds()
       if (!target() %in% dates$round_id) return(tags$p(fm_msg("picks.waiting_for_a_verified_future_first_kickoff")))
       all <- catalog()
-      if (is.null(all)) return(tags$p(fm_msg("picks.waiting_for_a_complete_saved_championship_player_catalog")))
+      if (is.null(all)) return(tags$p(fm_msg("picks.waiting_for_clubs_and_players")))
       cfg <- rule()
       clubs <- unique(all[,c("club","club_label")])
+      selected_clubs <- intersect(pick_ids(cfg$clubs), clubs$club)
+      player_labels <- setNames(all$id, paste(all$name, all$club_label, sep = " · "))
       tagList(tags$h3(fm_msg("picks.round_setup")),
         if (!is.null(previous())) actionButton(ns("copy"), fm_msg("picks.copy_last_round")),
         selectizeInput(ns("clubs"), fm_msg("picks.eligible_clubs"), choices = setNames(clubs$club, clubs$club_label),
-          multiple = TRUE, selected = pick_ids(cfg$clubs)),
-        selectizeInput(ns("exclude"), fm_msg("picks.exclude_players"), choices = NULL, multiple = TRUE),
+          multiple = TRUE, selected = selected_clubs),
+        selectizeInput(ns("exclude"), fm_msg("picks.exclude_players"), multiple = TRUE,
+          choices = split(player_labels, all$club),
+          selected = intersect(pick_ids(cfg$exclusions), all$id[all$club %in% selected_clubs]),
+          options = list(clubsInput = ns("clubs"), onInitialize = I("function() { fmPickExclusions(this); }"))),
         checkboxInput(ns("override_on"), fm_msg("picks.override_the_league_pick_count_for_this_round"), !is.null(cfg$count_override)),
         conditionalPanel("input.override_on", ns = ns,
           numericInput(ns("override"), fm_msg("picks.players_per_manager_this_round"), cfg$count_override %||% s$default_count, min = 1, step = 1)),
         uiOutput(ns("preview")))
     })
-    copy_exclusions <- reactiveVal(NULL)
     observeEvent(input$copy, {
       prev <- req(previous()); all <- req(catalog())
       clubs <- pick_ids(prev$clubs); exclusions <- pick_ids(prev$exclusions)
       available <- all$id[all$club %in% clubs]
       gone <- c(setdiff(clubs, all$club), setdiff(exclusions, available))
       message(if (length(gone)) fm_msg("picks.unavailable", items=paste(gone, collapse=", ")) else "")
-      copy_exclusions(list(round = target(), clubs = intersect(clubs,all$club), ids = intersect(exclusions, available)))
       updateSelectizeInput(session, "clubs", selected = intersect(clubs,all$club))
+      updateSelectizeInput(session, "exclude", selected = intersect(exclusions, available))
       updateCheckboxInput(session, "override_on", value = !is.null(prev$count_override))
       updateNumericInput(session, "override", value = prev$count_override %||% current()$default_count)
     })
@@ -411,22 +432,10 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       all <- req(catalog())
       all[all$club %in% input$clubs, , drop = FALSE]
     })
-    observeEvent(list(input$clubs, rule()$revision, chosen(), copy_exclusions(), catalog()), {
-      rows <- club_players(); copied <- copy_exclusions()
-      use_copy <- !is.null(copied) && identical(copied$round,target()) && setequal(input$clubs,copied$clubs)
-      if (!is.null(copied) && !use_copy && identical(copied$round,target())) return()
-      ids <- if (use_copy) copied$ids else input$exclude %||% pick_ids(rule()$exclusions)
-      updateSelectizeInput(session, "exclude", choices = setNames(rows$id,paste(rows$name,rows$club_label,sep=" · ")),
-        selected = intersect(ids, rows$id))
-    }, ignoreNULL = FALSE)
-    observeEvent(input$exclude, {
-      copied <- copy_exclusions()
-      if (!is.null(copied) && identical(copied$round,chosen()) && setequal(input$exclude,copied$ids))
-        copy_exclusions(NULL)
-    }, ignoreNULL = FALSE)
+    excluded_players <- reactive(intersect(as.character(input$exclude), club_players()$id))
     eligible <- reactive({
       rows <- club_players()
-      rows[!rows$id %in% input$exclude, , drop = FALSE]
+      rows[!rows$id %in% excluded_players(), , drop = FALSE]
     })
     count <- reactive(if (isTRUE(input$override_on)) input$override else current()$default_count)
     output$preview <- renderUI({
@@ -481,7 +490,8 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
             message("A complete, current fixture schedule is required to save the round."); return()
           }
           rows <- eligible(); state <- catalog_state()
-          if (action=="publish" && (nrow(rows)<count() || identical(state$freshness,"stale"))) {
+          if (action=="publish" && (nrow(rows)<count() || identical(state$freshness,"stale") ||
+              identical(directory_state()$freshness,"stale"))) {
             message("Publication needs a current catalog with enough eligible players."); return()
           }
           fields <- c("name","club","club_label")
@@ -489,7 +499,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
           pool <- setNames(lapply(seq_len(nrow(rows)), function(i) as.list(rows[i,fields,drop=FALSE])), rows$id)
           list(round_id=target(), number=row$round_number, deadline=pick_stamp(kickoff),
             competition_id=ctx$competition_id, scoring_version=ctx$scoring_version,
-            clubs=I(as.character(input$clubs)), exclusions=I(as.character(input$exclude)),
+            clubs=I(intersect(as.character(input$clubs), catalog()$club)), exclusions=I(excluded_players()),
             override=if(isTRUE(input$override_on)) count(), expected=count(), expected_positions=isTRUE(s$default_positions),
             revision=rule()$revision %||% 0L, source_at=pick_stamp(state$observed_at),
             pool=if(action=="publish") pool)

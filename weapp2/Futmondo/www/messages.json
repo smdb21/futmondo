@@ -1,4 +1,28 @@
 {
+  "picks.instructions": {
+    "en": "Instructions",
+    "es-ES": "Instrucciones"
+  },
+  "picks.instructions_choose": {
+    "en": "Open Make picks and choose a round. Select the required number of eligible players. If the round requires different positions, choose one player per position.",
+    "es-ES": "Abre Hacer mis elecciones y elige una jornada. Selecciona el número indicado de jugadores disponibles. Si se exigen posiciones distintas, elige solo un jugador por posición."
+  },
+  "picks.instructions_save": {
+    "en": "Save your picks before the first match kicks off. You can change them until then.",
+    "es-ES": "Guarda tus elecciones antes de que empiece el primer partido. Puedes cambiarlas hasta ese momento."
+  },
+  "picks.instructions_reveal": {
+    "en": "Once picks close, open Other managers’ picks to see everyone’s selections and round scores.",
+    "es-ES": "Al cerrar el plazo, abre Elecciones de otros mánagers para ver las selecciones y los puntos de la jornada."
+  },
+  "picks.instructions_score": {
+    "en": "Your players’ points add up to your round score. Managers tied for the highest score share the win. Round scores count toward the season standings.",
+    "es-ES": "Tu puntuación de la jornada es la suma de los puntos de tus jugadores. Gana quien más puntos consiga. Si hay empate en el primer puesto, se comparte la victoria. Los puntos de cada jornada cuentan para la clasificación de la temporada."
+  },
+  "picks.waiting_for_clubs_and_players": {
+    "en": "Waiting for the saved championship club directory and complete player catalog.",
+    "es-ES": "Esperando el directorio de clubes del campeonato y el catálogo completo de jugadores guardados."
+  },
   "picks.make_picks": {
     "en": "Make picks",
     "es-ES": "Hacer mis elecciones"
