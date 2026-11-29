@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Login feature inventory (2026-11-29)
+
+Removed the page-refresh entry from the public Essentials list in both languages. [Login render checks](data_review_results.md#login-feature-inventory-2026-11-29)
+
 ## Launch-season history (2026-11-29)
 
 The player-card fixture warning now follows the selected language for both singular and plural counts and the chart’s round-axis explanation.

@@ -1,5 +1,9 @@
 # Futmondo data review and implementation results
 
+## Login feature inventory (2026-11-29)
+
+The offline Shiny render contained 22 distinct feature rows. Each remaining title and description had English and Spanish messages. The removed entry was absent from both the markup and the message catalog. The login page renders one fewer row and makes no additional API or database requests.
+
 ## Launch-season history repair (2026-11-29)
 
 Verified the remaining warning in English and Spain Spanish with one and 14 unresolved records. At 360 px, offline Chromium translated the open 14-round disclosure in both directions without horizontal overflow. The existing language scanner handles the individual messages in place, with no additional API requests, database reads or chart updates.

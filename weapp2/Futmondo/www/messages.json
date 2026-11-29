@@ -2183,14 +2183,6 @@
     "en": "Switch between points and ranks over selected rounds, compare squad values, and see which clubs supply your league’s players.",
     "es-ES": "Alterna entre puntos y puestos por jornada, compara el valor de las plantillas y descubre qué clubes aportan jugadores a tu liga."
   },
-  "feature.page_refresh.title": {
-    "en": "Refresh the page you’re viewing",
-    "es-ES": "Actualiza la página que estás consultando"
-  },
-  "feature.page_refresh.description": {
-    "en": "Request updated standings, listings or lineup data before the next scheduled check.",
-    "es-ES": "Solicita datos de clasificación, mercado o alineaciones antes de la siguiente comprobación programada."
-  },
   "feature.local_timezone.title": {
     "en": "Read deadlines in your timezone",
     "es-ES": "Consulta los plazos en tu zona horaria"

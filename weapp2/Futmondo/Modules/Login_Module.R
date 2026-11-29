@@ -13,7 +13,6 @@ login_feature_tiers <- function() {
         feature("squad_status"),
         feature("round_range_standings"),
         feature("league_charts"),
-        feature("page_refresh"),
         feature("local_timezone")
       )),
     list(id = "advanced", title = fm_message_text("login.advanced"), icon = "chart-line",

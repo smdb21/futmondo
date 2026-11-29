@@ -12,7 +12,7 @@ The same Advanced item includes an optional one-player-per-primary-position rule
 
 ## Page refresh (2026-11-27)
 
-Futmondo documents its market, lineup, round classification and ideal XI views. Its public client requests the round ranking and dream team separately. LigaRadar’s Essentials item `page_refresh` describes advancing the worker reads for the page a manager is viewing and displaying the resulting saved observations. The official sources establish the data views. The timing of authenticated official refreshes was not verified. [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)
+Futmondo documents its market, lineup, round classification and ideal XI views. Its public client requests the round ranking and dream team separately. LigaRadar’s signed-in Refresh control advances worker reads for the current page and displays the resulting saved observations. The official sources establish the data views. The timing of authenticated official refreshes was not verified. [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo) · [Official client](https://app.futmondo.com/main.dart.js)
 
 ## Listing deadlines and received-offer counts (2026-11-26)
 
