@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futmondo-review-tools/node_modules', 'playwright'));
+const {chooseLanguage} = require('./language_menu.cjs');
 const fullApp = process.argv.includes('--full-app');
 const origin = `http://127.0.0.1:${fullApp ? 38768 : 38767}`;
 const screenshotDir = process.env.FUTMONDO_LOADING_SCREENSHOTS || '/tmp/futmondo-loading-visual';
@@ -912,6 +913,8 @@ async function appChecks(browser) {
     const launch = await page.locator('.waiter-overlay [data-fm-loading]').getAttribute('id');
     await stopped(page, [launch]);
     await waitDraw(page, publicId);
+    const control = page.locator('.main-header .fm-language-control');
+    if (width === 320) await chooseLanguage(control, 'es-ES');
     await page.locator('#login-open_login').click();
     await stopped(page, [publicId]);
     await page.locator('#login-user_name').fill('offline@example.invalid');
@@ -920,7 +923,18 @@ async function appChecks(browser) {
     const loading = page.locator('#startup_status [data-fm-loading]');
     await loading.waitFor();
     assert.equal(await loading.evaluate(el => el.closest('details') === null), true, 'Animation is outside the collapsed information disclosure');
-    await page.locator('#startup_status').filter({hasText: 'Signed in. Loading your leagues…'}).waitFor();
+    const caption = page.locator('#startup_status [role="status"]');
+    const spanish = 'Has iniciado sesión. Cargando tus ligas…';
+    const english = 'Signed in. Loading your leagues…';
+    await caption.getByText(width === 320 ? spanish : english, {exact: true}).waitFor();
+    if (width === 320) {
+      await caption.getByText('Todavía se están cargando los datos de LigaRadar…', {exact: true}).waitFor();
+      assert.equal((await caption.innerText()).replace(/\s+/g, ' ').trim(),
+        spanish + ' Todavía se están cargando los datos de LigaRadar…');
+      await chooseLanguage(control, 'en');
+      assert.equal((await caption.innerText()).replace(/\s+/g, ' ').trim(),
+        english + ' Still loading data from LigaRadar…');
+    }
     const startupId = await loading.getAttribute('id');
     await waitDraw(page, startupId);
     await page.screenshot({path: path.join(screenshotDir, `${width}-app-leagues.png`)});

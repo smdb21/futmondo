@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Sign-in banner translation (2026-11-29)
+
+The Home startup banner uses the shared English and Spanish catalogue for league and market loading, the slow-loading notice and startup outcomes. [Login behavior](login_module.md#public-welcome-and-signed-in-home-2026-11-25)
+
 ## League ownership and round administrators (2026-11-29)
 
 Implemented locally. Each league has one owner and transfers require the nominee’s acceptance. Pick of the Round supports fixed and rotating administrators, with a kickoff, personal submission status and saved-manager count above the game menu. The super admin can manage a league outside their own memberships. Production migration and deployment are pending. [League roles](admin_module.md#league-administration) · [Game roles](pick_of_the_round.md#enrollment-and-permissions)

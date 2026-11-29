@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Sign-in banner translation (2026-11-29)
+
+The offline Chromium test selected Spanish before sign-in at 320 px and delayed the league response past five seconds. It verified the complete Spanish caption, then switched to English and checked both sentences while the same request was pending. Startup completed at 320 and 1440 px with zero external HTTP attempts. The bilingual catalogue passed for 1,576 message pairs, the browser language checks passed, and the offline Shiny lifecycle passed 14 checks plus nine tabs.
+
+The banner reuses the existing slow-loading timer and client-side translation updates. The change adds five catalogue entries and no API calls, database reads or reactive inputs. Verification used synthetic accounts locally.
+
 ## League ownership and round administrators (2026-11-29)
 
 Local SQL upgrade checks covered legacy multiple admins, consent and revision checks, cross-league access, hidden open selections, fixed and rotating assignments and out-of-order setup. Replacing an entry kept the saved-manager count at one. Chromium exercised nomination and acceptance by two synthetic managers, switching languages, a nonmember super admin opening a foreign league’s round setup, and the round summary at 320 and 1440 pixels. The focused game, Admin settings, navigation preferences, bilingual catalogue and offline lifecycle checks passed. The lifecycle exercised 14 checks plus nine tabs.

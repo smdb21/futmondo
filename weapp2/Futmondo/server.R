@@ -700,11 +700,19 @@ players_in_championship_Server(id = "players_in_championship",
     stage<-startup_stage()
     if(stage %in% c("signed_out","ready","authenticating"))return(NULL)
     loading<-stage %in% c("loading_leagues","loading_today")
-    message<-switch(stage,loading_leagues="Signed in. Loading your leagues…",loading_today="Loading today's market…",
-      empty="Signed in. No supported leagues are available.",partial="Some sections could not load. Retry the affected data.",
-      failed="The first page could not load. Refresh to retry.","")
-    if(identical(stage,"failed")){state<-tryCatch(championship_state(),error=function(e)NULL);if(!is.null(state$error))message<-resource_failure_message(state$error)}
-    if(loading&&isTRUE(startup_slow()))message<-paste(message,"Still loading data from LigaRadar…")
+    message <- switch(stage,
+      loading_leagues = fm_msg("login.signed_in"),
+      loading_today = fm_msg("startup.loading_today"),
+      empty = fm_msg("startup.empty"),
+      partial = fm_msg("startup.partial"),
+      failed = fm_msg("startup.failed"))
+    if (identical(stage, "failed")) {
+      state <- tryCatch(championship_state(), error = function(e) NULL)
+      if (!is.null(state$error))
+        message <- fm_known_message(resource_failure_message(state$error))
+    }
+    if (loading && isTRUE(startup_slow()))
+      message <- tagList(message, " ", fm_msg("startup.still_loading"))
     if(loading)return(tags$div(class="fm-loading-status startup-feedback",
       fm_loading_visual("fm-startup-visual",compact=TRUE),
       tags$p(class="fm-loading-caption",role="status",`aria-live`="polite",message)))

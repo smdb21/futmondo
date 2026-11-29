@@ -663,6 +663,26 @@
     "en": "Signed in. Loading your leagues…",
     "es-ES": "Has iniciado sesión. Cargando tus ligas…"
   },
+  "startup.loading_today": {
+    "en": "Loading today's market…",
+    "es-ES": "Cargando el mercado de hoy…"
+  },
+  "startup.still_loading": {
+    "en": "Still loading data from LigaRadar…",
+    "es-ES": "Todavía se están cargando los datos de LigaRadar…"
+  },
+  "startup.empty": {
+    "en": "Signed in. No supported leagues are available.",
+    "es-ES": "Has iniciado sesión. No hay ligas compatibles disponibles."
+  },
+  "startup.partial": {
+    "en": "Some sections could not load. Retry the affected data.",
+    "es-ES": "No se han podido cargar algunas secciones. Vuelve a intentar cargarlas."
+  },
+  "startup.failed": {
+    "en": "The first page could not load. Refresh to retry.",
+    "es-ES": "No se ha podido cargar la primera página. Pulsa Actualizar para volver a intentarlo."
+  },
   "login.credentials": {
     "en": "Enter your username and password to log in.",
     "es-ES": "Introduce tu nombre de usuario y tu contraseña para iniciar sesión."

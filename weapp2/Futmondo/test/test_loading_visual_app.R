@@ -18,7 +18,9 @@ if ("--full-app" %in% commandArgs(trailingOnly = TRUE)) {
   async_adapter_fetch <- function(fn, args = list(), context, owner = context$session_id,
                                   is_current = function() TRUE) {
     if (is.character(fn) && fn %in% c("get_active_championships", "get_market_players")) {
-      return(promises::then(fixture_delay(NULL, 2), function(unused)
+      # Exercise the five-second slow-loading caption during league selection.
+      delay <- if (fn == "get_active_championships") 10 else 2
+      return(promises::then(fixture_delay(NULL, delay), function(unused)
         loading_fixture_async(fn, args, context, owner, is_current)))
     }
     loading_fixture_async(fn, args, context, owner, is_current)

@@ -8,6 +8,8 @@ Visitors see the LigaRadar pitch animation above the Essentials and Advanced fea
 
 **Log in with Futmondo** opens a credential dialog. It identifies Futmondo as the authentication provider, explains continued factual synchronization after logout, and offers the existing seven-day remembered-login option when available. Closing the dialog returns to the public welcome. Successful credentials or a valid remembered login open the signed-in Home. A user can open a league page directly from Home or use the sidebar, then return with the Home control. `login_account_UI(id)` supplies the namespaced logout control under Home's Account settings. [Home and saved-page contract](page_preferences.md)
 
+The signed-in startup banner uses the browser’s selected language. If league or market loading takes more than five seconds, the second sentence appears in the same live status. Switching languages updates both sentences while loading continues.
+
 After authentication, `championship_RV()` in `server.R` selects the active league and checks for a playable team with explicit `shiny::validate(shiny::need(...))` calls. Hosting attaches Shiny before loading `global.R`, where JSON parsing imports can mask the unqualified `validate` name. Explicit namespaces keep successful league selection usable and preserve Shiny validation states for accounts with no leagues or no playable team. The offline lifecycle preloads Shiny to reproduce that hosting order; `test/test_competition_onboarding.R` covers all three outcomes and repeated league-result reuse without live I/O.
 
 ## Remembering a browser
