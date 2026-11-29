@@ -161,10 +161,13 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
   .fm-home-tile-copy strong { font-size: 13px; overflow-wrap: normal; }
 }
 
-:root { --fm-picks-color: #d5b8ff; }
-:root[data-fm-theme="light"] { --fm-picks-color: #633396; }
-[data-fm-game="picks"], [data-fm-game="duels"], :root:has(.tab-pane.active[data-fm-game]) {
+:root { --fm-picks-color: #d5b8ff; --fm-duels-color: #99d5ff; }
+:root[data-fm-theme="light"] { --fm-picks-color: #633396; --fm-duels-color: #165a88; }
+[data-fm-game="picks"], :root:has(.tab-pane.active[data-fm-game="picks"]) {
   --fm-game-color: var(--fm-picks-color);
+}
+[data-fm-game="duels"], :root:has(.tab-pane.active[data-fm-game="duels"]) {
+  --fm-game-color: var(--fm-duels-color);
 }
 [data-fm-game], :root:has(.tab-pane.active[data-fm-game]) {
   --fm-text: var(--fm-game-color);
@@ -183,6 +186,7 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
   }
 }
 
+.fm-duel-settings .btn { max-width: 100%; white-space: normal; }
 .fm-duel { max-width: 48rem; }
 .fm-duel-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: baseline; overflow-wrap: anywhere; }
 .fm-duel-sides > :last-child { text-align: end; }

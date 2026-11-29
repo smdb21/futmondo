@@ -72,7 +72,6 @@ function(input, output, session) {
       return()
     }
     if (isTRUE(input$tabs %in% c("games", "picks"))) {
-      if (input$tabs == "games") duels$refresh()
       picks$refresh()
       feedback(if (input$tabs == "games") "Reloading games." else "Reloading Pick of the Round.")
       return()

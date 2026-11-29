@@ -3013,4 +3013,6 @@ The public header places the ES/EN button at its right edge beside the theme con
 
 ## Squad Duels (2026-11-29)
 
+The league administrator enables or disables Squad Duels under **Games → Squad Duels → Admin**. The Games directory opens without a duel read. The game uses a blue accent in its tile and views, distinct from the purple Pick of the Round accent.
+
 Implemented and verified locally. Games supports league-wide automatic entry, a durable random draw in the day before kickoff, evidence-backed kickoff squads, full-squad ranked scoring and corrected season standings. The service role owns factual recovery through existing read jobs. The production database migration was applied on 2026-11-29. Application and worker deployment status and authenticated league verification remain unverified. [Game contract](squad_duels.md) · [Verification](data_review_results.md#squad-duels-2026-11-29)

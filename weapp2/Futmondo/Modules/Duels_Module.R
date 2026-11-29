@@ -57,7 +57,11 @@ duel_rows_ui <- function(r, ids) {
 
 duels_UI <- function(id) {
   ns <- NS(id)
-  tagList(radioButtons(ns("mode"),NULL,inline=TRUE,
+  tagList(
+    conditionalPanel("output.can_manage === 'TRUE'", ns=ns,
+      tags$details(class="fm-home-settings fm-duel-settings",
+        tags$summary(icon("gear"), fm_msg("nav.admin")), uiOutput(ns("setting")))),
+    radioButtons(ns("mode"),NULL,inline=TRUE,
     choiceNames=lapply(c("duel.mine","duel.league","picks.season_standings"),fm_msg),
     choiceValues=c("mine","league","standings"),selected="mine"),
     uiOutput(ns("rounds")),uiOutput(ns("opponents")),uiOutput(ns("detail")))
@@ -114,22 +118,21 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
       }
     },priority=110)
     ctx <- reactive({
-      if (!valid_login(login()) || !isTRUE(page() %in% c("duels","games"))) return(NULL)
+      if (!valid_login(login()) || !identical(page(),"duels")) return(NULL)
       league_context_revision()
       scope <- resource_context(login(),league(),team())
       list(p_actor=scope$account_id,p_league=scope$championship_id,p_season=scope$season)
     })
     observeEvent(ctx(),{ chosen(NULL); state(NULL); busy(FALSE); failure(FALSE) },ignoreNULL=FALSE,priority=50)
-    read_view <- reactiveVal("round")
-    observe(read_view(if(identical(page(),"games")) "directory" else if(mode()=="standings") "season" else "round"),priority=100)
+    standings_view <- reactiveVal(FALSE)
+    observe(standings_view(mode()=="standings"),priority=100)
     serial <- 0L
     observe({
       scope <- req(ctx())
       membership()
       rev()
-      directory <- read_view()=="directory"
-      standings <- read_view()=="season"
-      round <- if(directory) "" else if(!standings) chosen()
+      standings <- standings_view()
+      round <- if(!standings) chosen()
       serial <<- serial+1L
       ticket <- serial
       state(NULL)
@@ -147,16 +150,18 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
       req(page()=="duels",mode()!="standings",length(s$details),input$round %in% pick_field(s$rounds,"id"))
       if (!identical(input$round,s$details[[1]]$id)) chosen(input$round)
     })
+    can_manage <- reactive(identical(page(),"duels") && isTRUE(state()$admin))
+    output$can_manage <- renderText(can_manage())
+    outputOptions(output,"can_manage",suspendWhenHidden=FALSE)
     output$setting <- renderUI({
-      req(identical(page(),"games"))
-      if(failure()) return(fm_msg("duel.read_error"))
-      s <- req(state())
-      if(isTRUE(s$admin)) actionButton(ns("toggle"),fm_msg(if(s$enabled)"duel.disable" else "duel.enable"),
+      req(can_manage())
+      s <- state()
+      actionButton(ns("toggle"),fm_msg(if(s$enabled)"duel.disable" else "duel.enable"),
         disabled=if(busy()) "disabled")
     })
     observeEvent(input$toggle,{
       s <- req(state())
-      req(page()=="games",s$admin,!busy())
+      req(can_manage(),!busy())
       scope <- ctx()
       busy(TRUE)
       done <- function(v) {

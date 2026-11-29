@@ -1,6 +1,6 @@
 # Squad Duels
 
-A league administrator enables **Squad Duels** in **Games**. Each published draw uses fantasy team IDs from the complete championship directory, including teams whose managers have never visited LigaRadar. Turning the game off stops new draws and leaves published games available for completion.
+A league administrator opens **Games → Squad Duels → Admin** to enable or disable the game. The Admin section uses the permissions returned with the saved duel view. Opening it takes no additional database read. Each published draw uses fantasy team IDs from the complete championship directory, including teams whose managers have never visited LigaRadar. Turning the game off stops new draws and leaves published games available for completion.
 
 ## Draw and kickoff
 
