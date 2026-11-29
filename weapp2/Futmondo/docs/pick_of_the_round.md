@@ -2,7 +2,7 @@
 
 From the signed-in Welcome page, open **Games** and choose **Pick of the Round**. The game tile shows the current round and entry status on desktop.
 
-The game opens on a five-tile menu. **Season standings** shows the league table. **Make picks** opens the selected round’s entry form. **Other managers’ picks** shows the reveal deadline for an open round and the saved entries and results for a closed round. **Configuration** opens league settings and round setup for league game admins. Other managers see a locked, disabled tile. **Instructions** explains how to submit picks, the deadline, the reveal and scoring in four short steps. **Game menu** returns to the five choices.
+The game opens with the next round above a five-tile menu. The summary shows kickoff in the manager’s display timezone, their saved or outstanding entry, how many distinct managers have saved, and the assigned administrator’s in-game name. Verified future fixtures can appear before publication with picks closed. After the last kickoff a complete calendar shows no upcoming round. A missing or incomplete calendar leaves the next kickoff unconfirmed. **Season standings** shows the league table. **Make picks** opens the selected round’s entry form. **Other managers’ picks** shows the reveal deadline for an open round and the saved entries and results for a closed round. **Configuration** opens league settings and round setup for league game admins. Other managers see a locked, disabled tile. **Instructions** explains how to submit picks, the deadline, the reveal and scoring in four short steps. **Game menu** returns to the five choices.
 
 The game tile, the open game and its surrounding navigation use lavender text in the dark theme and deep purple text in the light theme. Game tiles and pages share the game identifier in `data-fm-game` so the directory and the selected game use the same color.
 
@@ -34,7 +34,11 @@ The existing `pick_change` RPC accepts `position_mode` on draft and publication.
 
 ## Enrollment and permissions
 
-Opening a verified fantasy league records the signed-in account’s first LigaRadar visit. Historic team creation and the overwritable last-league preference cannot establish who first used LigaRadar. Existing leagues therefore use the first verified post-migration visit. League settings and role grants are serialized per championship. Admins can appoint and remove other verified visitors. The last active admin must appoint a successor before stepping down. If every admin loses verified championship membership, the next verified visitor takes over. Game roles persist across seasons and give no site-wide administration privileges.
+Opening a verified fantasy league records the signed-in account’s first LigaRadar visit. On upgrade, a sole active admin keeps ownership. If there are several, the earliest still-verified admin becomes owner. If none is eligible, the earliest verified visitor takes over. Earlier team creation and last-league preferences cannot establish a first LigaRadar visit. **Admin** handles offers and acceptance of league ownership.
+
+In **Configuration**, the league or super admin selects the league owner, one fixed verified member, or rotation through all current verified LigaRadar visitors in first-visit order. The selected manager can prepare and publish their own round. The league and super administrators can cover a round. If the fixed member leaves, the league owner covers new rounds until a new fixed member is chosen. Opening configuration does not consume a turn. The first draft or publication records the assigned manager and policy revision. Older rounds retain unknown attribution. The round administrator has no site-wide privileges.
+
+`pick_read` adds the server-supplied verified calendar, upcoming summary and permitted setup rounds to the existing league-scoped game contract. `pick_change` validates league-wide settings and round setup separately. The saved count uses the existing unique entry per manager and round. Published deadlines and results use database time. The ordinary game summary uses the existing game request and deadline timer. Remote super-admin setup restores only its shared setup resources through `pick_setup_snapshot`.
 
 ## Source and storage
 

@@ -11,7 +11,7 @@ fm_navigation_pages <- function(is_admin = FALSE) {
       "Compare league players", "Squads and finances", "Standings by round",
       "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "League administration"))
   pages$parent <- ifelse(pages$tab == "picks", "games", "login")
-  pages[pages$tab != "admin" | isTRUE(is_admin), , drop = FALSE]
+  pages
 }
 
 fm_saved_pages <- function(is_admin = FALSE) {

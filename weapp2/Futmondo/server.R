@@ -675,6 +675,7 @@ players_in_championship_Server(id = "players_in_championship",
                user_team_id = user_team_id_RV,
                user_teams_RV = user_teams_RV, is_admin = is_admin_RV,refresh_trigger=refresh_trigger,
                league_settings_source = league_settings_source,
+               enrolled = picks$enrolled, retry_enrollment = picks$refresh,
                retry_league_settings = function()team_retry(isolate(team_retry())+1L))
   observe({
     if(!valid_login(login_token_RV()))return()

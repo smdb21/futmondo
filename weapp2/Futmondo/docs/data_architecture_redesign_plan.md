@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## League ownership and round administrators (2026-11-29)
+
+Implemented locally. Each league has one owner and transfers require the nominee’s acceptance. Pick of the Round supports fixed and rotating administrators, with a kickoff, personal submission status and saved-manager count above the game menu. The super admin can manage a league outside their own memberships. Production migration and deployment are pending. [League roles](admin_module.md#league-administration) · [Game roles](pick_of_the_round.md#enrollment-and-permissions)
+
 ## Per-round position rules (2026-11-29)
 
 Round setup supports one admin-selected primary position or any position. An optional one-per-position entry requires exactly four picks. Drafts store the choice and publication freezes the pool and count. The production migration and existing round data were verified. [Round configuration](pick_of_the_round.md#round-position-rules) · [Verification](data_review_results.md#per-round-position-rules-2026-11-29)

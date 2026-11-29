@@ -22,6 +22,11 @@ factual_read_adapter <- function(session, handler, ...) {
 }
 fixture <- data.frame(round_id=c("r1","r2","r3"), round_number=1:3,
   first_kickoff=pick_stamp(Sys.time()+c(-86400,86400,172800)), is_finished=c(TRUE,FALSE,FALSE))
+attr(fixture,"catalog_complete") <- TRUE
+attr(fixture,"fixture_calendar") <- list(status="ok",scope=ctx,valid_until=as.numeric(Sys.time())+3600,
+  matches=list(rounds=data.frame(round_id=fixture$round_id,complete=TRUE)))
+stopifnot(nrow(pick_future_calendar(fixture,ctx)$rows)==2L,pick_future_calendar(fixture,ctx)$complete,
+  !pick_future_calendar(data.frame(),ctx)$complete)
 lineup_fixture_view <- function(rounds,target,...) list(complete=TRUE,stale=FALSE,
   rows=data.frame(kickoff=rounds$first_kickoff[rounds$round_id==target$id]))
 roles <- pick_catalog(state, directory)$position
@@ -65,6 +70,9 @@ run_game <- function(input, output, session) {
   variant <- isolate(session$clientData$url_search)
   admin <- !identical(variant, "?member")
   saved_draft <- reactiveVal("")
+  policy <- "owner"
+  fixed <- NULL
+  policy_revision <- 0L
   default_positions <- FALSE
   league_count <- 2L
   rules <- c(history$rounds,list(rule("r2",2,3)))
@@ -93,6 +101,7 @@ run_game <- function(input, output, session) {
   store <- function(name,args,owner) {
     if (name=="pick_change") {
       op <- args$p_action
+      if (op=="policy") { policy <<- args$p_data$mode; fixed <<- args$p_data$account; policy_revision <<- policy_revision+1L }
       if (op=="default") { default_positions <<- args$p_data$distinct_positions; league_count <<- args$p_data$count }
       if (op=="entry") own_entries[[args$p_data$round_id]] <<- list(players=as.list(args$p_data$players),revision=args$p_data$revision+1L)
       if (op %in% c("draft","publish")) {
@@ -108,7 +117,10 @@ run_game <- function(input, output, session) {
     reads(isolate(reads()) + 1L)
     id <- args$p_round %||% "r2"; r <- Filter(function(x) x$round_id==id, rules)
     current <- if(length(r)) r[[1]] else list()
-    value <- c(current[c("round_id","number","required","deadline")],list(admin=admin,locked=id=="r1",default_positions=default_positions,
+    value <- c(current[c("round_id","number","required","deadline")],list(admin=admin,game_policy=policy,policy_revision=policy_revision,fixed_manager=fixed,
+      assigned_rounds=if(admin) list("r3"),upcoming=list(id="r2",number=2,required=rules[[2]]$required,
+        manager=fixed %||% "member",kickoff=fixture$first_kickoff[2],saved=!is.null(own_entries$r2),
+        entries=as.integer(!is.null(own_entries$r2))),locked=id=="r1",default_positions=default_positions,
       distinct_positions=if(id=="r2") !identical(variant,"?legacy") else isTRUE(current$distinct_positions),
       own=own_entries[[id]],pool=if(id=="r2") match_pool else current$pool %||% legacy_pool,rounds=rules,members=members,default_count=league_count,
       scores=history$scores,entries=history$entries))
@@ -146,7 +158,57 @@ shiny::testServer(function(input, output, session) {
 })
 cat("PASS Home, Games summary and full game read counts\n")
 
+# Exercise the real Admin inputs and callbacks across two managers and a nonmember super admin.
+run_roles <- function(input,output,session) {
+  actor <- reactive(req(input$actor))
+  login <- reactive(c(userid=actor(),user_name=paste0(actor(),"@example.invalid"),token="fixture"))
+  owner <- "first"; pending <- NULL; revision <- 0L
+  members <- list(list(account="first",label="Leones"),list(account="second",label="Águilas"))
+  remote_ctx <- list(championship_id="foreign",season="26",competition_id="comp",scoring_version="stats")
+  storage <- function(name,args,request_owner) {
+    if (name=="pick_setup_snapshot") {
+      stopifnot(isolate(actor())=="site",args$p_league=="foreign")
+      scope <- c(list(account_id="foreign-member"),remote_ctx)
+      data <- switch(args$p_handler,get_finished_rounds=fixture,get_championship_players=state$data,get_real_clubs=directory$data)
+      if (args$p_handler=="get_finished_rounds") attr(data,"fixture_calendar")$scope <- scope
+      bytes <- charToRaw(fm_worker_json(fm_worker_encode(data)))
+      path <- tempfile(); con <- gzfile(path,"wb"); writeBin(bytes,con); close(con)
+      compressed <- readBin(path,"raw",file.size(path)); unlink(path)
+      manifest <- list(account_id=scope$account_id,resource_key=args$p_handler,json_bytes=length(bytes),
+        parts=1L,sha256=paste0(openssl::sha256(compressed)),context=scope,handler=args$p_handler,
+        valid_until=pick_stamp(Sys.time()+3600),observed_at=pick_stamp(Sys.time()),checked_at=pick_stamp(Sys.time()),
+        completeness="complete",status="ok")
+      value <- list(key=args$p_handler,manifest=manifest,chunks=list(jsonlite::base64_enc(compressed)))
+    } else if (name=="pick_read") {
+      stopifnot(args$p_super,args$p_actor=="site",args$p_league=="foreign")
+      value <- list(admin=TRUE,default_count=1L,policy_revision=0,game_policy="owner",members=members)
+    } else if (name=="pick_admin") {
+      action <- args$p_action
+      value <- switch(action,
+        directory={stopifnot(args$p_super); list(leagues=list(list(id="foreign",label="Liga visitante")))},
+        read=list(owner=owner,nominee=pending,revision=revision,members=members,manage=args$p_actor==owner || args$p_super,
+          context=if (args$p_super) remote_ctx),
+        nominate={stopifnot(args$p_actor==owner,args$p_data$revision==revision)
+          pending <<- args$p_data$account; revision <<- revision+1L; list(ok=TRUE)},
+        accept={stopifnot(args$p_actor==pending,args$p_data$revision==revision)
+          owner <<- pending; pending <<- NULL; revision <<- revision+1L; list(ok=TRUE)})
+    } else stop("Unexpected fixture request")
+    promises::promise_resolve(value)
+  }
+  admin_Server("roles",function() TRUE,login,function() "league",function() "team",function() data.frame(),
+    enrolled=reactive(list(account_id=actor(),championship_id="league")),role_store=storage)
+}
 if (identical(Sys.getenv("PICK_BROWSER_FIXTURE"),"true")) {
-  shiny::runApp(shinyApp(fluidPage(tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
-    tags$head(fm_language_assets()), tags$style(HTML(fm_theme_css())), includeCSS("www/home.css"), picks_UI("game"),textOutput("reads"), textOutput("saved_draft")),run_game),host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)
+  Sys.setenv(admin="site@example.invalid")
+  ui <- fluidPage(tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
+    tags$head(fm_language_assets()),tags$style(HTML(fm_theme_css())),includeCSS("www/home.css"),
+    conditionalPanel("window.location.search !== '?roles'",picks_UI("game"),textOutput("reads"),textOutput("saved_draft")),
+    conditionalPanel("window.location.search === '?roles'",selectInput("actor","Fixture account",c("first","second","site")),
+      admin_UI("roles")))
+  app <- shinyApp(ui,
+    function(input,output,session) {
+      if (identical(isolate(session$clientData$url_search),"?roles")) run_roles(input,output,session)
+      else run_game(input,output,session)
+    })
+  shiny::runApp(app,host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)
 }

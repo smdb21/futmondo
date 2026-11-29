@@ -15,7 +15,8 @@ stopifnot(get("Starting cash")=="Not provided",get("Full season")=="Not provided
 cat("PASS known distribution and unavailable settings remain distinct\n")
 x<-admin_league_settings(list(configuration=list(token="never-display",password="never-display",rankingMode="unexpected")))
 stopifnot(!any(grepl("never-display",unlist(x))),grepl("unrecognized",get("Ranking direction")))
-stopifnot(grepl("league_settings",as.character(admin_UI("admin"))))
+stopifnot(grepl("league_settings",as.character(admin_site_UI(NS("admin")))),
+  !grepl("btn_reset_db",as.character(admin_UI("admin"))))
 cat("PASS unknown fields excluded and Admin section present\n")
 
 x<-admin_league_settings(list(configuration=list(playerMoveInDays=2,enableCoach="automatic",extraPay=0,marketTimes=1,playerRetention=0,enablingClause=10,loans=FALSE,rtv="false",vmb=-1,mtoffset="-60",mtype="normal",ac=TRUE)),

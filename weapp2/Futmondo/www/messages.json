@@ -1,4 +1,108 @@
 {
+  "picks.no_upcoming": {
+    "en": "No upcoming round.",
+    "es-ES": "No hay ninguna jornada próxima."
+  },
+  "picks.unconfirmed": {
+    "en": "The next kickoff has not been confirmed.",
+    "es-ES": "Aún no se ha confirmado el próximo inicio de jornada."
+  },
+  "picks.starts": {
+    "en": "Round {round} starts {date}",
+    "es-ES": "La jornada {round} empieza el {date}"
+  },
+  "picks.not_open": {
+    "en": "Picks are not open yet.",
+    "es-ES": "Aún no se pueden guardar elecciones."
+  },
+  "picks.need_one": {
+    "en": "You still need to pick 1 player.",
+    "es-ES": "Aún tienes que elegir a 1 jugador."
+  },
+  "picks.need": {
+    "en": "You still need to pick {count} players.",
+    "es-ES": "Aún tienes que elegir a {count} jugadores."
+  },
+  "picks.one_saved": {
+    "en": "1 manager has saved picks.",
+    "es-ES": "1 participante ha guardado su selección."
+  },
+  "picks.saved_count": {
+    "en": "{count} managers have saved picks.",
+    "es-ES": "{count} participantes han guardado su selección."
+  },
+  "picks.round_admin": {
+    "en": "Round administrator",
+    "es-ES": "Administrador de la jornada"
+  },
+  "picks.admin_unknown": {
+    "en": "Administrator not recorded",
+    "es-ES": "Sin administrador registrado"
+  },
+  "picks.policy_owner": {
+    "en": "League administrator",
+    "es-ES": "Administrador de la liga"
+  },
+  "picks.policy_fixed": {
+    "en": "Fixed member",
+    "es-ES": "Un participante fijo"
+  },
+  "picks.policy_rotate": {
+    "en": "Rotate among league members",
+    "es-ES": "Rotar entre los participantes de la liga"
+  },
+  "picks.save_policy": {
+    "en": "Save administrator setting",
+    "es-ES": "Guardar el modo de administración"
+  },
+  "roles.title": {
+    "en": "LigaRadar league administration",
+    "es-ES": "Administración de la liga en LigaRadar"
+  },
+  "roles.league": {
+    "en": "League to administer",
+    "es-ES": "Liga que quieres administrar"
+  },
+  "roles.owner": {
+    "en": "Current league administrator",
+    "es-ES": "Administrador actual de la liga"
+  },
+  "roles.pending": {
+    "en": "Awaiting acceptance from",
+    "es-ES": "Pendiente de aceptación por"
+  },
+  "roles.waiting": {
+    "en": "Waiting for verified league membership and administrator details.",
+    "es-ES": "Esperando la verificación de la liga y los datos de administración."
+  },
+  "roles.successor": {
+    "en": "Choose a successor by in-game name",
+    "es-ES": "Elige al sucesor por su nombre en el juego"
+  },
+  "roles.nominate": {
+    "en": "Offer league administration",
+    "es-ES": "Ofrecer la administración de la liga"
+  },
+  "roles.withdraw": {
+    "en": "Withdraw offer",
+    "es-ES": "Retirar la propuesta"
+  },
+  "roles.accept": {
+    "en": "Accept league administration",
+    "es-ES": "Aceptar la administración de la liga"
+  },
+  "roles.decline": {
+    "en": "Decline offer",
+    "es-ES": "Rechazar la propuesta"
+  },
+  "roles.setup": {
+    "en": "Open game setup for this league",
+    "es-ES": "Abrir la configuración del juego para esta liga"
+  },
+  "roles.reload": {
+    "en": "Reload league administration",
+    "es-ES": "Recargar la administración de la liga"
+  },
   "picks.round_positions": {
     "en": "Eligible positions",
     "es-ES": "Posiciones permitidas"
@@ -2332,8 +2436,8 @@
     "es-ES": "Juega a los elegidos de la jornada"
   },
   "feature.pick_round.description": {
-    "en": "Find players on the club map. Admins can limit a round to one position, allow any mix, or require one of each. Save before kickoff and compete on official points.",
-    "es-ES": "Busca jugadores en el mapa de clubes. El administrador puede limitar la jornada a una posición, permitir cualquier combinación o exigir un jugador de cada posición. Guarda tu selección antes del primer partido y compite con los puntos oficiales."
+    "en": "Find players on the club map. Admins can limit a round to one position, allow any mix, or require one of each. League admins can invite a successor and choose a fixed or rotating round administrator. Check who runs the next round, how many managers have saved, and whether you still need to pick. Save before kickoff and compete on official points.",
+    "es-ES": "Busca jugadores en el mapa de clubes. El administrador puede limitar la jornada a una posición, permitir cualquier combinación o exigir un jugador de cada posición. El administrador de la liga puede invitar a un sucesor y elegir un administrador de jornada fijo o rotativo. Consulta quién administra la próxima jornada, cuántos participantes han guardado su selección y si te falta elegir. Guarda antes del primer partido y compite con los puntos oficiales."
   },
   "picks.title": {
     "en": "Pick of the Round",

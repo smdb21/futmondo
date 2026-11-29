@@ -45,9 +45,9 @@ testServer(server,{
 # New process/session-equivalent state re-reads the durable fake database.
 testServer(server,{
  session$setInputs(tabs='login',user='a');settle(session);stopifnot(nav$last_page()=='rivals')
- session$setInputs(user='restricted');settle(session);stopifnot(is.null(nav$last_page()))
+ session$setInputs(user='restricted');settle(session);stopifnot(nav$last_page()=='admin')
  session$setInputs(tabs='today');settle(session)
- session$setInputs(tabs='admin');settle(session);stopifnot(f$rows$restricted$page=='today')
+ session$setInputs(tabs='admin');settle(session);stopifnot(f$rows$restricted$page=='admin')
  session$setInputs(user='');settle(session)
  f$rows$restricted <- list(page='admin')
  session$setInputs(user='restricted',admin=TRUE);settle(session);stopifnot(nav$last_page()=='admin')

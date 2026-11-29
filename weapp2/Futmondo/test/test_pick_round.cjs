@@ -13,7 +13,10 @@ const { PGlite } = require('@electric-sql/pglite');
     assert.ok(schema.includes(positions));
     const modes=fs.readFileSync('scripts/migrations/20261129154330_pick_round_position_mode.sql','utf8');
     assert.ok(schema.includes(modes));
-    await db.exec(schema.replace(migration,'').replace(positions,'').replace(modes,''));
+    const roles=fs.readFileSync('scripts/migrations/20261129161105_league_administration.sql','utf8');
+    assert.ok(schema.includes(roles));
+    // Replay the upgrade from before the first game release. Later games may reference these tables.
+    await db.exec(schema.slice(0,schema.indexOf(roles)).replace(migration,'').replace(positions,'').replace(modes,''));
     await db.exec(migration);
     await db.exec(positions);
     await db.exec('SET ROLE service_role');
@@ -135,12 +138,104 @@ const { PGlite } = require('@electric-sql/pglite');
     assert.equal(result.scores.find(s=>s.round==='r2').points,null);
     await writeScore('p1',1,5,'2026-01-02');
     assert.equal(Number((await read(b)).scores.find(s=>s.id==='p1' && s.round==='r1').points),5);
+    await db.exec('RESET ROLE');
+    await db.exec(roles);
+    await db.exec('SET ROLE service_role');
+    const admin=async(actor,action,data={},superuser=false,league='league')=>
+      (await q('SELECT pick_admin($1,$2,$3,$4,$5) v',[actor,league,superuser,action,data]))[0].v;
+    let state=await admin(a,'read');
+    assert.equal(state.owner,a);
+    assert.equal((await admin(c,'read')).members.length,1);
+    error(await change(a,'role',{account:c,admin:true}));
+    error(await admin(c,'nominate',{account:b,revision:state.revision}));
+    ok(await admin(a,'nominate',{account:b,revision:state.revision}));
+    assert.equal((await admin(b,'read')).owner,a);
+    error(await admin(c,'accept',{revision:1}));
+    ok(await admin(b,'decline',{revision:1}));
+    ok(await admin('outside','nominate',{account:b,revision:2},true));
+    ok(await admin(a,'withdraw',{revision:3}));
+    error(await admin(b,'accept',{revision:3}));
+    ok(await admin(a,'nominate',{account:c,revision:4}));
+    ok(await admin(c,'accept',{revision:5}));
+    error(await admin(c,'accept',{revision:5}));
+    assert.equal((await admin(a,'read')).owner,c);
+    error(await change(a,'default',{count:3,previous:4}));
+    error(await admin('outside','directory'));
+    assert.equal((await admin('outside','directory',{},true)).leagues[0].id,'league');
+    error(await admin(a,'read',{},false,'foreign'));
+    const remoteState=await admin('outside','read',{},true);
+    assert.equal(remoteState.context.competition_id,'comp');
+    assert.equal((await admin(a,'read')).context,null);
+    error(await change('outside','entry',{round_id:'r1',players:['p1'],revision:0}));
+    const dates=[7,8,9,10].map(number=>({id:'g'+number,number,kickoff:new Date(Date.now()+number*100000).toISOString()}));
+    const game=async(actor,id=null,superuser=false)=>(await q('SELECT pick_read($1,$2,$3,$4,false,$5,$6) v',
+      [actor,'league','26',id,superuser,JSON.stringify(dates)]) )[0].v;
+    const newRound=(number)=>({...single,round_id:'g'+number,number,deadline:dates[number-7].kickoff,expected:2,
+      pool:{p1:four.p1,p2:four.p2}});
+    ok(await change(c,'policy',{mode:'rotate',revision:0,first:7}));
+    assert.deepEqual((await game(a)).assigned_rounds,['g7','g10']);
+    ok(await change(b,'draft',newRound(8)));
+    error(await change(b,'publish',newRound(7)));
+    ok(await change(a,'publish',newRound(7)));
+    ok(await submit(b,['p1','p2'],0,'g7'));
+    ok(await submit(b,['p2','p1'],1,'g7'));
+    let display=await game(b,'r1');
+    assert.equal(display.upcoming.entries,1);
+    assert.equal(display.upcoming.saved,true);
+    assert.equal(display.upcoming.manager,a);
+    assert.ok(display.entries.every(e=>e.round!=='g7'));
+    assert.equal((await game(a)).upcoming.saved,false);
+    ok(await change(c,'policy',{mode:'fixed',account:c,revision:1}));
+    assert.deepEqual((await game(b)).assigned_rounds,['g8']);
+    ok(await change(b,'publish',{...newRound(8),revision:1}));
+    assert.equal((await game(c,'g8')).rounds.find(r=>r.round_id==='g8').manager,b);
+    assert.equal((await game(c,'mid')).rounds.find(r=>r.round_id==='mid').manager,null);
+    const remoteChange=async(action,params)=>(await q('SELECT pick_change($1,$2,$3,$4,$5,true) v',
+      ['outside','league','26',action,params]))[0].v;
+    error(await remoteChange('entry',{round_id:'g7',players:['p1','p2'],revision:0}));
+    ok(await remoteChange('draft',newRound(9)));
+    assert.equal((await game('outside','g9',true)).rounds.find(r=>r.round_id==='g9').manager,c);
+    assert.ok((await game('outside','g7',true)).entries.every(e=>e.round!=='g7'));
+    const t=performance.now();
+    for(let i=0;i<10;i++) await game(a);
+    console.log('Mean game read with upcoming summary and assignments:',((performance.now()-t)/10).toFixed(2),'ms');
     await q('UPDATE worker_accounts SET verified_leagues=\'{}\' WHERE account_id IN ($1,$2)',[a,b]);
     error(await read(a)); ok(await change(c,'visit',{label:'C'}));
     assert.equal((await read(c)).admin,true);
     for(const role of ['anon','authenticated']){
-      assert.equal((await q("SELECT has_function_privilege($1,'pick_read(text,text,text,text,boolean)','execute') AS granted",[role]))[0].granted,false);
+      assert.equal((await q("SELECT has_function_privilege($1,'pick_read(text,text,text,text,boolean,boolean,jsonb)','execute') AS granted",[role]))[0].granted,false);
       assert.equal((await q("SELECT has_table_privilege($1,'pick_entries','select') AS granted",[role]))[0].granted,false);
+    }
+    await q("UPDATE pick_rounds SET deadline=clock_timestamp()-interval '1 hour' WHERE round_id IN ('g7','g8')");
+    assert.equal((await game(c)).upcoming.required,null);
+    assert.equal((await game(c)).upcoming.entries,0);
+    assert.equal((await read(c)).upcoming,null);
+    for (const id of [a,b]) await q("UPDATE worker_accounts SET verified_leagues=jsonb_set(verified_leagues,'{new}', $2::jsonb) WHERE account_id=$1",
+      [id,membership.league]);
+    const cold=(await q("SELECT pick_read('outside','new','26',NULL,false,true,'[]') v"))[0].v;
+    assert.equal(cold.default_count,1);
+    ok((await q("SELECT pick_change('outside','new','26','default',$1,true) v",[{count:2,previous:1}]))[0].v);
+    assert.equal((await q("SELECT count(*)::int n FROM pick_members WHERE league='new' AND admin"))[0].n,0);
+    const [firstVisit,secondVisit]=await Promise.all([a,b].map(id=>change(id,'visit',{label:'Same name'},'26','new')));
+    ok(firstVisit); ok(secondVisit);
+    state=await admin(a,'read',{},false,'new');
+    const successor=state.owner===a?b:a;
+    const founderState=await admin(state.owner,'read',{},false,'new');
+    assert.equal(founderState.members.length,2);
+    assert.equal(founderState.members[0].label,founderState.members[1].label);
+    ok(await admin(state.owner,'nominate',{account:successor,revision:founderState.revision},false,'new'));
+    const rev=(await admin(successor,'read',{},false,'new')).revision;
+    const decisions=await Promise.all(['accept','accept'].map(action=>admin(successor,action,{revision:rev},false,'new')));
+    assert.equal(decisions.filter(v=>v.ok).length,1);
+    assert.equal((await admin(successor,'read',{},false,'new')).owner,successor);
+    await q("UPDATE worker_accounts SET verified_leagues=verified_leagues-'new' WHERE account_id=$1",[successor]);
+    ok(await change(state.owner,'visit',{label:'Same name'},'26','new'));
+    assert.equal((await admin(state.owner,'read',{},false,'new')).owner,state.owner);
+    for (const fn of ['pick_admin(text,text,boolean,text,jsonb)','pick_change(text,text,text,text,jsonb,boolean)',
+      'pick_setup_snapshot(text,text,text,text,text)']) {
+      for (const role of ['anon','authenticated']) {
+        assert.equal((await q('SELECT has_function_privilege($1,$2,$3) AS ok',[role,fn,'execute']))[0].ok,false);
+      }
     }
     console.log('PASS membership, round rules, entry isolation, locking, score revisions and grants');
   } finally { await db.close(); }

@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## League ownership and round administrators (2026-11-29)
+
+Local SQL upgrade checks covered legacy multiple admins, consent and revision checks, cross-league access, hidden open selections, fixed and rotating assignments and out-of-order setup. Replacing an entry kept the saved-manager count at one. Chromium exercised nomination and acceptance by two synthetic managers, switching languages, a nonmember super admin opening a foreign league’s round setup, and the round summary at 320 and 1440 pixels. The focused game, Admin settings, navigation preferences, bilingual catalogue and offline lifecycle checks passed. The lifecycle exercised 14 checks plus nine tabs.
+
+The upcoming summary uses one indexed count inside the existing game read. The small PGlite fixture averaged about 1.5 ms across ten game reads with assignments and a summary. The ordinary member Admin view uses one asynchronous role read on activation. The super admin additionally loads the league directory and requests shared snapshots only when opening the game setup. Navigation introduces no Futmondo request or new poll. Production latency, hosted migration and deployment remain unverified.
+
 ## Per-round position rules (2026-11-29)
 
 Chromium exercised an admin choosing midfielders, narrowing exclusions, saving and reopening the draft, publishing it and opening the fixed-position picker. The English and Spanish labels switched in place. A pool with three represented roles blocked a four-position publication. A pool covering all four accepted publication and a saved four-player entry. Changing the eligibility rule reused the catalog and added zero game reads. The round selector now redraws when its choices change, and the draft form waits for the requested round’s response. This resolved repeated round reads and lost edits when switching immediately after opening Configuration.

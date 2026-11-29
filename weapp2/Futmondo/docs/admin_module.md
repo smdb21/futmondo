@@ -1,5 +1,13 @@
 # Administration
 
+## League administration
+
+Every signed-in manager can open **Admin** to see their selected league’s administrator by Futmondo team name. The first verified LigaRadar visitor becomes its owner. The owner can offer the role to another verified visitor, withdraw the offer or replace it. The nominee accepts or declines on the same page. Acceptance changes ownership in one transaction. Duplicate names in the picker have account identifiers for disambiguation.
+
+The super admin identified by the server’s `admin` environment variable has a league selector for ownership and game setup. It includes leagues they do not play in. Remote game setup uses stored fixture, club and player observations for the selected championship and season. Site controls, worker monitoring, database operations and the existing official league diagnostics still require super-admin authorization.
+
+`pick_admin` supports directory, read, nominate, withdraw, accept and decline. The server supplies the actor and elevated status. The database checks current membership and a league-specific revision for each transfer action. Only the nominee can accept. The picker and round-admin policy share the existing verified-visitor roster. [Game permissions](pick_of_the_round.md#enrollment-and-permissions)
+
 Users manage their own display timezone under **Home → Account settings → Display timezone**, with an automatically detected default and Spain (`Europe/Madrid`) as the fallback when detection is unavailable. The former Admin user-timezone directory and editor have been removed. See [personal timezone contracts and verification](timezone_preferences.md).
 
 `admin_UI(id)` and `admin_Server(id, is_module_active, login_token, championship_id, user_team_id, user_teams_RV)` expose explicit database diagnostics to the configured administrator. Every operation rechecks the authenticated account and active module. Reset confirmation captures the current account/league; changing context invalidates it.

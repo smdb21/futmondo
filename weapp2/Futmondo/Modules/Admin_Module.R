@@ -144,10 +144,137 @@ admin_league_settings_status <- function(stale=FALSE,status=NULL,error=NULL,obse
   error=!pending&&(!is.null(error)||status%in%c("unavailable","error")),pending=pending)
 }
 
+league_admin_server <- function(input, output, session, login, league, active, super, enrolled, store) {
+  ns <- session$ns
+  directory <- reactiveVal(NULL)
+  panel <- reactiveVal(NULL)
+  issue <- reactiveVal(NULL)
+  revision <- reactiveVal(0L)
+  remote <- reactiveVal(NULL)
+  reads <- 0L
+  directory_reads <- 0L
+  owner <- paste0(session$token,":league-admin")
+  identity <- reactive({
+    if (!isTRUE(active()) || !valid_login(login())) return(NULL)
+    login()[["userid"]]
+  })
+  request <- function(actor,id,action,data=list()) store("pick_admin",list(p_actor=actor,p_league=id,
+    p_super=isTRUE(isolate(super())),p_action=action,p_data=data),owner)
+  observe({
+    actor <- identity()
+    elevated <- super()
+    active_league <- if (!is.null(actor)) tryCatch(league(),shiny.silent.error=function(e) NULL)
+    input$reload_roles
+    directory_reads <<- directory_reads+1L
+    serial <- directory_reads
+    directory(NULL)
+    if (is.null(actor) || !elevated) return()
+    promises::then(request(actor,active_league %||% "","directory"),function(v) {
+      if (serial==directory_reads && identical(actor,isolate(identity()))) directory(v$leagues)
+      NULL
+    },function(e) { if (serial==directory_reads) issue("Game data could not be loaded. Reload to retry."); NULL })
+    invisible(NULL)
+  })
+  output$managed_leagues <- renderUI({
+    req(identity(),super())
+    choices <- directory()
+    if (!length(choices)) return(NULL)
+    ids <- pick_field(choices,"id")
+    mine <- tryCatch(league(),shiny.silent.error=function(e) NULL)
+    selectInput(ns("managed_league"),fm_msg("roles.league"),setNames(ids,pick_field(choices,"label")),
+      selected=intersect(c(isolate(input$managed_league),mine,ids),ids)[1L])
+  })
+  scope <- reactive({
+    actor <- identity()
+    if (is.null(actor)) return(NULL)
+    if (super()) {
+      id <- input$managed_league
+      if (!length(id) || !id %in% pick_field(directory(),"id")) return(NULL)
+    } else {
+      id <- league()
+      if (!identical(enrolled()$account_id,actor) || !identical(enrolled()$championship_id,id)) return(NULL)
+    }
+    list(actor=actor,id=id)
+  })
+  observe({
+    ctx <- scope()
+    revision(); input$reload_roles
+    reads <<- reads+1L
+    serial <- reads
+    panel(NULL); remote(NULL); issue(NULL)
+    if (is.null(ctx)) return()
+    current <- function() serial==reads && identical(ctx,isolate(scope()))
+    promises::then(request(ctx$actor,ctx$id,"read"),function(v) {
+      if (current()) { if (is.null(v$error)) panel(c(list(scope=ctx),v)) else issue(v$error) }
+      NULL
+    },function(e) { if (current()) issue("Game data could not be loaded. Reload to retry."); NULL })
+    invisible(NULL)
+  })
+  output$roles <- renderUI({
+    req(identity())
+    if (!is.null(issue())) return(tags$p(role="status",fm_known_message(issue())))
+    s <- panel()
+    if (is.null(s) || !identical(scope(),s$scope)) return(tags$p(fm_msg("roles.waiting")))
+    choices <- pick_member_choices(s$members)
+    label <- function(account) {
+      index <- match(account %||% "",choices)
+      if (is.na(index)) fm_msg("picks.admin_unknown") else names(choices)[index]
+    }
+    stamp <- paste(s$scope$actor,s$scope$id,s$revision,sep="/")
+    button <- function(action) tags$button(type="button",class="btn btn-default",`data-input`=ns("role_action"),
+      `data-action`=action,`data-stamp`=stamp,onclick=
+      "Shiny.setInputValue(this.dataset.input,{action:this.dataset.action,stamp:this.dataset.stamp},{priority:'event'})",
+      fm_msg(paste0("roles.",action)))
+    candidates <- choices[!choices %in% s$owner]
+    tagList(tags$p(fm_msg("roles.owner")," · ",label(s$owner)),
+      if (!is.null(s$nominee)) tags$p(fm_msg("roles.pending")," · ",label(s$nominee)),
+      if (isTRUE(s$manage) && length(candidates)) tagList(
+        selectInput(ns("nominee"),fm_msg("roles.successor"),candidates),button("nominate")),
+      if (isTRUE(s$manage) && !is.null(s$nominee)) button("withdraw"),
+      if (identical(s$nominee,s$scope$actor)) tagList(button("accept"),button("decline")),
+      if (super() && !is.null(s$context)) button("setup"))
+  })
+  observeEvent(input$role_action,{
+    s <- req(panel()); ctx <- req(scope()); cmd <- input$role_action
+    req(identical(s$scope,ctx),identical(cmd$stamp,paste(ctx$actor,ctx$id,s$revision,sep="/")))
+    if (identical(cmd$action,"setup")) {
+      req(super(),s$context,identical(s$context$championship_id,ctx$id)); remote(s$context); return()
+    }
+    req(cmd$action %in% c("nominate","withdraw","accept","decline"))
+    if (cmd$action %in% c("nominate","withdraw")) req(isTRUE(s$manage)) else req(identical(ctx$actor,s$nominee))
+    payload <- list(revision=s$revision)
+    if (cmd$action=="nominate") { req(input$nominee %in% pick_field(s$members,"account")); payload$account <- input$nominee }
+    promises::then(request(ctx$actor,ctx$id,cmd$action,payload),function(v) {
+      if (identical(isolate(scope()),ctx)) {
+        if (!isTRUE(v$ok)) showNotification(fm_known_message(v$error),type="warning")
+        revision(isolate(revision())+1L)
+      }
+      NULL
+    },function(e) { if (identical(isolate(scope()),ctx)) issue("Save could not be confirmed. Reload to check the stored value."); NULL })
+    invisible(NULL)
+  })
+  remote_context <- reactive({
+    ctx <- scope(); r <- remote()
+    if (super() && !is.null(r) && identical(ctx$id,r$championship_id)) r
+  })
+  output$remote_game <- renderUI({
+    req(remote_context())
+    picks_UI(ns("remote_game_setup"),setup_only=TRUE)
+  })
+  picks_Server("remote_game_setup",login,league,function() NULL,function() NULL,
+    reactive(if (is.null(remote_context())) "" else "picks"),function() NULL,NULL,store,remote_context)
+}
+
 admin_UI <- function(id) {
  ns<-NS(id)
- section<-function(title,...)tags$section(class="fm-admin-section",h2(title),...)
  tags$div(class="fm-admin",admin_settings_styles(),
+   tags$section(class="fm-admin-section",h2(fm_msg("roles.title")),uiOutput(ns("managed_leagues")),
+     uiOutput(ns("roles")),actionButton(ns("reload_roles"),fm_msg("roles.reload")),uiOutput(ns("remote_game"))),
+   uiOutput(ns("site_controls")))
+}
+admin_site_UI <- function(ns) {
+ section<-function(title,...)tags$section(class="fm-admin-section",h2(title),...)
+ tagList(
   section("App access",uiOutput(ns("access_control"))),
   section("Worker activity",uiOutput(ns("worker_monitor"))),
   section("League settings",uiOutput(ns("league_settings"))),
@@ -166,10 +293,17 @@ admin_UI <- function(id) {
    selectInput(ns("award_round"),fm_msg("ui.round_to_refresh"),choices=character()),actionButton(ns("btn_refresh_selected_award"),fm_msg("ui.refresh_selected_round")),
    uiOutput(ns("awards_progress")),reactable::reactableOutput(ns("awards_coverage"))))
 }
-admin_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,user_teams_RV,is_admin=NULL,refresh_trigger=NULL,league_settings_source=NULL,retry_league_settings=NULL) {
+admin_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,user_teams_RV,is_admin=NULL,refresh_trigger=NULL,league_settings_source=NULL,retry_league_settings=NULL,enrolled=NULL,role_store=pick_rpc,retry_enrollment=NULL) {
  moduleServer(id,function(input,output,session){
   ns<-session$ns
   authorized<-reactive(valid_login(login_token()) && if(is.function(is_admin))isTRUE(is_admin())else if(!is.null(is_admin))isTRUE(is_admin)else is_authorized_admin(login_token()))
+  output$site_controls <- renderUI({ req(authorized()); admin_site_UI(ns) })
+  if (is.function(enrolled)) {
+    league_admin_server(input,output,session,login_token,championship_id,is_module_active,authorized,enrolled,role_store)
+    observeEvent(input$reload_roles,{
+      if (isTRUE(is_module_active()) && valid_login(login_token()) && is.null(enrolled()) && is.function(retry_enrollment)) retry_enrollment()
+    })
+  }
   fm_admin_access(session,login_token,reactive(isTRUE(is_module_active()) && isTRUE(authorized())))
   fm_admin_worker_monitor(session,login_token,reactive(isTRUE(is_module_active()) && isTRUE(authorized())))
   pending_restart <- reactiveVal(NULL)

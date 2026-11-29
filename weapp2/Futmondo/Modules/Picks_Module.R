@@ -158,13 +158,58 @@ pick_section_tile <- function(ns, section, glyph, label, disabled = FALSE) {
     tags$span(class = "fm-home-tile-copy", tags$strong(fm_msg(label))))
 }
 
-picks_UI <- function(id) {
+pick_member_choices <- function(members) {
+  ids <- pick_field(members, "account")
+  labels <- pick_field(members, "label")
+  same <- duplicated(labels) | duplicated(labels, fromLast=TRUE)
+  labels[same] <- paste0(labels[same], " (", ids[same], ")")
+  setNames(ids, labels)
+}
+
+pick_future_calendar <- function(rows, ctx) {
+  empty <- data.frame(id=character(), number=integer(), kickoff=character())
+  result <- list(rows=empty, complete=FALSE)
+  evidence <- attr(rows, "fixture_calendar")
+  fields <- c("account_id","championship_id","competition_id","season")
+  if (!is.data.frame(rows) || !nrow(rows) || !all(c("round_id","round_number","is_finished","first_kickoff") %in% names(rows)) ||
+      !identical(evidence$status, "ok") || !all(vapply(fields,function(k)
+        identical(evidence$scope[[k]], ctx[[k]]),logical(1))) ||
+      !isTRUE(evidence$valid_until > as.numeric(Sys.time())) || nzchar(fm_scalar(evidence$refresh_error,""))) return(result)
+  coverage <- evidence$matches$rounds
+  pending <- !rows$is_finished %in% TRUE & !(rows$partially_played %||% rep(FALSE,nrow(rows))) %in% TRUE
+  verified <- rows$round_id %in% coverage$round_id[coverage$complete %in% TRUE] &
+    !is.na(fm_time(rows$first_kickoff)) & is.finite(rows$round_number)
+  use <- which(pending & verified & fm_time(rows$first_kickoff) > Sys.time())
+  result$rows <- data.frame(id=rows$round_id[use], number=rows$round_number[use], kickoff=rows$first_kickoff[use])
+  result$complete <- isTRUE(attr(rows,"catalog_complete")) && all(verified[pending])
+  result
+}
+
+pick_manager_UI <- function(members, account) {
+  choices <- pick_member_choices(members)
+  manager <- names(choices)[match(account %||% "",choices)]
+  tags$p(fm_msg("picks.round_admin"), " · ",
+    if (!length(manager) || is.na(manager)) fm_msg("picks.admin_unknown") else manager)
+}
+
+pick_upcoming_UI <- function(state, complete) {
+  r <- state$upcoming
+  if (is.null(r)) return(tags$p(fm_msg(if (complete) "picks.no_upcoming" else "picks.unconfirmed")))
+  tags$section(class="well well-sm", tags$h3(fm_msg("picks.starts", round=r$number, date=fm_date_arg(r$kickoff))),
+    tags$p(if (is.null(r$required)) fm_msg("picks.not_open") else if (isTRUE(r$saved)) fm_msg("picks.entry_saved")
+      else if (r$required==1L) fm_msg("picks.need_one") else fm_msg("picks.need", count=r$required)),
+    tags$p(if (identical(as.integer(r$entries),1L)) fm_msg("picks.one_saved") else fm_msg("picks.saved_count", count=r$entries)),
+    pick_manager_UI(state$members,r$manager))
+}
+
+picks_UI <- function(id, setup_only=FALSE) {
   ns <- NS(id)
   tags$div(`data-fm-game` = "picks", singleton(tags$head(includeScript("www/pick-exclusions.js"))),
     htmltools::htmlDependency("fm-pick-picker", "1.0.0", src=normalizePath("www/pick-picker"),
       script="pick-picker.js", stylesheet="pick-picker.css"),
     tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
-    conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
+    if (!setup_only) conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
+      uiOutput(ns("upcoming")),
       tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text("picks.title"),
         `data-fm-aria-label` = "picks.title",
         pick_section_tile(ns, "standings", "trophy", "picks.season_standings"),
@@ -173,7 +218,7 @@ picks_UI <- function(id) {
         uiOutput(ns("config_tile"), class = "fm-game-config-tile"),
         pick_section_tile(ns, "instructions", "book-open", "picks.instructions"))),
     conditionalPanel("output.section && output.section !== 'menu'", ns = ns,
-      actionButton(ns("back"), fm_msg("picks.game_menu"), icon = icon("arrow-left")),
+      if (!setup_only) actionButton(ns("back"), fm_msg("picks.game_menu"), icon = icon("arrow-left")),
       conditionalPanel("['entry', 'results', 'config'].includes(output.section)", ns = ns, uiOutput(ns("choose"))),
       conditionalPanel("output.section === 'entry'", ns = ns,
         tags$h3(fm_msg("picks.make_picks")), uiOutput(ns("entry"))),
@@ -190,12 +235,17 @@ picks_UI <- function(id) {
     actionButton(ns("retry"), fm_msg("picks.reload_game")))
 }
 
-picks_Server <- function(id, login, league, team, team_name, page, calendar, refresh, store = pick_rpc) {
+picks_Server <- function(id, login, league, team, team_name, page, calendar, refresh, store = pick_rpc, remote_context = NULL) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     context <- reactive({
       auth <- login()
       if (!valid_login(auth)) return(NULL)
+      if (is.function(remote_context)) {
+        admin_ctx <- remote_context()
+        if (!is_authorized_admin(auth) || is.null(admin_ctx)) return(NULL)
+        return(c(list(account_id=auth[["userid"]]), admin_ctx))
+      }
       league_context_revision()
       ctx <- resource_context(auth, league(), team())
       ctx[c("account_id","championship_id","season","competition_id","scoring_version")]
@@ -210,9 +260,10 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     chosen <- reactiveVal(NULL)
     active <- reactive(identical(page(), "picks"))
     selected_section <- reactiveVal("menu")
-    admin <- reactive(isTRUE(view()$admin) && !is.null(visited()) && identical(context(), visited()))
+    admin <- reactive((isTRUE(view()$admin) || length(view()$assigned_rounds)>0L) && !is.null(visited()) && identical(context(), visited()))
     section <- reactive({
       value <- selected_section()
+      if (is.function(remote_context) && active()) return("config")
       if (!active() || (value == "config" && !admin())) "menu" else value
     })
     observeEvent(active(), { if (!active()) selected_section("menu") }, ignoreNULL = FALSE)
@@ -232,10 +283,13 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     session$onSessionEnded(function() { closed <<- TRUE })
     matches <- function(ctx) !closed && identical(isolate(context()), ctx)
     bump <- function() reload(isolate(reload()) + 1L)
-    args <- function(ctx) list(p_actor = ctx$account_id, p_league = ctx$championship_id, p_season = ctx$season)
+    args <- function(ctx) list(p_actor = ctx$account_id, p_league = ctx$championship_id, p_season = ctx$season, p_super = is_authorized_admin(login()))
+    member_label <- reactive(tryCatch(fm_scalar(team_name(),""),shiny.silent.error=function(e) ""))
     visit <- function(ctx) {
+      label <- req(member_label())
+
       promises::then(store("pick_change", c(args(ctx), list(p_action = "visit",
-        p_data = list(label = fm_scalar(team_name(), ctx$account_id)))), owner), function(v) {
+        p_data = list(label = label))), owner), function(v) {
         if (matches(ctx)) {
           if (isTRUE(v$ok)) visited(ctx) else message(v$error %||% "Membership could not be verified.")
         }
@@ -246,12 +300,68 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       ctx <- context()
       selected_section("menu")
       visited(NULL); view(NULL); summary(NULL); scoring(list()); chosen(NULL); busy(FALSE); message("")
-      if (!is.null(ctx)) visit(ctx)
+      if (!is.null(ctx) && is.function(remote_context)) visited(ctx)
     }, ignoreNULL = FALSE)
+    if (!is.function(remote_context)) {
+      observeEvent(list(context(),member_label()),{
+        ctx <- req(context())
+        visit(ctx)
+        invisible(NULL)
+      })
+      # A first login may precede the worker's durable membership confirmation.
+      # Recheck on its existing poll only while this specific verification is pending.
+      observeEvent({
+        ctx <- req(context())
+        req(identical(message(),"League membership is awaiting verification."),is.null(visited()))
+        fm_worker_account_state(ctx$account_id)$status_revision()
+      }, {
+        visit(req(context()))
+        invisible(NULL)
+      },ignoreInit=TRUE)
+    }
     refresh_game <- function() {
       if (is.null(isolate(visited()))) visit(req(isolate(context()))) else bump()
     }
     observeEvent(input$retry, refresh_game())
+    # Remote setup reads only shared, persisted game inputs, under the actual super admin.
+    source_reload <- reactiveVal(0L)
+    if (is.function(remote_context)) observeEvent(input$retry,source_reload(isolate(source_reload())+1L))
+    remote_snapshot <- function(handler, needed) {
+      value <- reactiveVal(NULL)
+      generation <- 0L
+      enabled <- resource_display_source(session,function() !is.null(context()) && isTRUE(needed()))
+      observe({
+        ctx <- context()
+        source_reload()
+        value(NULL)
+        generation <<- generation + 1L
+        request <- generation
+        if (!is.function(remote_context) || is.null(ctx) || !isTRUE(enabled())) return()
+        params <- list(p_league=ctx$championship_id,p_season=ctx$season,p_competition=ctx$competition_id,
+          p_scoring=ctx$scoring_version,p_handler=handler)
+        read <- promises::then(store("pick_setup_snapshot",params,owner), function(v) {
+          if (matches(ctx) && request==generation && !is.null(v$manifest)) {
+            item <- fm_worker_restore(v,v$manifest$account_id)
+            value(list(data=item$data,context=item$manifest$context,status=item$manifest$status,
+              observed_at=item$manifest$observed_at,freshness=if (fm_time(item$manifest$valid_until)>Sys.time()) "fresh" else "stale"))
+          }
+          NULL
+        })
+        promises::catch(read,function(e) { if (matches(ctx) && request==generation) message("Game data could not be loaded. Reload to retry."); NULL })
+        invisible(NULL)
+      })
+      value
+    }
+    if (is.function(remote_context)) {
+      remote_calendar <- remote_snapshot("get_finished_rounds",active)
+      calendar <- reactive(remote_calendar()$data)
+    }
+    calendar_scope <- reactive(if (is.function(remote_context)) remote_calendar()$context else context())
+    schedule <- resource_display_source(session,function() {
+      req(active())
+      rows <- tryCatch(calendar(),shiny.silent.error=function(e) NULL)
+      pick_future_calendar(rows,calendar_scope())
+    })
     read_game <- function() {
       ctx <- visited()
       target <- chosen()
@@ -263,7 +373,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       seq <- serial
       current <- function() matches(ctx) && seq == serial && (if (home) identical(isolate(page()), "games") else isTRUE(isolate(active())))
       promises::then(store("pick_read", c(args(ctx), list(p_round = if (home) NULL else target,
-        p_home = home)), owner), function(v) {
+        p_home = home,p_calendar = if (home) list() else schedule()$rows)), owner), function(v) {
         if (!current()) return(NULL)
         if (!is.null(v$error)) { view(NULL); summary(NULL); message(v$error); return(NULL) }
         if (home) summary(v) else {
@@ -294,6 +404,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       open <- if (home) list(s) else s$rounds
       dates <- vapply(Filter(function(r) !is.null(r$required) && !isTRUE(r$locked), open),
         `[[`, character(1), "deadline")
+      if (!home && !is.null(s$upcoming$kickoff)) dates <- c(dates,s$upcoming$kickoff)
       if (!length(dates)) return()
       seconds <- min(as.numeric(fm_time(dates))) - as.numeric(Sys.time())
       if (seconds <= 0) {
@@ -314,12 +425,17 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         fm_known_message(if (!is.null(s$own)) "Entry saved" else if (isTRUE(s$locked)) "No pick" else "Choose players"))
     })
     current <- reactive({ req(active(), identical(context(), visited())); req(view()) })
+    output$upcoming <- renderUI({
+      req(section()=="menu")
+      pick_upcoming_UI(current(), schedule()$complete)
+    })
     future_rounds <- resource_display_source(session, function() {
-      req(active(), isTRUE(current()$admin))
+      req(active(), admin())
       rows <- calendar()
       if (!is.data.frame(rows) || !all(c("round_id","round_number","first_kickoff") %in% names(rows))) return(data.frame())
       good <- fm_time(rows$first_kickoff) > Sys.time() & is.finite(rows$round_number) &
         !rows$is_finished %in% TRUE & !rows$round_id %in% rows$round_id[rows$partially_played %in% TRUE]
+      if (!isTRUE(current()$admin)) good <- good & rows$round_id %in% pick_ids(current()$assigned_rounds)
       data.frame(round_id=rows$round_id[which(good)], round_number=rows$round_number[which(good)],
         first_kickoff=rows$first_kickoff[which(good)])
     })
@@ -327,6 +443,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       s <- current()
       configuring <- section() == "config" && admin()
       rounds <- if (configuring) s$rounds else Filter(function(r) !is.null(r$required), s$rounds)
+      if (configuring && !isTRUE(s$admin)) rounds <- Filter(function(r) r$round_id %in% pick_ids(s$assigned_rounds),rounds)
       all <- setNames(pick_field(rounds, "round_id"), paste("Round", pick_field(rounds, "number"))[seq_along(rounds)])
       if (configuring) {
         rows <- future_rounds()
@@ -350,14 +467,24 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       found <- Filter(function(r) identical(r$round_id, id), current()$rounds)
       if (length(found)) found[[1]] else NULL
     })
+    league_settings <- resource_display_source(session,function() {
+      s <- current()
+      s[c("admin","members","default_count","default_positions","game_policy","fixed_manager","policy_revision")]
+    })
     # Stamp each action with the displayed league, round and saved revisions.
     stamp <- function(action) {
-      s <- current(); ctx <- context()
+      ctx <- context()
+      if (action %in% c("policy","default")) {
+        cfg <- league_settings()
+        return(paste(ctx$account_id,ctx$championship_id,ctx$season,cfg$default_count,
+          isTRUE(cfg$default_positions),cfg$policy_revision %||% 0L,action,sep="/"))
+      }
+      s <- current()
       round <- chosen() %||% ""
       config <- Filter(function(r) identical(r$round_id,round), s$rounds)
       revision <- if (length(config)) config[[1]]$revision else 0L
       paste(ctx$account_id, ctx$championship_id, ctx$season, round, s$default_count, isTRUE(s$default_positions),
-        revision, s$own$revision %||% 0L, action, sep = "/")
+        s$policy_revision %||% 0L, revision, s$own$revision %||% 0L, action, sep = "/")
     }
     pick_button <- function(action, label, disabled = FALSE) tags$button(type = "button",
       class = "btn btn-default", disabled = if (disabled) "disabled", `data-input` = ns("command"),
@@ -456,7 +583,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       detail <- report()$rounds[[target()]]
       played <- pick_field(detail$lines, "account")
       missed <- Filter(function(m) !(m$account %in% played) && fm_time(m$joined) <= fm_time(s$deadline), s$members)
-      tagList(tags$h3(fm_msg("picks.round_results")), if (!length(played)) tags$p(fm_msg("picks.no_entries")),
+      tagList(tags$h3(fm_msg("picks.round_results")), pick_manager_UI(s$members,rule()$manager), if (!length(played)) tags$p(fm_msg("picks.no_entries")),
         lapply(detail$lines, function(line) {
           tags$p(tags$strong(line$label), " · ", if (is.finite(line$total)) line$total else "Pending",
             tags$br(), named_players(line$players, line$points))
@@ -479,25 +606,34 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
           tags$td(if (is.finite(table$Points[i])) table$Points[i] else fm_known_message("Pending")),
           tags$td(fm_known_message(table$Status[i])))))))
     })
+    first_unstarted <- reactive({
+      upcoming <- schedule()$rows
+      remaining <- upcoming$number[!upcoming$id %in% pick_field(current()$rounds,"round_id")]
+      if (length(remaining)) min(remaining)
+    })
     output$settings <- renderUI({
-      s <- current()
+      s <- league_settings()
       if (!isTRUE(s$admin)) return(NULL)
       members <- Filter(function(m) isTRUE(m$active), s$members)
-      labels <- vapply(members, function(m) paste0(m$label, if (m$admin) " (admin)"), character(1))
       tags$details(tags$summary(fm_msg("picks.league_settings_and_admins")),
         conditionalPanel("!input.default_positions", ns=ns,
           numericInput(ns("default_count"), fm_msg("picks.default_players_per_manager"), s$default_count, min=1, step=1)),
         checkboxInput(ns("default_positions"), fm_msg("picks.position_setting"), isTRUE(s$default_positions)),
         uiOutput(ns("save_default")),
-        selectInput(ns("member"), fm_msg("picks.league_member"), setNames(pick_field(members,"account"),labels)),
-        pick_button("grant","Appoint admin"), pick_button("revoke","Remove admin role"))
+        radioButtons(ns("policy"),fm_msg("picks.round_admin"),choiceValues=c("owner","fixed","rotate"),
+          choiceNames=lapply(c("owner","fixed","rotate"),function(mode) fm_msg(paste0("picks.policy_",mode))),
+          selected=s$game_policy %||% "owner"),
+        conditionalPanel("input.policy === 'fixed'",ns=ns,
+          selectInput(ns("member"),fm_msg("picks.league_member"),pick_member_choices(members),selected=s$fixed_manager)),
+        pick_button("policy","Save administrator setting"))
     })
     default_count <- reactive(if (isTRUE(input$default_positions)) 4L else input$default_count)
     output$save_default <- renderUI({
       tagList(if (isTRUE(input$default_positions)) tags$p(fm_msg("picks.four_roles")),
         pick_button("default", "Save league default", !pick_count_valid(default_count()) || busy()))
     })
-    editing_draft <- reactive(section() == "config" && admin() && is.null(rule()$required))
+    may_edit <- reactive(isTRUE(current()$admin) || target() %in% pick_ids(current()$assigned_rounds))
+    editing_draft <- reactive(section() == "config" && admin() && may_edit() && is.null(rule()$required))
     needs_legacy_catalog <- reactive({
       s <- current()
       section() %in% c("entry","results") && identical(s$round_id, target()) &&
@@ -509,6 +645,10 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       is_active = editing_draft, state_only = TRUE)
     catalog_state <- reactive({ req(editing_draft()); catalog_read(login = login(), championship_id = league()) })
     directory_state <- reactive({ req(editing_draft()); directory_read(login = login(), championship_id = league()) })
+    if (is.function(remote_context)) {
+      catalog_state <- remote_snapshot("get_championship_players",editing_draft)
+      directory_state <- remote_snapshot("get_real_clubs",editing_draft)
+    }
     catalog <- resource_display_source(session, function() pick_catalog(catalog_state(), directory_state()))
     catalog_display <- reactive(pick_display(req(catalog())))
     previous <- reactive({
@@ -519,7 +659,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     })
     output$draft <- renderUI({
       s <- current()
-      if (!isTRUE(s$admin) || !is.null(rule()$required)) return(NULL)
+      if (!may_edit() || !is.null(rule()$required)) return(NULL)
       dates <- future_rounds()
       if (!target() %in% dates$round_id) return(tags$p(fm_msg("picks.waiting_for_a_verified_future_first_kickoff")))
       all <- catalog()
@@ -618,9 +758,13 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       s <- current()
       req(if (identical(action, "entry")) section() == "entry" else section() == "config" && admin())
       payload <- switch(action,
-        default = { req(pick_count_valid(default_count())); list(count=default_count(),previous=s$default_count,
+        default = { req(isTRUE(s$admin), pick_count_valid(default_count())); list(count=default_count(),previous=s$default_count,
           distinct_positions=isTRUE(input$default_positions),previous_positions=isTRUE(s$default_positions)) },
-        grant = , revoke = list(account=req(input$member),admin=identical(action,"grant")),
+        policy = {
+          req(isTRUE(s$admin), input$policy %in% c("owner","fixed","rotate"))
+          list(mode=input$policy,account=if(input$policy=="fixed") req(input$member),
+            first=if(input$policy=="rotate") first_unstarted(),revision=s$policy_revision)
+        },
         entry = {
           req(identical(s$round_id,target()), !isTRUE(s$locked), length(unique(input$players))==s$required,
             all(input$players %in% names(s$pool)),
@@ -628,12 +772,12 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
           list(round_id=target(), players=I(input$players), revision=s$own$revision %||% 0L)
         },
         draft = , publish = {
-          req(isTRUE(s$admin), is.null(rule()$required),pick_count_valid(count()))
+          req(may_edit(), is.null(rule()$required),pick_count_valid(count()))
           dates <- future_rounds()
           row <- dates[dates$round_id==target(), , drop=FALSE]
           req(nrow(row)==1L)
           kickoff <- fm_time(row$first_kickoff)
-          fixtures <- lineup_fixture_view(calendar(), list(id=target()), ctx)
+          fixtures <- lineup_fixture_view(calendar(), list(id=target()), calendar_scope())
           if (!isTRUE(fixtures$complete) || isTRUE(fixtures$stale) ||
               !isTRUE(kickoff > Sys.time()) || !isTRUE(min(fm_time(fixtures$rows$kickoff)) == kickoff)) {
             message("A complete, current fixture schedule is required to save the round."); return()
@@ -647,7 +791,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
             fields <- c("name","club","club_label","position","logo")
             setNames(lapply(seq_len(nrow(rows)), function(i) as.list(rows[i,fields,drop=FALSE])), rows$id)
           }
-          list(round_id=target(), number=row$round_number, deadline=pick_stamp(kickoff),
+          list(round_id=target(), number=row$round_number, first=first_unstarted(), deadline=pick_stamp(kickoff),
             competition_id=ctx$competition_id, scoring_version=ctx$scoring_version,
             clubs=I(intersect(as.character(input$clubs), catalog()$club)), exclusions=I(excluded_players()),
             override=if(round_mode() != "distinct" && isTRUE(input$override_on)) count(), expected=count(),
@@ -656,9 +800,8 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
             pool=pool)
         })
       req(!is.null(payload))
-      op <- if (action %in% c("grant","revoke")) "role" else action
       busy(TRUE); message("Saving…")
-      promises::then(store("pick_change", c(args(ctx),list(p_action=op,p_data=payload)),owner), function(v) {
+      promises::then(store("pick_change", c(args(ctx),list(p_action=action,p_data=payload)),owner), function(v) {
         if (matches(ctx)) {
           busy(FALSE)
           if (isTRUE(v$ok)) { showNotification(fm_known_message("Saved"), type="message"); bump() } else message(v$error %||% "Save was not confirmed. Reload the game.")
@@ -669,6 +812,6 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         NULL
       })
     })
-    list(home = home_text, refresh = refresh_game)
+    list(home = home_text, refresh = refresh_game, enrolled = visited)
   })
 }
