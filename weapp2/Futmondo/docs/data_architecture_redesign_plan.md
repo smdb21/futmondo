@@ -2920,3 +2920,7 @@ Implemented a browser-local English and Spanish (Spain) selector and a shared pr
 ## Player table labels and sidebar fit · 2026-11-28
 
 Corrected Spanish player table headings and dynamic club, position and fantasy-owner filters. Reactable now distinguishes a custom header from its styling class. The complete awards link wraps within the existing sidebar. [Display-language contract](language.md)
+
+## Rival history and table controls · 2026-11-28
+
+Implemented and verified bilingual rival history tabs, round reward labels and Reactable row controls. The Spanish awards page title is independent of the sidebar label. [Language contract](language.md)

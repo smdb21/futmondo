@@ -328,6 +328,36 @@ rivals_display_text <- function(text) {
 rivals_display_timezone <- function(timezone) {
   if(is.character(timezone)&&length(timezone)==1L&&!is.na(timezone)&&timezone%in%fm_timezones())timezone else "Europe/Madrid"
 }
+# Keep settlement identifiers verbatim, including split payments such as 8.1.
+rivals_bonus_message <- function(kind, component, round, settlement, points, place, tied, excluded) {
+  msg <- function(key, ...) list(type = "message", key = key, args = list(...))
+  split_payment <- !is.na(settlement) && nzchar(settlement) && settlement != round
+  if (kind == "points") {
+    number <- if (nzchar(round)) round else "?"
+    args <- list(round=number)
+    key <- if (split_payment) "bonus.split_points" else "bonus.round_points"
+    if (split_payment) args$settlement <- settlement
+    if (length(points) && is.finite(points)) args$points <- fm_number_arg(points) else key <- paste0(key, "_unknown")
+    reward <- list(type="message", key=key, args=args)
+  } else {
+    reward <- switch(kind, ranking=msg("filter.position"), combined=msg("bonus.combined"),
+      dreamteam=msg("ui.best_xi"), mvp=msg("bonus.mvp_reward"),
+      if (component %in% c("", "bonus", "Bonus")) msg("bonus.generic") else component)
+    # A recorded bonus may carry a free-text source concept instead of a settlement ID.
+    if (kind %in% c("dreamteam", "mvp") && !is.na(component) && nzchar(component) &&
+        !component %in% c("Best XI reward", "Best XI", "MVP reward", "MVP", "dreamTeam", "dreamteam", "mvp", "bonus") &&
+        !grepl("^[0-9]+([.][0-9]+)?$", component)) {
+      reward <- switch(component, "Best XI bonus"=msg("bonus.xi"), "MVP bonus"=msg("admin.mvp_bonus"), component)
+    }
+    if (nzchar(round)) reward <- msg("bonus.for_round", reward=reward, round=round)
+    if (split_payment) reward <- msg("bonus.settlement", reward=reward, settlement=settlement)
+    if (kind == "ranking" && length(place)) {
+      reward <- if (!is.finite(place)) msg("bonus.place_unknown", reward=reward)
+        else msg(if (isTRUE(tied)) "bonus.place_tied" else "bonus.place", reward=reward, place=place)
+    }
+  }
+  if (isTRUE(excluded)) msg("bonus.excluded", reward=reward) else reward
+}
 rivals_cash_history_rows <- function(ledger,undated=NULL,timezone=fm_display_timezone()) {
   timezone<-rivals_display_timezone(timezone)
   if(!is.data.frame(ledger)||!nrow(ledger))return(data.frame())
@@ -339,50 +369,43 @@ rivals_cash_history_rows <- function(ledger,undated=NULL,timezone=fm_display_tim
   settlement<-if("settlement_label"%in%names(rows))rows$settlement_label else rep("",nrow(rows))
   round<-ifelse(nzchar(label),paste0(" · Round ",label),"")
   round<-paste0(round,ifelse(nzchar(settlement)&settlement!=label,paste0(" · Settlement ",settlement),""))
-  description<-rows$component
-  description[rows$bonus_type%in%"points" & description!="Combined round point payment"]<-"Point reward"
-  description[rows$bonus_type%in%"ranking"]<-"Position"
-  description[rows$bonus_type%in%"dreamteam" & description=="Best XI reward"]<-"Best XI"
-  round_detail<-rep("",nrow(rows))
-  if("round_points"%in%names(rows)){
-    indices<-which(rows$bonus_type%in%"points")
-    round_detail[indices]<-ifelse(is.finite(rows$round_points[indices]),
-      paste0(" · Round total: ",format(rows$round_points[indices],trim=TRUE,scientific=FALSE)," points")," · Round points unavailable")
-  }
-  if("round_position"%in%names(rows)){
-    indices<-which(rows$bonus_type%in%"ranking")
-    round_detail[indices]<-ifelse(is.finite(rows$round_position[indices]),
-      paste0(" · Position ",rows$round_position[indices],ifelse(rows$round_position_tied[indices]%in%TRUE," (tied)",""))," · Round position unavailable")
-  }
-  point_rows<-which(rows$bonus_type%in%"points")
-  for(i in point_rows){
-    score<-if("round_points"%in%names(rows)&&is.finite(rows$round_points[i]))format(rows$round_points[i],trim=TRUE,scientific=FALSE)else "unavailable"
-    description[i]<-paste0("Points (Round ",if(nzchar(label[i]))label[i]else "?",": ",score,
-      if(nzchar(settlement[i])&&settlement[i]!=label[i])paste0("; payment ",settlement[i])else "",")")
-    round[i]<-"";round_detail[i]<-""
-  }
+  excluded <- !rows$included & !rows$type %in% "cash observation"
+  concept <- paste0(rows$component, round, ifelse(excluded, " (excluded)", ""))
   date_source<-if("payment_date_source"%in%names(rows))rows$payment_date_source else rep("",nrow(rows))
   output<-data.frame(date=ifelse(rows$section%in%"opening" & is.na(rows$timestamp),"Opening balance",ifelse(date_source%in%c("reference_payment_pending","round_settlement_pending"),"Payment not confirmed",ifelse(is.na(rows$timestamp),"Payment date unknown",fm_format_datetime(rows$timestamp,timezone)))),
-    type=ifelse(rows$component%in%"Best XI/MVP payment","Recorded Best XI/MVP payment",ifelse(rows$estimated,"Bonus",rows$type)),concept=paste0(description,round,round_detail,ifelse(rows$included | rows$type %in% "cash observation",""," (excluded)")),money=rows$amount,
+    type=ifelse(rows$component%in%"Best XI/MVP payment","Recorded Best XI/MVP payment",ifelse(rows$estimated,"Bonus",rows$type)),concept=concept,money=rows$amount,
     payment_date_estimated=if("payment_date_estimated"%in%names(rows))rows$payment_date_estimated%in%TRUE else rep(FALSE,nrow(rows)),
     payment_date_source=if("payment_date_source"%in%names(rows))as.character(rows$payment_date_source)else rep("",nrow(rows)),
     running_balance=rows$running_balance,source=rivals_display_text(rows$source),included=rows$included,unknown_amounts=rows$unknown_amounts,
     category=rows$category,bonus_type=rows$bonus_type,calculation=if("calculation"%in%names(rows))rows$calculation else "",
     ledger_order=rows$ledger_order,stringsAsFactors=FALSE)
   field<-function(key)if(key%in%names(rows))as.character(rows[[key]])else rep("",nrow(rows))
-  name<-field("transfer_player_name");name[is.na(name)|!nzchar(name)]<-output$concept[is.na(name)|!nzchar(name)]
-  output$player<-rivals_transfer_player_html(name,field("transfer_club"),field("transfer_logo"),field("player_id"))
+  name <- field("transfer_player_name")
+  unnamed <- is.na(name) | !nzchar(name)
+  name[unnamed] <- output$concept[unnamed]
   bonus_icons<-c(points="coins",ranking="trophy",dreamteam="users",mvp="star",combined="award",other="gift")
-  bonus_labels<-c(points="Points bonus",ranking="Position bonus",dreamteam="Best XI bonus",mvp="MVP bonus",combined="Best XI/MVP payment",other="Bonus")
+  bonus_labels <- c(points="bonus.points", ranking="bonus.ranking", dreamteam="bonus.xi",
+    mvp="admin.mvp_bonus", combined="bonus.combined", other="bonus.generic")
   bonus_kind<-as.character(rows$bonus_type)
   bonus_kind[rows$component%in%"Best XI/MVP payment"]<-"combined"
   bonus_kind[rows$type%in%c("bonus","ranking") & !bonus_kind%in%names(bonus_icons)]<-"other"
-  for(kind in intersect(names(bonus_icons),unique(bonus_kind))){
-    indices<-which(bonus_kind%in%kind)
-    symbol<-as.character(tags$span(class="fm-bonus-icon",title=bonus_labels[[kind]],
+  bonus_indices <- which(bonus_kind %in% names(bonus_icons))
+  name[intersect(which(unnamed), bonus_indices)] <- ""
+  output$player <- rivals_transfer_player_html(name, field("transfer_club"), field("transfer_logo"), field("player_id"))
+  for (kind in intersect(names(bonus_icons), unique(bonus_kind))) {
+    key <- bonus_labels[[kind]]
+    symbol <- as.character(tags$span(class="fm-bonus-icon", title=fm_message_text(key), `data-fm-title`=key,
       style="display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;margin-right:7px;vertical-align:middle;",
       icon(bonus_icons[[kind]],style="font-size:18px;margin:0;")))
-    output$player[indices]<-paste0(symbol,output$player[indices])
+    indices <- which(bonus_kind %in% kind)
+    for (i in indices) {
+      reward <- rivals_bonus_message(kind, rows$component[i], label[i], settlement[i],
+        rows$round_points[i], rows$round_position[i], rows$round_position_tied[i], excluded[i])
+      tag <- if (is.list(reward)) do.call(fm_msg, c(list(reward$key), reward$args)) else tags$span(reward)
+      output$concept[i] <- as.character(tag$children[[1]])
+      if (unnamed[i]) output$player[i] <- paste0(output$player[i], as.character(tag))
+    }
+    output$player[indices] <- paste0(symbol, output$player[indices])
   }
   output$buyer<-field("transfer_buyer");output$seller<-field("transfer_seller")
   # Saved ledgers retain their canonical source labels; rebrand only the view.
@@ -405,17 +428,24 @@ rivals_cash_history_widget <- function(ledger,undated=NULL,timezone=fm_display_t
             return(tags$span(tags$span(style="display:block;white-space:nowrap",parts[1]),
               tags$span(style="display:block",parts[2])))
           }
-          value
+          fm_known_message(value)
         }),type=colDef(name="Type",align="left",cell=function(value,index){
-        if(display$payment_date_source[index]%in%c("reference_payment_pending","round_settlement_pending"))return(paste("Unconfirmed",c(ranking="position bonus",mvp="MVP bonus",dreamteam="Best XI bonus")[[display$bonus_type[index]]]))
-        if(identical(display$payment_date_source[index],"league_point_payment"))return("Point bonus")
-        if(value=="Recorded Best XI/MVP payment")return(value)
-        if(value=="opening")return("Starting cash")
-        if(value=="cash observation")return("Recorded balance")
-        if(value%in%c("buy","sell"))return(paste(if(display$category[index]%in%"clause")"Clause"else if(display$category[index]%in%"market")"Ordinary"else"Player",if(value=="buy")"purchase"else"sale"))
-        if(display$bonus_type[index]%in%c("ranking","mvp","dreamteam","points"))return(paste0(
-          c(ranking="Position bonus",mvp="MVP bonus",dreamteam="Best XI bonus",points="Point bonus")[[display$bonus_type[index]]]))
-        value
+        kind <- display$bonus_type[index]
+        if (display$payment_date_source[index] %in% c("reference_payment_pending","round_settlement_pending")) {
+          key <- c(ranking="bonus.pending_ranking", mvp="bonus.pending_mvp", dreamteam="bonus.pending_xi")[kind]
+          if (length(key) && !is.na(key)) return(fm_msg(unname(key)))
+        }
+        if (display$payment_date_source[index] %in% "league_point_payment") return(fm_msg("bonus.point"))
+        if (value == "Recorded Best XI/MVP payment") return(fm_msg("bonus.recorded"))
+        if (value == "opening") return(fm_msg("admin.starting_cash"))
+        if (value == "cash observation") return(fm_msg("bonus.cash_balance"))
+        if (value %in% c("buy","sell")) {
+          method <- if (display$category[index] %in% "clause") "Clause" else if (display$category[index] %in% "market") "Ordinary" else "Player"
+          return(fm_known_message(paste(method, if (value == "buy") "purchase" else "sale")))
+        }
+        key <- c(ranking="bonus.ranking", mvp="admin.mvp_bonus", dreamteam="bonus.xi", points="bonus.point")[kind]
+        if (length(key) && !is.na(key)) return(fm_msg(unname(key)))
+        fm_known_message(value)
       }),
       player=colDef(name="Name",html=TRUE,align="left",minWidth=210,
         style=list(whiteSpace="normal",overflowWrap="anywhere")),buyer=colDef(name="Buyer",align="left"),seller=colDef(name="Seller",align="left"),
@@ -1248,7 +1278,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
             textOutput(ns("selected_rival_name"), inline = TRUE)),
           uiOutput(ns("rival_financial_summary_box")),
           tabsetPanel(id = ns("rival_tabs"), type = "pills", selected = "history",
-            tabPanel(title = "Transaction & Financial History", value = "history", icon = icon("receipt"),
+            tabPanel(title = fm_msg("rivals.finance_history"), value = "history", icon = icon("receipt"),
               checkboxInput(ns("tx_pivot_by_player"), fm_msg("ui.pivot_by_player_buy_sell_ledger"),
                 value = isTRUE(isolate(input$tx_pivot_by_player))),
               h4(fm_msg("ui.financial_history")),
@@ -1261,7 +1291,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
                 )
               )
             ),
-            tabPanel(title = "Current team", value = "roster", icon = icon("users"),
+            tabPanel(title = fm_msg("squad.current"), value = "roster", icon = icon("users"),
               uiOutput(ns("rival_team_value_box")),
               players_table_UI(ns("rival_squad_table"), show_filters = FALSE)
             )

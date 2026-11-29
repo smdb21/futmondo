@@ -45,7 +45,7 @@ fm_info <- function(..., error = FALSE, class = NULL, pending = FALSE, source = 
 }
 # One persistent disclosure beside each page heading. Source bodies are adopted
 # by the browser registry without copying Shiny inputs or output bindings.
-fm_info_page_UI <- function(title, ...) {
+fm_info_page_UI <- function(title, ..., heading = fm_known_message(title)) {
   omit_heading <- function(x) {
     if(inherits(x,"shiny.tag")) {
       if(identical(x$name,"h2") && identical(paste(vapply(x$children, function(child) {
@@ -58,7 +58,7 @@ fm_info_page_UI <- function(title, ...) {
     x
   }
   shiny::tags$div(class="fm-information-scope",`data-fm-info-page`="true",
-    shiny::tags$div(class="fm-information-heading",shiny::tags$h2(fm_known_message(title)),
+    shiny::tags$div(class="fm-information-heading",shiny::tags$h2(heading),
       shiny::tags$details(class="fm-info fm-info-panel",hidden="hidden",
         shiny::tags$summary(`aria-label`="Page information", `data-fm-aria-label` = "info.page",title="Page information",
           shiny::tags$span(class="fm-info-icon",`aria-hidden`="true","i")),

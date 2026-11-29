@@ -21,8 +21,11 @@ fixture_movement <- function(team, id, type, player, amount, day) {
       concept = player, player_id = player, money = amount,
       date = sprintf("2026-10-%02dT10:00:00Z", day)), fixture_now)
 }
+language_test <- "--language" %in% commandArgs(trailingOnly=TRUE)
+extra_trades <- if (language_test) lapply(1:16, function(i)
+  fixture_movement("a", paste0("trade-", i), "buy", paste("Player", i), -i, i))
 fixture_dataset <- build_rival_cash_dataset(fixture_teams, fixture_league,
-  evidence = list(
+  evidence = c(extra_trades, list(
     fixture_movement("a", "a-buy-p", "buy", "p", -30 * M, 1),
     fixture_movement("a", "a-sell-p", "sell", "p", 40 * M, 2),
     fixture_movement("a", "a-buy-q", "buy", "q", -20 * M, 3),
@@ -32,9 +35,18 @@ fixture_dataset <- build_rival_cash_dataset(fixture_teams, fixture_league,
     fixture_movement("c", "c-buy", "buy", "s", -10 * M, 1),
     fixture_movement("c", "c-sell", "sell", "s", 10 * M, 2),
     fixture_movement("d", "d-buy", "buy", "t", NA_real_, 1),
-    fixture_movement("d", "d-sell", "sell", "t", 10 * M, 2)),
+    fixture_movement("d", "d-sell", "sell", "t", 10 * M, 2))),
   rules = fixture_rules, account_id = "fixture-account", coverage_complete = TRUE,
   now = fixture_now)
+if (language_test) {
+  ledger <- fixture_dataset$cash_ledgers$a
+  reward <- ledger$type %in% "bonus"
+  stopifnot(sum(reward) == 1L)
+  ledger$bonus_type[reward] <- "dreamteam"
+  ledger$component[reward] <- "Best XI reward"
+  ledger$round_number[reward] <- 13
+  fixture_dataset$cash_ledgers$a <- ledger
+}
 # Reproduce the screenshot's diagnostic shape using synthetic IDs only.
 a <- match("a", fixture_dataset$team_finances$teamid)
 fixture_dataset$team_finances$estimate_notes[a] <- paste(
@@ -80,7 +92,8 @@ fixture_ui <- shinydashboard::dashboardPage(
       shinydashboard::menuItem("Start", tabName = "start", selected = TRUE),
       shinydashboard::menuItem("Rivals", tabName = "rivals"))),
   shinydashboard::dashboardBody(
-    shiny::tags$head(shiny::tags$style(shiny::HTML(fm_theme_css())),
+    if (language_test) fm_language_selector(),
+    shiny::tags$head(if (language_test) fm_language_assets(), shiny::tags$style(shiny::HTML(fm_theme_css())),
       shiny::includeCSS("www/custom_style.css"),shiny::includeScript("www/info-disclosures.js")),
     shinydashboard::tabItems(shinydashboard::tabItem("start", shiny::p("Fixture home")),
       shinydashboard::tabItem("rivals", fm_info_page_UI("Rivals", rivals_UI("rivals"))))))

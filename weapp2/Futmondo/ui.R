@@ -128,7 +128,7 @@ body <- shinydashboard::dashboardBody(
       classification_UI(id = "classification")
     ),
     fm_information_tab(
-      tabName = "round_mvps",
+      tabName = "round_mvps", heading = fm_msg("awards.page_title"),
       round_mvps_UI(id = "round_mvps")
     ),
     fm_information_tab(

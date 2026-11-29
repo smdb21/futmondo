@@ -66,7 +66,7 @@
   // Widget data and controls share a DOM. Only the widget's own chrome and
   // select options explicitly marked by the static UI may change language.
   const columnControls = '.fm-player-table .rt-th[aria-sort],.fm-player-table .rt-filter';
-  const chrome = columnControls + ',.rt-page-button,.rt-pagination-info,.rt-no-data,.rt-search,.rt-page-size-select,.rt-page-jump,.shiny-output-error';
+  const chrome = columnControls + ',.rt-page-button,.rt-page-info,.rt-page-size,.rt-no-data,.rt-search,.rt-page-size-select,.rt-page-jump,.shiny-output-error';
   const widgetLabels = new WeakMap();
   function widgetText(el, attr, translate) {
     const current = attr ? el.getAttribute(attr) : el.textContent;
@@ -79,10 +79,31 @@
     saved[attr] = {original, display};
     widgetLabels.set(el, saved);
     if (display !== current) {
-      if (attr) el.setAttribute(attr, display); else el.textContent = display;
+      if (attr) el.setAttribute(attr, display);
+      else if (el.childNodes.length === 1 && el.firstChild.nodeType === Node.TEXT_NODE) el.firstChild.data = display;
+      else el.textContent = display;
     }
   }
+  const pageInfoObservers = new WeakSet();
   function widget(el) {
+    if (el.matches('.rt-page-size')) {
+      const select = el.querySelector('.rt-page-size-select');
+      const before = select?.previousSibling;
+      if (!before || before.nodeType !== Node.TEXT_NODE) return;
+      const [prefix, suffix] = catalog['table.show_rows'][language].split('{rows}');
+      if (before.data !== prefix) before.data = prefix;
+      let after = select.nextSibling;
+      if (!after && suffix) {
+        after = document.createTextNode(suffix);
+        el.append(after);
+      } else if (after?.nodeType === Node.TEXT_NODE && after.data !== suffix) after.data = suffix;
+      return;
+    }
+    if (el.matches('.rt-page-info') && !pageInfoObservers.has(el)) {
+      pageInfoObservers.add(el);
+      // React updates the existing text node when the page or page size changes.
+      new MutationObserver(() => widget(el)).observe(el, {subtree: true, characterData: true});
+    }
     if (el.matches(columnControls)) {
       // Use the same marked header for its sort button and column filter.
       let header = el;
@@ -103,6 +124,8 @@
       const key = byEnglish.get(text);
       if (key) return message(key);
       const rows = /^(\d+)–(\d+) of (\d+) rows$/.exec(text);
+      if (rows && rows[3] === '0') return message('table.page_info_empty');
+      if (rows && rows[3] === '1') return message('table.page_info_one');
       if (rows) return message('table.page_info', {first: rows[1], last: rows[2], total: rows[3]});
       const page = /^Page (\d+)$/.exec(text);
       if (page) return message('table.number', {page: page[1]});

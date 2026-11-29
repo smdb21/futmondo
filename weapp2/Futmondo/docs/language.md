@@ -35,3 +35,9 @@ For the browser test, run `Rscript test/test_browser_app.R` and `Rscript test/te
 A styled Reactable header keeps its explicit translation even when the column also sets a header class. Recent-round average, value, clause and trend headings each have a complete singular and plural message. The sort button and column filter use the same translated column label. Changing language edits those labels in place.
 
 Selectize retains the original IDs for clubs, player positions and fantasy owners. Its reserved options can be found by typing their English or Spanish label. Real clubs and fantasy owners keep their supplied names, including a club called “All clubs” or an owner called “Free agents”. Run `Rscript test/test_player_table_sticky_browser.R --language` and then `node test/test_player_table_language.cjs` to exercise the populated table at phone and desktop sizes. The standard bilingual browser test also checks that every line of the Spanish round awards link fits inside the sidebar.
+
+## Rival history and pagination
+
+The awards page has its own heading key, independent of the sidebar link. The two rival detail tabs keep stable history and roster values. `rivals_bonus_message()` uses the reward kind, round, settlement, points, position and inclusion status from the ledger to build the display label. Unknown free-text concepts and supplied player names remain literal. Translation uses the stored rows, including older ledgers, without recalculating balances.
+
+Reactable's row count and page-size control use the shared browser catalogue. Updating the text around the existing select preserves the chosen size and page. The page summary also responds when React updates its text node. Run `Rscript test/test_rival_summary_browser_app.R --language` and then `node test/test_rival_history_language.cjs` to check the populated Spanish and English history on desktop and mobile.

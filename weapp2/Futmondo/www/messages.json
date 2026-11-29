@@ -5202,5 +5202,149 @@
   "table.filter_column": {
     "en": "Filter {column}",
     "es-ES": "Filtrar por {column}"
+  },
+  "awards.page_title": {
+    "en": "Round awards",
+    "es-ES": "Premios en jornada"
+  },
+  "rivals.finance_history": {
+    "en": "Transaction & Financial History",
+    "es-ES": "Historial de operaciones y finanzas"
+  },
+  "table.show_rows": {
+    "en": "Show {rows}",
+    "es-ES": "Mostrar {rows} filas"
+  },
+  "table.page_info_empty": {
+    "en": "No rows",
+    "es-ES": "No hay filas"
+  },
+  "table.page_info_one": {
+    "en": "1 row",
+    "es-ES": "1 fila"
+  },
+  "bonus.points": {
+    "en": "Points bonus",
+    "es-ES": "Prima por puntos"
+  },
+  "bonus.round_points_unknown": {
+    "en": "Points (Round {round}: unavailable)",
+    "es-ES": "No constan los puntos de la jornada {round}"
+  },
+  "bonus.split_points_unknown": {
+    "en": "Points (Round {round}: unavailable; payment {settlement})",
+    "es-ES": "No constan los puntos de la jornada {round} (pago {settlement})"
+  },
+  "bonus.point": {
+    "en": "Point bonus",
+    "es-ES": "Prima por puntos"
+  },
+  "bonus.ranking": {
+    "en": "Position bonus",
+    "es-ES": "Prima por posición"
+  },
+  "bonus.xi": {
+    "en": "Best XI bonus",
+    "es-ES": "Prima por once ideal"
+  },
+  "bonus.combined": {
+    "en": "Best XI/MVP payment",
+    "es-ES": "Pago por once ideal y MVP"
+  },
+  "bonus.recorded": {
+    "en": "Recorded Best XI/MVP payment",
+    "es-ES": "Pago registrado por once ideal y MVP"
+  },
+  "bonus.generic": {
+    "en": "Bonus",
+    "es-ES": "Prima"
+  },
+  "bonus.generic_source": {
+    "en": "bonus",
+    "es-ES": "Prima"
+  },
+  "bonus.mvp_reward": {
+    "en": "MVP reward",
+    "es-ES": "Prima por MVP"
+  },
+  "bonus.for_round": {
+    "en": "{reward} · Round {round}",
+    "es-ES": "{reward} · Jornada {round}"
+  },
+  "bonus.settlement": {
+    "en": "{reward} · Settlement {settlement}",
+    "es-ES": "{reward} · Liquidación {settlement}"
+  },
+  "bonus.place": {
+    "en": "{reward} · Position {place}",
+    "es-ES": "{reward} · Puesto {place}"
+  },
+  "bonus.place_tied": {
+    "en": "{reward} · Position {place} (tied)",
+    "es-ES": "{reward} · Puesto {place} (empatado)"
+  },
+  "bonus.place_unknown": {
+    "en": "{reward} · Round position unavailable",
+    "es-ES": "{reward} · Puesto de la jornada desconocido"
+  },
+  "bonus.round_points": {
+    "en": "Points (Round {round}: {points})",
+    "es-ES": "Puntos (jornada {round}: {points})"
+  },
+  "bonus.split_points": {
+    "en": "Points (Round {round}: {points}; payment {settlement})",
+    "es-ES": "Puntos (jornada {round}: {points}, pago {settlement})"
+  },
+  "bonus.excluded": {
+    "en": "{reward} (excluded)",
+    "es-ES": "{reward} (sin efecto en el saldo)"
+  },
+  "bonus.pending_ranking": {
+    "en": "Unconfirmed position bonus",
+    "es-ES": "Prima por posición pendiente de confirmación"
+  },
+  "bonus.pending_mvp": {
+    "en": "Unconfirmed MVP bonus",
+    "es-ES": "Prima por MVP pendiente de confirmación"
+  },
+  "bonus.pending_xi": {
+    "en": "Unconfirmed Best XI bonus",
+    "es-ES": "Prima por once ideal pendiente de confirmación"
+  },
+  "bonus.opening": {
+    "en": "Opening balance",
+    "es-ES": "Saldo inicial"
+  },
+  "bonus.date_pending": {
+    "en": "Payment not confirmed",
+    "es-ES": "Pago pendiente de confirmación"
+  },
+  "bonus.date_unknown": {
+    "en": "Payment date unknown",
+    "es-ES": "Fecha de pago desconocida"
+  },
+  "bonus.cash_balance": {
+    "en": "Recorded balance",
+    "es-ES": "Saldo registrado"
+  },
+  "ledger.ordinary_purchase": {
+    "en": "Ordinary purchase",
+    "es-ES": "Compra ordinaria"
+  },
+  "ledger.ordinary_sale": {
+    "en": "Ordinary sale",
+    "es-ES": "Venta ordinaria"
+  },
+  "ledger.clause_sale": {
+    "en": "Clause sale",
+    "es-ES": "Venta por cláusula"
+  },
+  "ledger.player_purchase": {
+    "en": "Player purchase",
+    "es-ES": "Compra de jugador"
+  },
+  "ledger.player_sale": {
+    "en": "Player sale",
+    "es-ES": "Venta de jugador"
   }
 }

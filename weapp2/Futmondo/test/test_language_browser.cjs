@@ -77,7 +77,8 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       });
       assert.ok(await fits(), 'Every word of the Spanish awards label fits inside its link and sidebar');
       await awards.click();
-      await page.locator('#shiny-tab-round_mvps.active').waitFor();
+      await page.locator('#shiny-tab-round_mvps.active')
+        .getByRole('heading', {level: 2, name: 'Premios en jornada', exact: true}).waitFor();
       if (page.viewportSize().width < 768 && !await page.locator('body.sidebar-open').count())
         await page.locator('.sidebar-toggle').first().click();
       assert.ok(await fits(), 'The active awards label fits at its heavier font weight');

@@ -273,7 +273,7 @@ round_award_statistics_view <- function(stats, snapshot, catalog = NULL, club_st
 
 round_mvps_UI <- function(id) {
   ns <- NS(id)
-  fluidRow(box(width = 12, title = fm_msg("ui.round_awards"), status = "primary", solidHeader = TRUE,
+  fluidRow(box(width = 12, title = fm_msg("awards.page_title"), status = "primary", solidHeader = TRUE,
     tabsetPanel(id = ns("award_tab"), type = "pills", selected = "statistics",
       tabPanel("Statistics", value = "statistics",
         tags$div(class = "award-statistics",
