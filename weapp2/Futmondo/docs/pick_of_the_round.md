@@ -22,11 +22,15 @@ The club and primary-position filters intersect. Both operate on the published p
 
 Publication stores the primary role and the club logo with each eligible player in the existing round JSON. For older pools missing these fields, the display reuses the saved championship catalog. It matches roles by player ID and crests by the frozen club ID, using the existing club badge-name lookup as a fallback. Catalog enrichment affects display and filtering only. The published eligibility, saved IDs and position rule stay authoritative. An unresolved role is labelled in both languages and is available under **All positions**. Player choices, admin exclusions and previews, stored selections and revealed results share the same crest and role presentation.
 
-## Different positions
+## Round position rules
 
-In **League settings and admins**, enable **Require a different primary position for every pick** and save the league default. Each new publication freezes the current rule along with the player pool and count. Existing published rounds retain their rules. The draft preview shows how many of goalkeeper (GK), defender (DEF), midfielder (MID) and forward (FWD) are represented after exclusions. To publish, the pool must contain enough distinct positions and every eligible player must have a verified primary role. For example, a three-pick round can use GK, DEF and FWD, or any other three different positions.
+In **Configuration → Round setup**, choose **One position** or **Any position**. With **One position**, the admin selects goalkeeper, defender, midfielder or forward for everyone. The club exclusions, preview and published picker use that primary position. For example, a two-forward round accepts two eligible forwards from the selected clubs.
 
-The picker labels each eligible player with their frozen primary position. Secondary roles do not change a player's category. A repeated position disables **Save entry**. The database independently checks the submitted player IDs against their frozen positions on every entry and replacement. With the switch off, any combination of eligible players is allowed.
+**Any position** allows managers to mix or repeat positions. The optional **Require one player in each position** fixes every entry at four players, one per primary role. The count override is hidden in this mode. Publication requires at least one eligible goalkeeper, defender, midfielder and forward after exclusions, and all eligible players must have a known primary role. The picker shows the four slots as the manager fills them.
+
+The league setting supplies the initial choice for a new round. A saved draft keeps its own mode. **Copy last round** restores the previous position rule along with its club settings. Copying an older distinct-position round uses the new count of four. Previously published rounds and saved entries keep their original rules, including historical rounds that required fewer than four different positions.
+
+The existing `pick_change` RPC accepts `position_mode` on draft and publication. Its values are `any`, `distinct`, `GK`, `DEF`, `MID` and `FWD`. The database validates the pool before freezing it, then checks entry membership, count and distinct roles when each manager saves. The existing `pick_read` response includes the mode in its round metadata.
 
 ## Enrollment and permissions
 

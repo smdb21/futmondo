@@ -11,7 +11,9 @@ const { PGlite } = require('@electric-sql/pglite');
     assert.ok(schema.includes(migration));
     const positions=fs.readFileSync('scripts/migrations/20261129064643_pick_distinct_positions.sql','utf8');
     assert.ok(schema.includes(positions));
-    await db.exec(schema.replace(migration,'').replace(positions,''));
+    const modes=fs.readFileSync('scripts/migrations/20261129154330_pick_round_position_mode.sql','utf8');
+    assert.ok(schema.includes(modes));
+    await db.exec(schema.replace(migration,'').replace(positions,'').replace(modes,''));
     await db.exec(migration);
     await db.exec(positions);
     await db.exec('SET ROLE service_role');
@@ -78,11 +80,46 @@ const { PGlite } = require('@electric-sql/pglite');
     error(await change(c,'entry',{round_id:'positions',revision:1,players:['p1','p2'],distinct_positions:false}));
     assert.deepEqual((await read(c,'positions')).own.players,['p1','p3']);
 
+    // Migrate with an existing two-position round and a saved entry.
+    await db.exec('RESET ROLE');
+    await db.exec(modes);
+    await db.exec('SET ROLE service_role');
+    assert.equal((await read(c,'positions')).required,2);
+    ok(await submit(c,['p2','p3'],1,'positions'));
+    error(await submit(c,['p1','p2'],2,'positions'));
+    error(await change(a,'default',settings));
+    ok(await change(a,'default',{...settings,count:4}));
+    const round={...data,round_id:'four',number:4,expected:4,position_mode:'distinct'};
+    const four={...positioned,p5:{...pool.p1,position:'DEF'},p6:{...pool.p2,position:'FWD'}};
+    error(await change(a,'draft',{...round,override:3}));
+    error(await change(a,'publish',{...round,expected:3,pool:four}));
+    error(await change(a,'publish',{...round,pool:positioned}));
+    ok(await change(a,'publish',{...round,pool:four}));
+    error(await submit(c,['p1','p2','p5','p6'],0,'four'));
+    error(await submit(c,['p1','p3','p5'],0,'four'));
+    ok(await submit(c,['p1','p3','p5','p6'],0,'four'));
+
+    const single={...round,round_id:'mid',number:5,expected:2,override:2,position_mode:'MID'};
+    error(await change(c,'draft',single));
+    error(await change(a,'draft',{...single,position_mode:'invalid'}));
+    ok(await change(a,'draft',single));
+    const draft=(await read(a,'mid')).rounds.find(r=>r.round_id==='mid');
+    assert.equal(draft.position_mode,'MID');
+    error(await change(a,'publish',{...single,revision:1,pool:positioned}));
+    error(await change(a,'publish',{...single,revision:1,position_mode:null,pool:positioned}));
+    error(await change(a,'publish',{...single,pool:{p1:four.p1,p2:four.p2}}));
+    ok(await change(a,'publish',{...single,revision:1,pool:{p1:four.p1,p2:four.p2}}));
+    ok(await submit(c,['p1','p2'],0,'mid'));
+    error(await submit(c,['p1','p3'],1,'mid'));
+    assert.deepEqual((await read(c,'mid')).own.players,['p1','p2']);
+    ok(await change(a,'publish',{...single,round_id:'any',number:6,position_mode:'any',pool:four}));
+    ok(await submit(c,['p1','p2'],0,'any'));
+
     await q("UPDATE pick_rounds SET deadline=clock_timestamp()-interval '1 second'");
     error(await submit(b,Object.keys(pool),1));
     let result=await read(a,'r1');
-    assert.equal(result.entries.length,5);
-    assert.equal(result.scores.length,6); // three shared picks, one single pick, two positions
+    assert.equal(result.entries.length,8);
+    assert.equal(result.scores.length,14); // Distinct round/player pairs across eight entries
     const writeScore=async(id,round,points,at,scope='stats')=>{
       const row={player_id:id,championship_id:'league',competition_id:'comp',season:'26',scoring_version:scope,
         round,source_round_key:'id:r'+round,round_id:'r'+round,points,score_status:'final',observed_at:at};
@@ -92,7 +129,7 @@ const { PGlite } = require('@electric-sql/pglite');
     await writeScore('p2',1,99,'2026-01-03','other');
     const start=performance.now();
     for(let i=0;i<10;i++) result=await read(a,'r1');
-    console.log('Mean full season read (3 managers, 5 entries):',((performance.now()-start)/10).toFixed(2),'ms');
+    console.log('Mean full season read (3 managers, 8 entries):',((performance.now()-start)/10).toFixed(2),'ms');
     const points=result.scores.filter(s=>s.round==='r1').map(s=>Number(s.points)).sort((a,b)=>a-b);
     assert.deepEqual(points,[-2,0,8]);
     assert.equal(result.scores.find(s=>s.round==='r2').points,null);

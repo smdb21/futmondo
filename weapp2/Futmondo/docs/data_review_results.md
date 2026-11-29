@@ -1,5 +1,13 @@
 # Futmondo data review and implementation results
 
+## Per-round position rules (2026-11-29)
+
+Chromium exercised an admin choosing midfielders, narrowing exclusions, saving and reopening the draft, publishing it and opening the fixed-position picker. The English and Spanish labels switched in place. A pool with three represented roles blocked a four-position publication. A pool covering all four accepted publication and a saved four-player entry. Changing the eligibility rule reused the catalog and added zero game reads. The round selector now redraws when its choices change, and the draft form waits for the requested round’s response. This resolved repeated round reads and lost edits when switching immediately after opening Configuration.
+
+The upgrade test applied the migration over a saved two-position entry, then verified replacements under the original rule, admin permissions, draft revision conflicts, unrestricted entries, invalid pools and wrong counts. A fresh schema installation validated the four-pick constraint. Single-position publication adds a pass over the proposed pool. Entry checks use the existing frozen pool and write transaction. With three synthetic managers and eight entries, ten full season reads averaged 1.13 ms locally. The 520-player browser fixture averaged 1.02 ms per position filter change. The bilingual catalog verified 1,517 paired messages. The offline lifecycle passed 14 checks and nine tabs.
+
+Production Supabase applied migration `20261129155110_pick_round_position_mode`. Read-only verification matched the hosted save function to the locally tested SQL, confirmed the validated count constraint, RLS and service-role-only RPC access, and found the same existing round checksum and entry count before and after. The security advisor results were unchanged. Production verification used no game submissions.
+
 ## Pick of the Round club map (2026-11-29)
 
 The offline Chromium fixture exercised the four-club Madrid marker, direct crest selection, combined club and primary-role filters, selection retention, English and Spanish role labels, occupied slots, duplicate-role rejection, removal, confirmed save and comparison with the saved entry. Closed-round results reconstructed missing historical role and crest fields from the scoped synthetic catalog. An older unrestricted one-pick round filtered by the recovered roles and accepted a saved entry. Keyboard expansion and Escape passed at 320 and 1280 px. Admin exclusions, preview and publication passed through the existing game flow.

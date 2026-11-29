@@ -14,7 +14,11 @@ attr(rows,"complete") <- TRUE
 state <- list(status="ok",data=rows,observed_at=Sys.time(), freshness="fresh")
 directory <- list(status="ok", data=data.frame(teamId=c("A","B"), team=c("East","West")), freshness="fresh")
 factual_read_adapter <- function(session, handler, ...) {
-  if (handler == "get_real_clubs") function(...) directory else function(...) state
+  if (handler == "get_real_clubs") function(...) directory else function(...) {
+    snapshot <- state
+    if (identical(session$clientData$url_search, "?four")) snapshot$data$role[snapshot$data$id=="p4"] <- "4"
+    snapshot
+  }
 }
 fixture <- data.frame(round_id=c("r1","r2","r3"), round_number=1:3,
   first_kickoff=pick_stamp(Sys.time()+c(-86400,86400,172800)), is_finished=c(TRUE,FALSE,FALSE))
@@ -62,7 +66,9 @@ run_game <- function(input, output, session) {
   admin <- !identical(variant, "?member")
   saved_draft <- reactiveVal("")
   default_positions <- FALSE
+  league_count <- 2L
   rules <- c(history$rounds,list(rule("r2",2,3)))
+  rules[[2]]$distinct_positions <- !identical(variant,"?legacy")
   match_pool <- pool
   city_clubs <- c("Real Madrid","Atlético de Madrid","Getafe","Rayo Vallecano","Barcelona")
   mapped <- lapply(seq_along(city_clubs), function(i) list(name=paste("Madrid fixture",i),
@@ -83,18 +89,18 @@ run_game <- function(input, output, session) {
     match_pool <- legacy_pool
     rules[[2]]$required <- 1L
   }
-  entry <- NULL; reads <- reactiveVal(0L); writes <- list()
+  own_entries <- list(); reads <- reactiveVal(0L); writes <- list()
   store <- function(name,args,owner) {
     if (name=="pick_change") {
       op <- args$p_action
-      if (op=="default") default_positions <<- args$p_data$distinct_positions
-      if (op=="entry") entry <<- list(players=as.list(args$p_data$players),revision=1L)
+      if (op=="default") { default_positions <<- args$p_data$distinct_positions; league_count <<- args$p_data$count }
+      if (op=="entry") own_entries[[args$p_data$round_id]] <<- list(players=as.list(args$p_data$players),revision=args$p_data$revision+1L)
       if (op %in% c("draft","publish")) {
         p <- args$p_data; new <- rule(p$round_id,p$number,if(op=="publish") p$expected)
         if (op == "draft") saved_draft(jsonlite::toJSON(p[c("clubs","exclusions")], auto_unbox=FALSE))
         if (op == "publish") new$pool <- p$pool
         new$clubs <- as.list(p$clubs); new$exclusions <- as.list(p$exclusions)
-        new$distinct_positions <- p$expected_positions; new$count_override <- p$override; rules <<- c(Filter(function(x) x$round_id!=new$round_id,rules),list(new))
+        new$position_mode <- p$position_mode; new$distinct_positions <- p$expected_positions; new$count_override <- p$override; rules <<- c(Filter(function(x) x$round_id!=new$round_id,rules),list(new))
       }
       writes[[length(writes)+1L]] <<- list(op=op,data=args$p_data)
       return(promises::promise_resolve(list(ok=TRUE)))
@@ -104,7 +110,7 @@ run_game <- function(input, output, session) {
     current <- if(length(r)) r[[1]] else list()
     value <- c(current[c("round_id","number","required","deadline")],list(admin=admin,locked=id=="r1",default_positions=default_positions,
       distinct_positions=if(id=="r2") !identical(variant,"?legacy") else isTRUE(current$distinct_positions),
-      own=if(id=="r2") entry,pool=if(id=="r2") match_pool else current$pool %||% legacy_pool,rounds=rules,members=members,default_count=2L,
+      own=own_entries[[id]],pool=if(id=="r2") match_pool else current$pool %||% legacy_pool,rounds=rules,members=members,default_count=league_count,
       scores=history$scores,entries=history$entries))
     promises::promise_resolve(value)
   }

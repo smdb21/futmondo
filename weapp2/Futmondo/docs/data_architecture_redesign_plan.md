@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Per-round position rules (2026-11-29)
+
+Round setup supports one admin-selected primary position or any position. An optional one-per-position entry requires exactly four picks. Drafts store the choice and publication freezes the pool and count. The production migration and existing round data were verified. [Round configuration](pick_of_the_round.md#round-position-rules) · [Verification](data_review_results.md#per-round-position-rules-2026-11-29)
+
 ## Browsing past league periods (2026-11-29)
 
 Members can select the active period or any registered earlier period across Standings, Rivals, My Team and League transfers. The hosted database has the archive reader and historical team-name column. Local checks cover two successive restarts, private financial evidence, squad capture and browser navigation. Production app and worker rollout is unverified. [Period browsing](league_play_periods.md#viewing-a-previous-period) · [Verification](data_review_results.md#browsing-past-league-periods-2026-11-29)
@@ -2993,7 +2997,7 @@ League-scoped admins, published club pools, configurable exact pick counts, priv
 
 ## Pick of the Round position rule · 2026-11-28
 
-Implemented the optional league setting for distinct primary positions, including publication feasibility, frozen roles and duplicate-position rejection on replacement. Production Supabase migration `20261129065105_pick_distinct_positions` is installed. [Game rules](pick_of_the_round.md#different-positions)
+Implemented the optional league setting for distinct primary positions, including publication feasibility, frozen roles and duplicate-position rejection on replacement. Production Supabase migration `20261129065105_pick_distinct_positions` is installed. [Game rules](pick_of_the_round.md#round-position-rules)
 
 ## Welcome Games grid · 2026-11-28
 

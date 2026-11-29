@@ -88,6 +88,19 @@ pick_player_tags <- function(rows, display, points=NULL) {
     '</span>', collapse=" "))
 }
 
+pick_roles <- c("GK", "DEF", "MID", "FWD")
+
+pick_round_mode <- function(round, default_distinct=FALSE) {
+  if (!is.null(round$position_mode)) return(round$position_mode)
+  distinct <- if (is.null(round$required)) default_distinct else round$distinct_positions
+  if (isTRUE(distinct)) "distinct" else "any"
+}
+
+pick_role_option <- function(role, selected=FALSE) {
+  key <- paste0("filter.", tolower(role))
+  tags$option(value=role, selected=if (selected) NA, `data-fm-msg`=key, fm_message_text(key))
+}
+
 pick_positions_valid <- function(pool, ids) {
   positions <- vapply(pool[ids], function(p) fm_scalar(p$position, ""), character(1))
   all(positions %in% c("GK","DEF","MID","FWD")) && !anyDuplicated(positions)
@@ -255,6 +268,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         if (!is.null(v$error)) { view(NULL); summary(NULL); message(v$error); return(NULL) }
         if (home) summary(v) else {
           scoring(v[c("scores","entries")])
+          v$loaded_round <- target %||% v$round_id
           view(v[setdiff(names(v), c("scores","entries"))])
         }
         message("")
@@ -309,7 +323,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       data.frame(round_id=rows$round_id[which(good)], round_number=rows$round_number[which(good)],
         first_kickoff=rows$first_kickoff[which(good)])
     })
-    output$choose <- renderUI({
+    round_choices <- resource_display_source(session, function() {
       s <- current()
       configuring <- section() == "config" && admin()
       rounds <- if (configuring) s$rounds else Filter(function(r) !is.null(r$required), s$rounds)
@@ -318,9 +332,12 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         rows <- future_rounds()
         if (nrow(rows)) all <- c(all, setNames(rows$round_id, paste("Round", rows$round_number)))
       }
-      all <- all[!duplicated(all)]
+      all[!duplicated(all)]
+    })
+    output$choose <- renderUI({
+      all <- round_choices()
       if (!length(all)) return(tags$p(fm_msg("picks.no_published_round_yet")))
-      preferred <- intersect(c(chosen(), s$round_id, unname(all)), unname(all))[1]
+      preferred <- isolate(intersect(c(chosen(), current()$round_id, unname(all)), unname(all))[1])
       selectInput(ns("round"), fm_known_message("Round"), all, selected = preferred)
     })
     observeEvent(input$round, {
@@ -329,6 +346,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     target <- reactive({ req(input$round, identical(input$round, chosen())); input$round })
     rule <- reactive({
       id <- target()
+      req(identical(current()$loaded_round, id))
       found <- Filter(function(r) identical(r$round_id, id), current()$rounds)
       if (length(found)) found[[1]] else NULL
     })
@@ -379,7 +397,10 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       s <- current()
       req(section() == "entry")
       if (!identical(s$round_id, target()) || is.null(s$required)) return(NULL)
-      info <- tags$p(fm_msg("picks.cutoff", count=s$required, date=fm_date_arg(s$deadline)))
+      mode <- pick_round_mode(rule())
+      info <- tagList(tags$p(fm_msg("picks.cutoff", count=s$required, date=fm_date_arg(s$deadline))),
+        if (mode %in% pick_roles) tags$p(fm_msg("picks.fixed_role",
+          role=list(type="message", key=paste0("filter.", tolower(mode))))))
       saved <- pick_ids(s$own$players)
       if (isTRUE(s$locked)) return(tagList(info, tags$p(fm_msg("picks.entries_closed")),
         if (length(saved)) tags$div(fm_msg("picks.saved_entry"), named_players(saved))))
@@ -393,9 +414,10 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
             tags$label(fm_msg("filter.club"), tags$select(class="fm-pick-club form-control",
               tags$option(value="", `data-fm-msg`="picks.all_clubs", fm_message_text("picks.all_clubs")))),
             tags$label(fm_msg("filter.position"), tags$select(class="fm-pick-role form-control",
-              tags$option(value="", `data-fm-msg`="filter.positions_all", fm_message_text("filter.positions_all")),
-              lapply(c("gk","def","mid","fwd"), function(role)
-                tags$option(value=toupper(role), `data-fm-msg`=paste0("filter.", role), fm_message_text(paste0("filter.", role))))))),
+              disabled=if (mode %in% pick_roles) NA,
+              if (mode %in% pick_roles) pick_role_option(mode, TRUE) else tagList(
+                tags$option(value="", `data-fm-msg`="filter.positions_all", fm_message_text("filter.positions_all")),
+                lapply(pick_roles, pick_role_option))))),
           selectizeInput(ns("players"), fm_msg("picks.your_players"),
             setNames(rows$id, rows$name), selected=saved, multiple=TRUE,
             options=c(pick_select_options(published_display()), list(maxItems=s$required,
@@ -463,17 +485,17 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       members <- Filter(function(m) isTRUE(m$active), s$members)
       labels <- vapply(members, function(m) paste0(m$label, if (m$admin) " (admin)"), character(1))
       tags$details(tags$summary(fm_msg("picks.league_settings_and_admins")),
-        numericInput(ns("default_count"), fm_msg("picks.default_players_per_manager"), s$default_count, min = 1, step = 1),
+        conditionalPanel("!input.default_positions", ns=ns,
+          numericInput(ns("default_count"), fm_msg("picks.default_players_per_manager"), s$default_count, min=1, step=1)),
         checkboxInput(ns("default_positions"), fm_msg("picks.position_setting"), isTRUE(s$default_positions)),
         uiOutput(ns("save_default")),
         selectInput(ns("member"), fm_msg("picks.league_member"), setNames(pick_field(members,"account"),labels)),
         pick_button("grant","Appoint admin"), pick_button("revoke","Remove admin role"))
     })
+    default_count <- reactive(if (isTRUE(input$default_positions)) 4L else input$default_count)
     output$save_default <- renderUI({
-      valid_count <- pick_count_valid(input$default_count)
-      too_many <- isTRUE(input$default_positions) && valid_count && input$default_count > 4L
-      tagList(if (too_many) tags$p(fm_msg("picks.position_limit")),
-        pick_button("default", "Save league default", !valid_count || too_many || busy()))
+      tagList(if (isTRUE(input$default_positions)) tags$p(fm_msg("picks.four_roles")),
+        pick_button("default", "Save league default", !pick_count_valid(default_count()) || busy()))
     })
     editing_draft <- reactive(section() == "config" && admin() && is.null(rule()$required))
     needs_legacy_catalog <- reactive({
@@ -503,27 +525,43 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       all <- catalog()
       if (is.null(all)) return(tags$p(fm_msg("picks.waiting_for_clubs_and_players")))
       cfg <- rule()
+      mode <- pick_round_mode(cfg, s$default_positions)
       clubs <- unique(all[,c("club","club_label")])
       selected_clubs <- intersect(pick_ids(cfg$clubs), clubs$club)
       player_labels <- setNames(all$id, all$name)
       tagList(tags$h3(fm_msg("picks.round_setup")),
         if (!is.null(previous())) actionButton(ns("copy"), fm_msg("picks.copy_last_round")),
+        radioButtons(ns("round_scope"), fm_msg("picks.round_positions"), inline=TRUE,
+          choiceValues=c("any","single"), choiceNames=list(fm_msg("picks.any_position"), fm_msg("picks.one_position")),
+          selected=if (mode %in% pick_roles) "single" else "any"),
+        conditionalPanel("input.round_scope === 'single'", ns=ns,
+          tags$label(fm_msg("filter.position"), tags$select(id=ns("round_position"), class="form-control",
+            lapply(pick_roles, function(role) pick_role_option(role, identical(role, mode)))))),
+        conditionalPanel("input.round_scope === 'any'", ns=ns,
+          checkboxInput(ns("round_distinct"), fm_msg("picks.one_each"), mode == "distinct")),
         selectizeInput(ns("clubs"), fm_msg("picks.eligible_clubs"), choices = setNames(clubs$club, clubs$club_label),
           multiple = TRUE, selected = selected_clubs),
         selectizeInput(ns("exclude"), fm_msg("picks.exclude_players"), multiple = TRUE,
           choices = split(player_labels, all$club),
           selected = intersect(pick_ids(cfg$exclusions), all$id[all$club %in% selected_clubs]),
           options = c(pick_select_options(catalog_display()), list(clubsInput = ns("clubs"),
+            scopeInput=ns("round_scope"), roleInput=ns("round_position"),
             onInitialize = I("function() { fmPickExclusions(this); }")))),
-        checkboxInput(ns("override_on"), fm_msg("picks.override_the_league_pick_count_for_this_round"), !is.null(cfg$count_override)),
-        conditionalPanel("input.override_on", ns = ns,
-          numericInput(ns("override"), fm_msg("picks.players_per_manager_this_round"), cfg$count_override %||% s$default_count, min = 1, step = 1)),
+        conditionalPanel("input.round_scope === 'single' || !input.round_distinct", ns=ns,
+          checkboxInput(ns("override_on"), fm_msg("picks.override_the_league_pick_count_for_this_round"), !is.null(cfg$count_override)),
+          conditionalPanel("input.override_on", ns = ns,
+            numericInput(ns("override"), fm_msg("picks.players_per_manager_this_round"), cfg$count_override %||% s$default_count, min = 1, step = 1))),
         uiOutput(ns("preview")))
     })
     observeEvent(input$copy, {
       prev <- req(previous()); all <- req(catalog())
       clubs <- pick_ids(prev$clubs); exclusions <- pick_ids(prev$exclusions)
-      available <- all$id[all$club %in% clubs]
+      mode <- pick_round_mode(prev)
+      single <- mode %in% pick_roles
+      available <- all$id[all$club %in% clubs & (!single | all$position %in% mode)]
+      updateRadioButtons(session, "round_scope", selected=if (single) "single" else "any")
+      if (single) updateSelectInput(session, "round_position", selected=mode)
+      updateCheckboxInput(session, "round_distinct", value=mode == "distinct")
       gone <- c(setdiff(clubs, all$club), setdiff(exclusions, available))
       message(if (length(gone)) fm_msg("picks.unavailable", items=paste(gone, collapse=", ")) else "")
       updateSelectizeInput(session, "clubs", selected = intersect(clubs,all$club))
@@ -531,30 +569,38 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       updateCheckboxInput(session, "override_on", value = !is.null(prev$count_override))
       updateNumericInput(session, "override", value = prev$count_override %||% current()$default_count)
     })
+    round_mode <- reactive({
+      scope <- req(input$round_scope)
+      if (scope == "single") {
+        req(input$round_position %in% pick_roles)
+        input$round_position
+      } else if (isTRUE(input$round_distinct)) "distinct" else "any"
+    })
     club_players <- reactive({
       all <- req(catalog())
-      all[all$club %in% input$clubs, , drop = FALSE]
+      mode <- round_mode()
+      all[all$club %in% input$clubs & (!mode %in% pick_roles | all$position %in% mode), , drop = FALSE]
     })
     excluded_players <- reactive(intersect(as.character(input$exclude), club_players()$id))
     eligible <- reactive({
       rows <- club_players()
       rows[!rows$id %in% excluded_players(), , drop = FALSE]
     })
-    count <- reactive(if (isTRUE(input$override_on)) input$override else current()$default_count)
+    count <- reactive(if (round_mode() == "distinct") 4L else if (isTRUE(input$override_on)) input$override else current()$default_count)
     output$preview <- renderUI({
       rows <- eligible(); n <- count()
       valid <- pick_count_valid(n)
-      position_rule <- isTRUE(current()$default_positions)
+      position_rule <- round_mode() == "distinct"
       missing <- is.na(rows$position)
       covered <- length(unique(rows$position[!missing]))
       positions_ok <- !position_rule || (!any(missing) && valid && covered >= n)
       display <- catalog_display()
       clubs <- unique(club_players()[, c("club","club_label")])
-      tagList(tags$p(if (valid) fm_msg(if (isTRUE(input$override_on)) "picks.count_override" else "picks.count_default", count=n)
+      tagList(tags$p(if (position_rule) fm_msg("picks.four_roles") else if (valid) fm_msg(if (isTRUE(input$override_on)) "picks.count_override" else "picks.count_default", count=n)
         else fm_msg("picks.enter_a_positive_whole_number")),
         if (position_rule) tags$p(fm_msg("picks.position_coverage", count=covered)),
         if (position_rule && any(missing)) tags$p(fm_msg("picks.unverified_pool"), pick_player_tags(rows[missing, , drop=FALSE], display)),
-        if (position_rule && valid && covered<n) tags$p(fm_msg("picks.position_shortfall")),
+        if (position_rule && valid && covered<n) tags$p(fm_msg("picks.four_shortfall")),
         tags$details(tags$summary(fm_msg("picks.eligible", count=nrow(rows))),
           lapply(seq_len(nrow(clubs)), function(i) {
             players <- rows[rows$club == clubs$club[i], , drop=FALSE]
@@ -572,7 +618,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       s <- current()
       req(if (identical(action, "entry")) section() == "entry" else section() == "config" && admin())
       payload <- switch(action,
-        default = { req(pick_count_valid(input$default_count)); list(count=input$default_count,previous=s$default_count,
+        default = { req(pick_count_valid(default_count())); list(count=default_count(),previous=s$default_count,
           distinct_positions=isTRUE(input$default_positions),previous_positions=isTRUE(s$default_positions)) },
         grant = , revoke = list(account=req(input$member),admin=identical(action,"grant")),
         entry = {
@@ -597,14 +643,17 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
               identical(directory_state()$freshness,"stale"))) {
             message("Publication needs a current catalog with enough eligible players."); return()
           }
-          fields <- c("name","club","club_label","position","logo")
-          pool <- setNames(lapply(seq_len(nrow(rows)), function(i) as.list(rows[i,fields,drop=FALSE])), rows$id)
+          pool <- if (action=="publish") {
+            fields <- c("name","club","club_label","position","logo")
+            setNames(lapply(seq_len(nrow(rows)), function(i) as.list(rows[i,fields,drop=FALSE])), rows$id)
+          }
           list(round_id=target(), number=row$round_number, deadline=pick_stamp(kickoff),
             competition_id=ctx$competition_id, scoring_version=ctx$scoring_version,
             clubs=I(intersect(as.character(input$clubs), catalog()$club)), exclusions=I(excluded_players()),
-            override=if(isTRUE(input$override_on)) count(), expected=count(), expected_positions=isTRUE(s$default_positions),
+            override=if(round_mode() != "distinct" && isTRUE(input$override_on)) count(), expected=count(),
+            position_mode=round_mode(), expected_positions=round_mode()=="distinct",
             revision=rule()$revision %||% 0L, source_at=pick_stamp(state$observed_at),
-            pool=if(action=="publish") pool)
+            pool=pool)
         })
       req(!is.null(payload))
       op <- if (action %in% c("grant","revoke")) "role" else action

@@ -2,6 +2,8 @@
 function fmPickExclusions(picker) {
   fmPickSearch(picker);
   const clubs = document.getElementById(picker.settings.clubsInput);
+  const scope = document.getElementById(picker.settings.scopeInput);
+  const role = document.getElementById(picker.settings.roleInput);
   const byClub = new Map();
   for (const option of Object.values(picker.options)) {
     const club = option[picker.settings.optgroupField];
@@ -13,7 +15,9 @@ function fmPickExclusions(picker) {
 
   function filterPlayers() {
     const before = picker.items.slice();
-    const options = ($(clubs).val() || []).flatMap(club => byClub.get(club) || []);
+    const single = scope.querySelector('input:checked')?.value === 'single';
+    const options = ($(clubs).val() || []).flatMap(club => byClub.get(club) || [])
+      .filter(option => !single || option.position === role.value);
     picker.clear(true);
     picker.clearOptions(true);
     picker.addOption(options);
@@ -23,6 +27,6 @@ function fmPickExclusions(picker) {
     if (kept.length !== before.length) picker.$input.trigger('change');
   }
 
-  $(clubs).off('change.pickExclusions').on('change.pickExclusions', filterPlayers);
+  $([clubs, scope, role]).off('change.pickExclusions').on('change.pickExclusions', filterPlayers);
   filterPlayers();
 }

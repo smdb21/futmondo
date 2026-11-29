@@ -1,4 +1,44 @@
 {
+  "picks.round_positions": {
+    "en": "Eligible positions",
+    "es-ES": "Posiciones permitidas"
+  },
+  "picks.one_position": {
+    "en": "One position",
+    "es-ES": "Una posición"
+  },
+  "picks.any_position": {
+    "en": "Any position",
+    "es-ES": "Cualquier posición"
+  },
+  "picks.one_each": {
+    "en": "Require one player in each position",
+    "es-ES": "Exigir un jugador de cada posición"
+  },
+  "picks.four_roles": {
+    "en": "4 picks: one goalkeeper, one defender, one midfielder and one forward.",
+    "es-ES": "4 elecciones: un portero, un defensa, un centrocampista y un delantero."
+  },
+  "picks.four_shortfall": {
+    "en": "The pool needs all four primary positions.",
+    "es-ES": "La lista debe incluir las cuatro posiciones principales."
+  },
+  "picks.exact_four": {
+    "en": "Different positions require exactly four players.",
+    "es-ES": "Las posiciones distintas requieren exactamente cuatro jugadores."
+  },
+  "picks.bad_mode": {
+    "en": "Choose a valid round position rule.",
+    "es-ES": "Elige una regla de posiciones válida para la jornada."
+  },
+  "picks.pool_role": {
+    "en": "The pool must contain only the chosen primary position.",
+    "es-ES": "La lista solo puede incluir jugadores de la posición principal elegida."
+  },
+  "picks.fixed_role": {
+    "en": "Required position: {role}",
+    "es-ES": "Posición obligatoria: {role}"
+  },
   "picks.find_player": {"en":"Search or choose a player","es-ES":"Busca o elige un jugador"},
   "picks.remove_player": {"en":"Remove {player}","es-ES":"Quitar a {player}"},
   "picks.player_saved": {"en":"Saved pick","es-ES":"Elección guardada"},
@@ -64,8 +104,8 @@
     "es-ES": "Instrucciones"
   },
   "picks.instructions_choose": {
-    "en": "Open Make picks and choose a round. Select the required number of eligible players. If the round requires different positions, choose one player per position.",
-    "es-ES": "Abre Hacer mis elecciones y elige una jornada. Selecciona el número indicado de jugadores disponibles. Si se exigen posiciones distintas, elige solo un jugador por posición."
+    "en": "Open Make picks and choose a round. Select the required number of eligible players. Follow the position rule shown for that round.",
+    "es-ES": "Abre Hacer mis elecciones y elige una jornada. Selecciona el número indicado de jugadores disponibles. Sigue la regla de posiciones que se indica para esa jornada."
   },
   "picks.instructions_save": {
     "en": "Save your picks before the first match kicks off. You can change them until then.",
@@ -2292,8 +2332,8 @@
     "es-ES": "Juega a los elegidos de la jornada"
   },
   "feature.pick_round.description": {
-    "en": "Find eligible players by club on the map or by position. Save your picks before kickoff and compete on official points.",
-    "es-ES": "Busca jugadores disponibles por club en el mapa o por posición. Guarda tu selección antes del primer partido y compite con los puntos oficiales."
+    "en": "Find players on the club map. Admins can limit a round to one position, allow any mix, or require one of each. Save before kickoff and compete on official points.",
+    "es-ES": "Busca jugadores en el mapa de clubes. El administrador puede limitar la jornada a una posición, permitir cualquier combinación o exigir un jugador de cada posición. Guarda tu selección antes del primer partido y compite con los puntos oficiales."
   },
   "picks.title": {
     "en": "Pick of the Round",
