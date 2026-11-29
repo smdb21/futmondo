@@ -82,6 +82,29 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       if (page.viewportSize().width < 768 && !await page.locator('body.sidebar-open').count())
         await page.locator('.sidebar-toggle').first().click();
       assert.ok(await fits(), 'The active awards label fits at its heavier font weight');
+      if (page.viewportSize().width < 768) {
+        await page.locator('#menu a[data-value="rivals"]').click();
+        await page.locator('#shiny-tab-rivals.active').waitFor();
+        const toggle = page.locator('.sidebar-toggle').first();
+        if (await page.locator('body.sidebar-open').count()) await toggle.click();
+        const phone = page.viewportSize();
+        // AdminLTE keeps the desktop collapse flag when the viewport narrows.
+        await page.setViewportSize({width: 1024, height: phone.height});
+        if (!await page.locator('body.sidebar-collapse').count()) await toggle.click();
+        await page.setViewportSize(phone);
+        await page.waitForFunction(() => document.querySelector('.main-sidebar').getBoundingClientRect().right <= 0);
+        const leaks = await label.evaluate(el => {
+          if (getComputedStyle(el).visibility === 'hidden') return false;
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return Array.from(range.getClientRects()).some(r => r.right > 0 && r.left < innerWidth);
+        });
+        assert.equal(leaks, false, 'The closed menu must not paint “jornada” over Rivals');
+        await toggle.click();
+        await page.waitForFunction(() => document.querySelector('.main-sidebar').getBoundingClientRect().left >= -1);
+        await label.waitFor();
+        assert.ok(await fits(), 'Reopening the phone menu shows the complete awards label');
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), true);
     }
     for (const page of pages) {

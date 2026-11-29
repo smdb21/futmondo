@@ -2924,3 +2924,7 @@ Corrected Spanish player table headings and dynamic club, position and fantasy-o
 ## Rival history and table controls · 2026-11-28
 
 Implemented and verified bilingual rival history tabs, round reward labels and Reactable row controls. The Spanish awards page title is independent of the sidebar label. [Language contract](language.md)
+
+## Closed navigation on phones · 2026-11-28
+
+Hide the signed-in mobile sidebar while retracted. Its translated menu labels remain available when the user opens it.
