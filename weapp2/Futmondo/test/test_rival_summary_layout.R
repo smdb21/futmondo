@@ -84,9 +84,9 @@ check('wealth details show a numeric equation and group raw evidence without IDs
     paste(rep('Round 64a4f7efae633549bd0f038a player 65a14cffd9c62803f70f8509 : historical ownership unavailable.',100),collapse=' '))
   html<-as.character(rivals_calculation_details(summary,NULL,'wealth'))
   stopifnot(grepl('Cash balance',html,fixed=TRUE),grepl('Starting cash (subtract)',html,fixed=TRUE),
-    grepl(ui_financial_amount(300*M),html,fixed=TRUE),grepl(ui_financial_amount(25*M),html,fixed=TRUE),
+    grepl("€300,000,000",html,fixed=TRUE),grepl("€25,000,000",html,fixed=TRUE),
     grepl('eligibility are unverified',html,fixed=TRUE),grepl('not verified as complete',html,fixed=TRUE),
-    !grepl('[a-f0-9]{24}',html),nchar(html)<2200)
+    !grepl('[a-f0-9]{24}',html),nchar(xml2::xml_text(xml2::read_html(html)))<2200)
 })
 check('unavailable wealth retains both missing inputs and readable source limitations',{
   missing<-rivals_summary_values(list(),NULL,rows,'d')
@@ -100,9 +100,9 @@ check('profit details reuse cached matched pairs including fees, held purchases 
   attr(ledger,'realized_trades')<-list(pairs=data.frame(sell_price=40*M,buy_price=30*M,fees=2*M))
   summary$trading_profit<-8*M
   html<-as.character(rivals_calculation_details(summary,ledger,'trading'))
-  stopifnot(grepl(ui_financial_amount(40*M),html,fixed=TRUE),
-    grepl(ui_financial_amount(30*M),html,fixed=TRUE),grepl(ui_financial_amount(2*M),html,fixed=TRUE),
-    grepl(ui_financial_amount(8*M),html,fixed=TRUE),!grepl(ui_financial_amount(20*M),html,fixed=TRUE))
+  stopifnot(grepl("€40,000,000",html,fixed=TRUE),
+    grepl("€30,000,000",html,fixed=TRUE),grepl("€2,000,000",html,fixed=TRUE),
+    grepl("€8,000,000",html,fixed=TRUE),!grepl("€20,000,000",html,fixed=TRUE))
 })
 check('unknown matched costs remain unavailable and trade identity keys are readable',{
   summary$trading_profit_complete<-FALSE;summary$trading_profit<-NA_real_

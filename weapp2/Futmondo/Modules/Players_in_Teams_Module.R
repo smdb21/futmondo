@@ -41,7 +41,7 @@ players_in_teams_UI <- function(id) {
       .fm-incoming-panel { padding: 12px; }
     }")),
     uiOutput(ns("team_value_box")),
-    actionButton(ns("btn_put_all_on_market"), "Put All Players on Market", icon=icon("tags")),
+    actionButton(ns("btn_put_all_on_market"), fm_msg("ui.put_all_players_on_market"), icon=icon("tags")),
     tags$div(class="fm-team-panels",uiOutput(ns("incoming_players")),uiOutput(ns("outgoing_players")),
       uiOutput(ns("nonfit_players"), class="fm-squad-status-output"),
       tags$div(style="grid-column:1/-1",uiOutput(ns("received_offers")))),
@@ -90,12 +90,13 @@ team_value_summary <- function(team_state, roster_state) {
 }
 
 team_direction_count <- function(direction, count, label, count_label = NULL, missing_label = NULL) {
-  tags$div(class = paste0("fm-team-trend-", direction), title = label,
+  key <- unname(fm_english_keys[label])
+  tags$div(class = paste0("fm-team-trend-", direction), title = label, `data-fm-title` = if (!is.na(key)) key,
     icon(paste0("arrow-", direction)),
-    tags$span(class = "sr-only", paste0(label, " ")),
-    if (is.na(count)) missing_label %||% tagList(
-      tags$span(class = "sr-only", "Unavailable"), tags$span(`aria-hidden` = "true", "—")) else count,
-    if (!is.null(count_label)) tags$span(`aria-hidden` = "true", count_label))
+    tags$span(class = "sr-only", fm_known_message(label)),
+    if (is.na(count)) fm_known_message(missing_label) %||% tagList(
+      tags$span(class = "sr-only", fm_msg("ui.unavailable")), tags$span(`aria-hidden` = "true", "—")) else count,
+    if (!is.null(count_label)) tags$span(`aria-hidden` = "true", fm_known_message(count_label)))
 }
 
 team_trend_counts <- function(summary, show_count_labels = FALSE) {
@@ -105,20 +106,21 @@ team_trend_counts <- function(summary, show_count_labels = FALSE) {
 }
 
 team_trend_panel <- function(summary, label = "Total trend", counts = team_trend_counts(summary)) {
-  amount <- if (identical(summary$trend_status, "loading")) "Loading…" else player_card_money(summary$trend)
+  amount <- if (identical(summary$trend_status, "loading")) fm_msg("ui.loading") else if (isTRUE(summary$trend > 0))
+    fm_msg("squad.positive_change", amount = fm_money_arg(summary$trend)) else fm_msg("number.value", value = fm_money_arg(summary$trend))
   tags$div(class = "fm-team-value-trend",
     tags$div(title = "24-hour change in squad market value",
-      if (identical(summary$trend_status, "stale")) "Last saved trend" else label,
-      tags$strong(paste0(if (isTRUE(summary$trend > 0)) "+" else "", amount))),
+      fm_known_message(if (identical(summary$trend_status, "stale")) "Last saved trend" else label),
+      tags$strong(amount)),
     counts)
 }
 
 team_value_summary_panel <- function(summary, ns) {
   tags$section(class = "fm-team-value-summary", `aria-labelledby` = ns("team_value_label"),
     tags$div(class = "fm-team-value-total",
-      tags$span(id = ns("team_value_label"), "Team value"),
-      tags$strong(if (identical(summary$value_status, "loading")) "Loading…" else player_card_money(summary$value)),
-      if (identical(summary$value_status, "stale")) tags$small("Last saved")),
+      tags$span(id = ns("team_value_label"), fm_msg("ui.team_value")),
+      tags$strong(if (identical(summary$value_status, "loading")) fm_msg("ui.loading") else fm_msg("number.value", value = fm_money_arg(summary$value))),
+      if (identical(summary$value_status, "stale")) tags$small(fm_msg("ui.last_saved"))),
     team_trend_panel(summary))
 }
 
@@ -142,9 +144,9 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
     offers_source_time <- resource_display_source(session,function(){
       req(is_module_active())
       state<-offers_state()
-      if(isTRUE(state$observations_only))paste("Observed:",fm_format_datetime(state$observed_at))else ""
+      if(isTRUE(state$observations_only))fm_msg("squad.observed", date = fm_date_arg(state$observed_at))else ""
     })
-    output$received_offers_source_time <- renderText(offers_source_time())
+    output$received_offers_source_time <- renderUI(offers_source_time())
     shiny::outputOptions(output,"received_offers_source_time",suspendWhenHidden=FALSE)
     offers_panel_display <- resource_display_source(session,function(){
       req(is_module_active())
@@ -153,7 +155,7 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
       state
     })
     output$received_offers <- renderUI(team_received_offers_panel(offers_panel_display(), session$ns,
-      source_note=textOutput(session$ns("received_offers_source_time"), inline=TRUE)))
+      source_note=uiOutput(session$ns("received_offers_source_time"), inline=TRUE)))
 
     ns <- session$ns
     get_reactive_val <- function(x) if (is.function(x)) x() else x
@@ -188,7 +190,7 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
       incoming_requested(key);incoming_context(current_context());incoming_selected(NULL)
       showModal(modalDialog(selected_player_UI(ns("incoming_card")),
         tags$script(HTML(paste0("$(document).off('hidden.bs.modal.fmIncoming','#shiny-modal').on('hidden.bs.modal.fmIncoming','#shiny-modal',function(){Shiny.setInputValue('",ns("incoming_closed"),"',Math.random(),{priority:'event'});});"))),
-        footer=modalButton("Close"),easyClose=TRUE,size="l"))
+        footer=modalButton(fm_msg("ui.close")),easyClose=TRUE,size="l"))
       session$onFlushed(function(){
         if(identical(isolate(current_context()),isolate(incoming_context()))&&identical(isolate(incoming_requested()),key))
           incoming_selected(card_row)
@@ -336,15 +338,15 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
     observeEvent(input$btn_put_all_on_market, {
       bulk_context(current_context())
       showModal(modalDialog(
-        title = tagList(icon("tags"), " Put All Players on Market"),
-        radioButtons(ns("bulk_listing_price_mode"), "Base asking price", choices = c(
+        title = tagList(icon("tags"), fm_msg("ui.put_all_players_on_market")),
+        radioButtons(ns("bulk_listing_price_mode"), fm_msg("ui.base_asking_price"), choices = c(
           "Current market value" = "value",
           "Closed clause value" = "closed_clause"
         ), selected = "value"),
-        numericInput(ns("bulk_listing_clause_premium"), "Optional premium (%)",
+        numericInput(ns("bulk_listing_clause_premium"), fm_msg("ui.optional_premium"),
           value = 0, min = 0, max = 1000, step = "any", width = "100%"),
         tags$div(style = "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;",
-          `aria-label` = "Add to the premium", `data-target-input` = ns("bulk_listing_clause_premium"),
+          `aria-label` = "Add to the premium", `data-fm-aria-label` = "stat.add_premium", `data-target-input` = ns("bulk_listing_clause_premium"),
           onclick = "const button = event.target.closest('button[data-premium]');
             if (!button) return;
             const field = document.getElementById(this.dataset.targetInput);
@@ -356,11 +358,11 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
             field.dispatchEvent(new Event('change', {bubbles: true}));",
           lapply(c(0.5, 1, 2, 4, 5, 10), function(pct) tags$button(
             type = "button", class = "btn btn-default", `data-premium` = pct, paste0("+", pct, "%")))),
-        p("Each press adds to the premium. You can also type a percentage or enter 0 to use the base price. Asking prices round up to whole euros."),
+        p(fm_msg("ui.each_press_adds_to_the_premium_you_can")),
         uiOutput(ns("bulk_listing_preview"), `aria-live` = "polite"),
         footer = tagList(
-          modalButton("Cancel"),
-          actionButton(ns("submit_put_all_on_market"), "Confirm Market Listing", class = "btn btn-offer-money", disabled = TRUE)
+          modalButton(fm_msg("ui.cancel")),
+          actionButton(ns("submit_put_all_on_market"), fm_msg("ui.confirm_market_listing"), class = "btn btn-offer-money", disabled = TRUE)
         ),
         easyClose = TRUE,
         size = "m"
@@ -371,7 +373,7 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
     observeEvent(input$submit_put_all_on_market, {
       expected <- isolate(bulk_context())
       if (is.null(expected) || !identical(expected, current_context())) {
-        showNotification("Team context changed. Open the listing confirmation again.", type="warning")
+        showNotification(fm_msg("ui.team_context_changed_open_the_listing_confirmation_again"), type="warning")
         return()
       }
       login <- get_reactive_val(login_token)
@@ -384,7 +386,7 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
       plan <- bulk_market_listing_plan(roster, mode = mode,
         premium_pct = input$bulk_listing_clause_premium)
       if (!nrow(plan$entries)) {
-        shiny::showNotification(paste(c(plan$eligibility, plan$exclusions, plan$message), collapse = " "),
+        shiny::showNotification(shiny::tagList(bulk_market_eligibility(plan), bulk_market_exclusions(plan), fm_known_message(plan$message)),
           type = if (plan$error) "warning" else "message", duration = 6)
         return()
       }
@@ -411,14 +413,14 @@ players_in_teams_Server <- function(id, is_module_active, login_token, champions
           tryCatch(refresh_trigger(refresh_trigger() + 1), error = function(e) NULL)
         }
       }
-      result <- sprintf("Futmondo confirmed %d of %d requested %s.", success_count, requested,
-        ngettext(requested, "listing", "listings"))
+      result <- if (requested == 1L) {
+        fm_msg(if (success_count == 1L) "bulk.confirmed_single" else "bulk.unconfirmed_single")
+      } else fm_msg("bulk.confirmed_many", confirmed = fm_number_arg(success_count), count = fm_number_arg(requested))
       if (any(!succeeded)) {
         players <- bulk_market_player_names(plan$entries$player_id[!succeeded], roster)
-        result <- paste(result, sprintf("Unconfirmed for %s.", paste(players, collapse = ", ")),
-          "Check My Team before trying again.")
+        result <- shiny::tagList(result, fm_msg("bulk.review", players = paste(players, collapse = ", ")))
       }
-      shiny::showNotification(paste(c(result, plan$exclusions), collapse = " "),
+      shiny::showNotification(shiny::tagList(result, bulk_market_exclusions(plan)),
         type = if (all(succeeded)) "message" else "warning", duration = if (all(succeeded)) 6 else 12)
     })
 
@@ -540,7 +542,7 @@ team_received_offers_table <- function(rows, ns) {
   amounts <- format_table_currency(offers$offer)
   amounts[is.na(offers$offer)] <- "—"
   icons <- lapply(c(rival="user", system="robot", unknown="circle-question"), shiny::icon)
-  reactable::reactable(offers, elementId=ns("received_offers_table"), class="fm-received-offers-table",
+  fm_reactable(offers, elementId=ns("received_offers_table"), class="fm-received-offers-table",
     compact=TRUE, striped=TRUE, highlight=TRUE, showSortable=TRUE,
     defaultColDef=reactable::colDef(minWidth=64, vAlign="center", sortNALast=TRUE, na="—"),
     columns=list(
@@ -570,7 +572,7 @@ team_received_offers_table <- function(rows, ns) {
       bidder=reactable::colDef(name="From", minWidth=92, cell=function(value, index) {
         source <- rows$bid_source[index]
         shiny::tags$span(class=if (source == "rival") "fm-offer-bidder fm-offer-rival" else "fm-offer-bidder",
-          title=value, icons[[source]], " ", value)
+          icons[[source]], " ", if(source == "rival") fm_msg("squad.rival_bidder", team = rows$bid_user[index]) else fm_known_message(value))
       })))
 }
 
@@ -579,15 +581,15 @@ team_received_offers_panel <- function(state,ns,source_note=NULL) {
   observed<-identical(state$status,"observed")&&isTRUE(state$observations_only)
   rival_count<-sum(rows$bid_source%in%"rival")
   shiny::tags$section(class="fm-incoming-panel fm-offers-panel",`aria-labelledby`=ns("offers_heading"),
-    shiny::tags$h3(id=ns("offers_heading"),if(verified)paste0("Offers for your players (",nrow(rows),")")else if(observed)paste0("Offers for your players (",nrow(rows)," observed)")else "Offers for your players"),
-    if(rival_count)shiny::tags$p(class="fm-offer-rival",shiny::icon("user"),paste0(" ",rival_count," rival offer",if(rival_count==1L)""else "s")),
-    if(identical(state$status,"loading"))fm_info("Checking received offers…",pending=TRUE),
-    if(observed)fm_info(source_note %||% paste("Observed:",fm_format_datetime(state$observed_at))),
+    shiny::tags$h3(id=ns("offers_heading"),if(verified) fm_msg("squad.offers", count = fm_number_arg(nrow(rows))) else if(observed) fm_count_msg("squad.offers_observed", nrow(rows)) else fm_msg("squad.offers_header")),
+    if(rival_count)shiny::tags$p(class="fm-offer-rival",shiny::icon("user"),fm_count_msg("squad.rival", rival_count)),
+    if(identical(state$status,"loading"))fm_info(fm_msg("ui.checking_received_offers"),pending=TRUE),
+    if(observed)fm_info(source_note %||% fm_msg("squad.observed", date = fm_date_arg(state$observed_at))),
     if(!verified&&!observed&&!identical(state$status,"loading"))fm_info(error=TRUE,
       if(identical(state$status,"stale"))"Showing previously observed offers; current offers could not be verified. "else "Received offers could not be fully verified. ",
       if(!is.null(state$error))resource_failure_message(state$error)else "Refresh to retry."),
-    if(verified&&!nrow(rows))shiny::tags$p("No offers for your players."),
-    if(observed&&!nrow(rows))shiny::tags$p("No offers observed."),
+    if(verified&&!nrow(rows))shiny::tags$p(fm_msg("ui.no_offers_for_your_players")),
+    if(observed&&!nrow(rows))shiny::tags$p(fm_msg("ui.no_offers_observed")),
     if (nrow(rows)) team_received_offers_table(rows, ns))
 }
 
@@ -664,7 +666,8 @@ bulk_market_listing_plan <- function(roster, mode = c("value", "closed_clause"),
     if (missing) sprintf("Required listing details are unavailable for %d %s.", missing, ngettext(missing, "player", "players")))
   eligibility <- sprintf("%s pricing applies to %d of %d %s.",
     if (mode == "value") "Market-value" else "Closed-clause", eligible, total, ngettext(total, "player", "players"))
-  list(entries = entries, skipped = total - eligible, eligibility = eligibility, exclusions = exclusions,
+  list(entries = entries, skipped = total - eligible, eligibility = eligibility, exclusions = exclusions, mode = mode, total = total,
+    excluded = c(open = sum(open), transfer = sum(transferring), missing = missing),
     message = if (!eligible) "No listings to submit.", error = FALSE)
 }
 
@@ -676,22 +679,35 @@ bulk_market_player_names <- function(ids, roster) {
   names
 }
 
+bulk_market_exclusions <- function(plan) {
+  groups <- names(plan$excluded)[plan$excluded > 0]
+  lapply(groups, function(group) fm_count_msg(paste0("bulk.", group), unname(plan$excluded[group])))
+}
+
+bulk_market_eligibility <- function(plan) {
+  if (is.null(plan$total)) return(NULL)
+  key <- paste("bulk", if (plan$mode == "value") "value" else "clause", sep = ".")
+  eligible <- fm_number_arg(nrow(plan$entries))
+  if (plan$total == 1L) return(fm_msg(paste0(key, "_single"), eligible = eligible))
+  fm_msg(paste0(key, "_count"), eligible = eligible, total = fm_number_arg(plan$total))
+}
+
 bulk_market_listing_preview <- function(plan, roster) {
   entries <- plan$entries
   if (plan$error) return(fm_info(plan$message, error = TRUE, inline = TRUE))
   selection <- shiny::tagList(
-    if (!is.null(plan$eligibility)) shiny::tags$p(shiny::tags$strong(plan$eligibility)),
-    if (length(plan$exclusions)) shiny::tags$p(paste(plan$exclusions, collapse = " ")))
-  if (!nrow(entries)) return(shiny::tagList(selection, shiny::tags$p(plan$message)))
+    if (!is.null(plan$eligibility)) shiny::tags$p(shiny::tags$strong(bulk_market_eligibility(plan))),
+    if (length(plan$exclusions)) shiny::tags$p(bulk_market_exclusions(plan)))
+  if (!nrow(entries)) return(shiny::tagList(selection, shiny::tags$p(fm_known_message(plan$message))))
   names <- bulk_market_player_names(entries$player_id, roster)
   amounts <- function(base, increase, price) shiny::tags$div(
     style = "display:flex;flex-wrap:wrap;gap:6px 20px;overflow-wrap:anywhere;",
-    shiny::tags$span(paste0("Base: ", player_card_money(base))),
-    shiny::tags$strong(paste0("Extra: +", player_card_money(increase))),
-    shiny::tags$span(paste0("Listing: ", player_card_money(price))))
+    shiny::tags$span(fm_msg("bulk.base", amount = fm_money_arg(base))),
+    shiny::tags$strong(fm_msg("bulk.extra", amount = fm_money_arg(increase))),
+    shiny::tags$span(fm_msg("bulk.price", amount = fm_money_arg(price))))
   shiny::tagList(
     selection,
-    shiny::tags$p(shiny::tags$strong(paste0("Total increase: +", player_card_money(sum(entries$increase))))),
+    shiny::tags$p(shiny::tags$strong(fm_msg("bulk.total", amount = fm_money_arg(sum(entries$increase))))),
     amounts(sum(entries$base_price), sum(entries$increase), sum(entries$price)),
     shiny::tags$div(style = "max-height:280px;overflow-y:auto;margin:12px 0;",
       lapply(seq_len(nrow(entries)), function(i) shiny::tags$div(
@@ -1016,14 +1032,14 @@ team_nonfit_roster <- function(roster) {
 team_nonfit_panel <- function(rows, ns) {
   if (!is.data.frame(rows) || !nrow(rows)) return(NULL)
   shiny::tags$section(class="fm-incoming-panel fm-squad-status-panel", `aria-labelledby`=ns("nonfit_heading"),
-    shiny::tags$h3(id=ns("nonfit_heading"), paste0("Players not fit (", nrow(rows), ")")),
+    shiny::tags$h3(id=ns("nonfit_heading"), fm_msg("squad.nonfit", count = fm_number_arg(nrow(rows)))),
     lapply(seq_len(nrow(rows)), function(i) {
       row <- rows[i, , drop=FALSE]
       badge <- player_status_icon(row$status)
       shiny::tags$div(class="fm-incoming-player",
         team_panel_player_identity(row, ns(paste0("nonfit_open_", row$id)), fm_scalar(row$name, "Player")),
         shiny::tags$strong(class="fm-squad-status-label",
-          htmltools::tagAppendAttributes(badge, `aria-hidden`="true"), htmltools::tagGetAttribute(badge, "title")))
+          htmltools::tagAppendAttributes(badge, `aria-hidden`="true"), fm_known_message(htmltools::tagGetAttribute(badge, "title"))))
     }))
 }
 
@@ -1039,7 +1055,7 @@ clause_transfer_panel <- function(state,next_round,ns,outgoing=FALSE) {
   rows<-state$records
   prefix<-if(outgoing)"outgoing"else"incoming"
   title<-if(outgoing)"Leaving players"else"Incoming players"
-  timing<-if(isTRUE(next_round$available))paste0("Round ",next_round$round_number," starts ",incoming_clause_time(next_round$starts_at))else "Next round schedule is loading or could not be verified."
+  timing<-if(isTRUE(next_round$available))fm_msg("squad.next_round", round = next_round$round_number, date = fm_date_arg(next_round$starts_at))else "Next round schedule is loading or could not be verified."
   times <- if (outgoing) rows$leaves_at else rows$joins_at
   labels <- vapply(seq_along(times), function(i) incoming_clause_round_label(times[i], next_round), character(1))
   groups <- c(before="Before round starts", kickoff="At round start", after="After round starts", unverified="")
@@ -1047,9 +1063,8 @@ clause_transfer_panel <- function(state,next_round,ns,outgoing=FALSE) {
     row <- rows[i, , drop=FALSE]
     at <- times[i]
     observed_note <- if (isTRUE(state$observations_only) && "observed_at" %in% names(row) && !is.na(row$observed_at))
-      paste("Observed:", fm_format_datetime(row$observed_at))
-    overdue_note <- if (isTRUE(row$overdue)) paste0("Scheduled time has passed; ",
-      if (outgoing) "departure" else "arrival", " is awaiting source confirmation.")
+      fm_msg("squad.observed", date = fm_date_arg(row$observed_at))
+    overdue_note <- if (isTRUE(row$overdue)) fm_msg(if (outgoing) "squad.left_unconfirmed" else "squad.join_unconfirmed")
     timing_note <- if (nzchar(row$timing_error) && !identical(state$status, "loading")) row$timing_error
     detail <- if (!is.null(observed_note) || !is.null(overdue_note) || !is.null(timing_note))
       fm_info(observed_note, overdue_note, timing_note, error=!is.null(timing_note), pending=state$status %in% c("loading", "refreshing"))
@@ -1061,21 +1076,21 @@ clause_transfer_panel <- function(state,next_round,ns,outgoing=FALSE) {
             paste0(if (outgoing) "Departure" else "Arrival", " time could not be verified"),
             error=!identical(state$status, "loading"), pending=identical(state$status, "loading")), detail
         ) else shiny::tags$div(class="fm-transfer-time",
-          shiny::tags$strong(paste0(if (outgoing) "Leaves: " else "Joins: ", incoming_clause_time(at))), detail)))
+          shiny::tags$strong(fm_msg(if (outgoing) "squad.leaves" else "squad.joins", date = fm_date_arg(at))), detail)))
   }
   shiny::tags$section(class=paste("fm-incoming-panel",if(outgoing)"fm-outgoing-panel"),`aria-labelledby`=ns(paste0(prefix,"_heading")),
-    shiny::tags$h3(id=ns(paste0(prefix,"_heading")),if(!nrow(rows)&&!state$status%in%c("ok","observed"))title else paste0(title," (",nrow(rows),")")),
+    shiny::tags$h3(id=ns(paste0(prefix,"_heading")),if(!nrow(rows)&&!state$status%in%c("ok","observed"))fm_known_message(title) else fm_msg(if(outgoing) "squad.out_count" else "squad.in_count", count = fm_number_arg(nrow(rows)))),
     if(isTRUE(next_round$available))shiny::tags$p(class="fm-incoming-schedule",timing)else fm_info(timing,error=!identical(state$status,"loading"),pending=state$status%in%c("loading","refreshing")),
     if(identical(state$status,"loading"))fm_info(if(outgoing)"Checking clause departures…"else"Checking incoming signings…",pending=TRUE),
     if(!is.null(state$error))fm_info(state$error,error=TRUE,pending=state$status%in%c("loading","refreshing")),
     if(!nrow(rows)&&state$status%in%c("ok","observed"))shiny::tags$p(
-      if(outgoing)"No players leaving through a release clause."else"No incoming clause signings."),
+      fm_msg(if(outgoing) "squad.out_none" else "squad.in_none")),
     lapply(names(groups), function(group) {
       label <- groups[[group]]
       indices <- which(labels == label)
       if (!length(indices)) return(NULL)
       heading <- if (nzchar(label)) label else if (isTRUE(next_round$available)) "Timing unverified"
-      shiny::tags$div(class="fm-transfer-group", `data-timing`=group, if (!is.null(heading)) shiny::tags$h4(heading),
+      shiny::tags$div(class="fm-transfer-group", `data-timing`=group, if (!is.null(heading)) shiny::tags$h4(fm_known_message(heading)),
         lapply(indices, render_row))
     }))
 }

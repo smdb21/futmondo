@@ -97,8 +97,8 @@ check('filter labels and Clear Filters place decorative icons after their text i
   dom<-xml2::read_html(html)
   icons<-xml2::xml_find_all(dom,"//label//i | //button[@id='icons-btn_clear_filters']//i")
   stopifnot(length(icons)==13L,all(xml2::xml_attr(icons,'aria-hidden')=='true'))
-  for(icon in icons)stopifnot(!is.na(xml2::xml_text(xml2::xml_find_first(icon,"preceding-sibling::text()[normalize-space()]"))),
-   length(xml2::xml_find_all(icon,"following-sibling::text()[normalize-space()]"))==0L)
+  for(icon in icons)stopifnot(!is.na(xml2::xml_text(xml2::xml_find_first(icon,"preceding-sibling::node()[normalize-space()]"))),
+   length(xml2::xml_find_all(icon,"following-sibling::node()[normalize-space()]"))==0L)
  }
 })
 club_rows <- data.frame(

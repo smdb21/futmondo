@@ -5,7 +5,8 @@ document.addEventListener('toggle', function (event) {
   const stats = Object.entries(JSON.parse(details.dataset.statistics) || {});
   if (!stats.length) {
     const note = document.createElement('p');
-    note.textContent = 'No individual statistics published for this match yet.';
+    if (window.fmLanguage) fmLanguage.bind(note, 'lineup.stats_missing');
+    else note.textContent = 'No individual statistics published for this match yet.';
     details.appendChild(note);
     return;
   }
@@ -13,9 +14,11 @@ document.addEventListener('toggle', function (event) {
   list.className = 'fm-match-stats';
   for (const [label, value] of stats) {
     const term = document.createElement('dt');
-    term.textContent = label;
+    if (window.fmLanguage) fmLanguage.setKnown(term, label); else term.textContent = label;
     const count = document.createElement('dd');
-    count.textContent = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+    if (typeof value === 'boolean' && window.fmLanguage) fmLanguage.bind(count, value ? 'format.yes' : 'format.no');
+    else if (typeof value === 'number' && window.fmLanguage) fmLanguage.bind(count, 'number.value', {value: {type: 'number', value}});
+    else count.textContent = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
     list.append(term, count);
   }
   details.appendChild(list);

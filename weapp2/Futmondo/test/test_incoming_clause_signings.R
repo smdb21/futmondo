@@ -79,7 +79,7 @@ check('unverified transfers stay visible with their timing details',{
  state<-list(status='partial',records=rows,error=NULL)
  next_round<-list(available=TRUE,round_number=12,starts_at=rows$joins_at[1]+1)
  html<-as.character(incoming_clause_panel(state,next_round,identity))
- stopifnot(grepl('<h4>Before round starts</h4>',html,fixed=TRUE),grepl('<h4>Timing unverified</h4>',html,fixed=TRUE),
+ stopifnot(identical(xml2::xml_text(xml2::xml_find_all(xml2::read_html(html),'//h4'),trim=TRUE), c('Before round starts','Timing unverified')),
   grepl('incoming_open_unknown',html,fixed=TRUE),grepl('Arrival time could not be verified',html,fixed=TRUE),
   grepl('Saved arrival details are incomplete.',html,fixed=TRUE))
  html<-as.character(incoming_clause_panel(state,list(available=FALSE),identity))

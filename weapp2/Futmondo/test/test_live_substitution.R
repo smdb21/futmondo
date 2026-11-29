@@ -95,7 +95,7 @@ locked <- xml2::xml_find_all(controls,"//*[@class='fm-xi-locked']")
 fixture_labels <- xml2::xml_text(xml2::xml_find_all(controls,"//*[@class='fm-xi-fixture']"),trim=TRUE)
 stopifnot(length(buttons)==1L,grepl("club_xi",xml2::xml_attr(buttons[1],"data-event")),
   jsonlite::fromJSON(xml2::xml_attr(buttons[1],"data-event"))$fixture==check_rows$match_id[2],
-  xml2::xml_text(xml2::xml_find_first(buttons,".//strong"))=="Check starting lineups",
+  xml2::xml_text(xml2::xml_find_first(buttons,".//strong"), trim=TRUE)=="Check starting lineups",
   identical(gsub("[[:space:]]+"," ",fixture_labels),rep("Elche vs Atlético de Madrid",3L)),
   length(locked)==2L,all(is.na(xml2::xml_attr(locked,"onclick"))),all(is.na(xml2::xml_attr(locked,"data-event"))),
   xml2::xml_text(xml2::xml_find_first(locked[1],".//*[@data-format='minutes']"))=="01:15",

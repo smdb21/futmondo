@@ -41,10 +41,10 @@ plots_history <- function(history, metric, title) {
   keep <- is.finite(as.numeric(dates)) & is.finite(suppressWarnings(as.numeric(history[[metric]])))
   if (!any(keep)) return(plots_empty(paste0(title, " unavailable")))
   d <- data.frame(team=team[keep], date=fm_plot_datetime(dates[keep]), display_date=format(dates[keep], "%b-%d", tz=fm_display_timezone()), value=as.numeric(history[[metric]][keep]))
-  plotly::plot_ly(d,x=~date,y=~value,color=~team,colors=plots_team_colors(d$team),type="scatter",mode="lines+markers",
+  plotly::plot_ly(d,x=~date,y=~value,color=~team,colors=plots_team_colors(d$team),type="scatter",mode="lines+markers", meta=list(fm_hover="history"),
     hovertemplate=~paste0("<b>",team,"</b><br>",display_date,"<br>",format(value,big.mark=".",decimal.mark=",",scientific=FALSE),"<extra></extra>")) %>%
     fm_plot_layout(xaxis=list(title="",type="date",tickformat="%b-%d",hoverformat="%b-%d"),yaxis=list(title=title),showlegend=FALSE,margin=list(l=55,r=15,t=45,b=45)) -> plot
-  if (partial) attr(plot, "fm_info") <- fm_info("Showing partial history: the saved record limit was reached before all rows were read.", error=TRUE)
+  if (partial) attr(plot, "fm_info") <- fm_info(fm_msg("ui.showing_partial_history_the_saved_record_limit_was"), error=TRUE)
   plot
 }
 
@@ -87,7 +87,8 @@ plots_transfer_chart <- function(bars) {
   amounts <- format(bars$amount, big.mark = ".", decimal.mark = ",", scientific = FALSE, trim = TRUE)
   plotly::plot_ly(bars) %>%
     plotly::add_bars(x = format(center, "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
-      y = ~amount, width = days * 86400000 * 0.9, marker = list(color = "#608BC1"),
+      y = ~amount, customdata = ~transfers, meta = list(fm_hover = "transfers",
+        start = I(as.character(bars$start)), end = I(as.character(bars$end - 1L))), width = days * 86400000 * 0.9, marker = list(color = "#608BC1"),
       hovertemplate = paste0("<b>", label, "</b><br>", amounts, " EUR<br>",
         bars$transfers, ifelse(bars$transfers == 1L, " transfer", " transfers"), "<extra></extra>")) %>%
     fm_plot_layout(xaxis = list(type = "date", nticks = 6),
@@ -244,7 +245,7 @@ plots_round_chart <- function(totals, metric="points") {
     yaxis$nticks <- 6
   }
   plot <- plotly::plot_ly(totals, x=~round_label, y=totals[[metric]], color=~team_name,
-    colors=plots_team_colors(totals$team_name), type="scatter", mode="lines+markers", connectgaps=FALSE,
+    colors=plots_team_colors(totals$team_name), type="scatter", mode="lines+markers", connectgaps=FALSE, meta=list(fm_hover=metric),
     hovertemplate=~paste0("<b>",team_name,"</b><br>",
       ifelse(startsWith(round_label, "Before "), sub("Before ", "Before round ", round_label), paste("Round", round_label)), "<br>",
       title,": ",totals[[metric]],"<extra></extra>")) %>%
@@ -265,6 +266,7 @@ plots_owned_chart <- function(players) {
     source=d$crest[i], xref="paper", yref="y", x=-0.015, y=d$bar[i],
     sizex=0.065, sizey=0.7, xanchor="right", yanchor="middle", sizing="contain"))
   plotly::plot_ly(d, x=~owned_players, y=~bar, type="bar", orientation="h",
+    customdata=~real_team, meta=list(fm_hover="owned"),
     marker=list(color="#608BC1"), text=~owned_players, textposition="outside", cliponaxis=FALSE,
     hovertemplate=~paste0("<b>",real_team,"</b><br>",owned_players," owned players<extra></extra>")) %>%
     fm_plot_layout(xaxis=list(title="Players owned", dtick=1, range=c(0,max(d$owned_players)*1.16+1)),
@@ -306,25 +308,25 @@ plots_UI <- function(id) {
   shiny::tagList(
     shiny::singleton(shiny::includeCSS("www/plots-round-range.css")),
     shiny::singleton(shiny::includeScript("www/plots-round-range.js")),
-    shiny::h2("Trends"), shiny::uiOutput(ns("chart_status")),
+    shiny::h2(fm_msg("ui.trends")), shiny::uiOutput(ns("chart_status")),
     shiny::tabsetPanel(id=ns("plot_tab"), type="pills",
       shiny::tabPanel("Points",
-        shiny::p("Choose a starting round to count points from zero, including that round or subround. Ranks show season positions, with first place at the top. Missing scores leave gaps."),
+        shiny::p(fm_msg("ui.choose_a_starting_round_to_count_points_from")),
         shiny::fluidRow(
-          shiny::column(3, shiny::tags$label(class = "fm-view-switch", "Points",
-            shiny::tags$input(id = ns("show_ranks"), type = "checkbox", role = "switch", `aria-label` = "Show ranks"),
-            "Ranks")),
+          shiny::column(3, shiny::tags$label(class = "fm-view-switch", fm_msg("ui.points"),
+            shiny::tags$input(id = ns("show_ranks"), type = "checkbox", role = "switch", `aria-label` = "Show ranks", `data-fm-aria-label` = "stat.ranks"),
+            fm_msg("ui.ranks"))),
           shiny::column(9, shiny::uiOutput(ns("round_slider")))),
         plotly::plotlyOutput(ns("standings_plot"), height = "420px")),
-      shiny::tabPanel("Squad values", shiny::p("Saved squad market valuations over time, in euros."), plotly::plotlyOutput(ns("values_plot"), height="420px")),
-      shiny::tabPanel("Cash & transfers", shiny::p("Compare transfer-only balance estimates, squad purchase spending or transaction volume for the selected dates. Balance estimates exclude round rewards and other cash adjustments."), shiny::fluidRow(shiny::column(4, shiny::dateRangeInput(ns("cash_dates"),"Date range",format="dd/mm/yyyy")), shiny::column(8, shiny::radioButtons(ns("cash_metric"),"Metric",choices=c("Transfer-only balance estimate"="cash","Squad Purchases"="investment","Transaction Volume"="volume"),inline=FALSE))), plotly::plotlyOutput(ns("cash_plot"), height="420px")),
+      shiny::tabPanel("Squad values", shiny::p(fm_msg("ui.saved_squad_market_valuations_over_time_in_euros")), plotly::plotlyOutput(ns("values_plot"), height="420px")),
+      shiny::tabPanel("Cash & transfers", shiny::p(fm_msg("ui.compare_transfer_only_balance_estimates_squad_purchase_spending")), shiny::fluidRow(shiny::column(4, shiny::dateRangeInput(ns("cash_dates"),fm_msg("ui.date_range"),format="dd/mm/yyyy")), shiny::column(8, shiny::radioButtons(ns("cash_metric"),fm_msg("ui.metric"),choiceNames=lapply(c("plot.estimate","plot.purchases","plot.volume"),fm_msg),choiceValues=c("cash","investment","volume"),inline=FALSE))), plotly::plotlyOutput(ns("cash_plot"), height="420px")),
       shiny::tabPanel("Money movements",
-        shiny::p("Total value of league transfers over time. Each player transfer counts once, including market and clause transfers."),
-        shiny::radioButtons(ns("transfer_period"), "Group by",
-          choices = c("Day" = "day", "Week" = "week", "Month" = "month"), selected = "week", inline = TRUE),
+        shiny::p(fm_msg("ui.total_value_of_league_transfers_over_time_each")),
+        shiny::radioButtons(ns("transfer_period"), fm_msg("ui.group_by"),
+          choiceNames = lapply(c("plot.day", "plot.week", "plot.month"), fm_msg), choiceValues = c("day", "week", "month"), selected = "week", inline = TRUE),
         shiny::uiOutput(ns("transfers_status")),
         plotly::plotlyOutput(ns("transfers_plot"), height = "420px")),
-      shiny::tabPanel("Owned by real team", shiny::p("Currently fantasy-owned players, grouped by their real football club."), plotly::plotlyOutput(ns("owned_club_plot"), height="520px"))
+      shiny::tabPanel("Owned by real team", shiny::p(fm_msg("ui.currently_fantasy_owned_players_grouped_by_their_real")), plotly::plotlyOutput(ns("owned_club_plot"), height="520px"))
     ))
 }
 
@@ -430,21 +432,21 @@ plots_Server <- function(id,is_module_active,login_token,championship_id,user_te
     output$transfers_status <- shiny::renderUI({
       shiny::req(input$plot_tab == "Money movements")
       state <- transfer_chart_history()
-      if (state$loading) return(shiny::div(class = "fm-plot-loading", role = "status", "Loading saved transfer history."))
+      if (state$loading) return(shiny::div(class = "fm-plot-loading", role = "status", fm_msg("ui.loading_saved_transfer_history")))
       if (!is.null(state$error)) return(fm_info(resource_failure_message(state$error), error = TRUE, inline = TRUE))
       history <- state$data
       status <- attr(history, "fetch_status")
       completeness <- attr(history, "worker_completeness")
       rows <- transfer_days()
       if (is.null(rows) || "unavailable" %in% c(status, completeness))
-        return(fm_info("Saved transfer history is unavailable.", error = TRUE, inline = TRUE))
+        return(fm_info(fm_msg("ui.saved_transfer_history_is_unavailable"), error = TRUE, inline = TRUE))
       incomplete <- "partial" %in% c(status, completeness) || isTRUE(attr(rows, "incomplete"))
       shiny::tagList(
-        if ("stale" %in% status) fm_info("Showing the last saved transfer history.", error = TRUE, inline = TRUE),
+        if ("stale" %in% status) fm_info(fm_msg("ui.showing_the_last_saved_transfer_history"), error = TRUE, inline = TRUE),
         if (incomplete)
-          fm_info("Saved transfer history is incomplete. Totals use the available dates and amounts.", error = TRUE, inline = TRUE),
+          fm_info(fm_msg("ui.saved_transfer_history_is_incomplete_totals_use_the"), error = TRUE, inline = TRUE),
         if (!nrow(rows) && !incomplete && !"stale" %in% status)
-          fm_info("No transfers recorded for this league.", inline = TRUE)
+          fm_info(fm_msg("ui.no_transfers_recorded_for_this_league"), inline = TRUE)
       )
     })
     output$transfers_plot <- plotly::renderPlotly({
@@ -600,10 +602,10 @@ plots_Server <- function(id,is_module_active,login_token,championship_id,user_te
       shiny::tags$fieldset(class = "fm-round-range", `data-input` = session$ns("standings_range"),
         `data-rounds` = paste(labels, collapse = ","),
         style = sprintf("--from:%.8f;--through:%.8f", handles[1L] / last, handles[2L] / last),
-        shiny::tags$legend("Round range"),
+        shiny::tags$legend(fm_msg("ui.round_range")),
         shiny::tags$div(class = "fm-round-labels",
-          shiny::span("From", shiny::tags$strong(labels[handles[1L] + 1L])),
-          shiny::span("Through", shiny::tags$strong(labels[handles[2L] + 1L]))),
+          shiny::span(fm_msg("ui.from"), shiny::tags$strong(labels[handles[1L] + 1L])),
+          shiny::span(fm_msg("ui.through"), shiny::tags$strong(labels[handles[2L] + 1L]))),
         shiny::tags$div(class = "fm-round-rail", handle("from", handles[1L]), handle("through", handles[2L])))
     })
     round_status <- shiny::reactive({
@@ -614,15 +616,15 @@ plots_Server <- function(id,is_module_active,login_token,championship_id,user_te
       other <- attr(totals, "other_participants")
       shiny::tagList(
         if(state$loading) shiny::div(class="fm-plot-loading",role="status",
-          "Loading saved round scores. Verified history appears as it becomes available."),
+          fm_msg("ui.loading_saved_round_scores_verified_history_appears_as")),
         if(length(state$errors)) fm_info(paste("Some saved round data could not be read.",
           paste(unique(vapply(state$errors,resource_failure_message,character(1))),collapse=" ")),error=TRUE),
-        if(!state$loading && !length(state$errors) && !nrow(totals)) fm_info("No published round history",error=FALSE),
+        if(!state$loading && !length(state$errors) && !nrow(totals)) fm_info(fm_msg("ui.no_published_round_history"),error=FALSE),
         if (!state$loading && length(missing)) fm_info(paste0(
           "Some saved round scores are missing. The first missing score is in round ", missing[1L],
           ". Affected teams' cumulative results stop at that point."), error = TRUE),
         if (isTRUE(input$show_ranks) && length(other)) fm_info(
-          "Some saved rankings include teams outside the current league directory. Ranks for those rounds need their cumulative scores.", error = TRUE)
+          fm_msg("ui.some_saved_rankings_include_teams_outside_the_current"), error = TRUE)
       )
     })
     owned_club_plot <- shiny::reactive({

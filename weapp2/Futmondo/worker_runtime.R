@@ -510,7 +510,7 @@ fm_worker_session<-function(session,login,leagues=function()list(),source_note=f
  status_checked<-resource_display_source(session,function(){
   if(identical(session$input$tabs,'login'))return('')
   checked<-status()$checked_at
-  if(is.null(checked))''else paste('Oldest displayed data check:',fm_format_datetime(checked))
+  if(is.null(checked))''else fm_msg('worker.checked', date = fm_date_arg(checked))
  })
  status_source_note<-resource_display_source(session,function(){
   if(!isTRUE(status_visible()))return('')
@@ -519,27 +519,27 @@ fm_worker_session<-function(session,login,leagues=function()list(),source_note=f
  output$worker_status<-shiny::renderUI({
   if(!isTRUE(status_visible()))return(NULL)
   fm_info(error=status_error(),source="Background sync",
-   shiny::textOutput('worker_status_message',inline=TRUE),
-   shiny::tags$small(class='fm-info-neutral',style='display:block',shiny::textOutput('worker_status_checked_at',inline=TRUE)),
+   shiny::uiOutput('worker_status_message',inline=TRUE),
+   shiny::tags$small(class='fm-info-neutral',style='display:block',shiny::uiOutput('worker_status_checked_at',inline=TRUE)),
    shiny::tags$small(class='fm-info-neutral',style='display:block',shiny::textOutput('worker_roster_source_times',inline=TRUE)))
  })
- output$worker_status_message<-shiny::renderText(status_message())
+ output$worker_status_message<-shiny::renderUI(fm_known_message(status_message()))
  shiny::outputOptions(output,"worker_status_message",suspendWhenHidden=FALSE)
- output$worker_status_checked_at<-shiny::renderText(status_checked())
+ output$worker_status_checked_at<-shiny::renderUI(status_checked())
  shiny::outputOptions(output,"worker_status_checked_at",suspendWhenHidden=FALSE)
  output$worker_roster_source_times<-shiny::renderText(status_source_note())
  shiny::outputOptions(output,"worker_roster_source_times",suspendWhenHidden=FALSE)
  output$worker_settings<-shiny::renderUI({
   auth<-login();if(!valid_login(auth))return(NULL);s<-fm_worker_account_state(auth[['userid']]);s$settings_revision()
-  if(!s$known)return(fm_info('Loading background sync settings…',pending=TRUE))
+  if(!s$known)return(fm_info(fm_msg("ui.loading_background_sync_settings"),pending=TRUE))
   a<-s$account
-  shiny::tags$details(id='worker_settings_details',open=if(isTRUE(shiny::isolate(session$input$worker_settings_open)))'open'else NULL,shiny::tags$summary('Background sync'),
-   shiny::tags$p('Signing in connects automatic synchronization, including while you are signed out. Access is encrypted; your password is never saved.'),
+  shiny::tags$details(id='worker_settings_details',open=if(isTRUE(shiny::isolate(session$input$worker_settings_open)))'open'else NULL,shiny::tags$summary(fm_msg("ui.background_sync")),
+   shiny::tags$p(fm_msg("ui.signing_in_connects_automatic_synchronization_including_while_you")),
    {items<-tryCatch(leagues(),error=function(e)list());choices<-setNames(vapply(items,function(x)fm_scalar(x$id %||% x$`_id`,''),character(1)),vapply(items,function(x)fm_scalar(x$name,'League'),character(1)));
-    if(length(choices))shiny::checkboxGroupInput('worker_leagues','Leagues to sync',choices=choices,selected=setdiff(unname(choices),unlist(a$excluded_leagues)))
-    else shiny::tags$p('All active leagues are included. League choices appear when your league list is ready.')},
-   shiny::actionButton('worker_save','Save leagues'),
-   shiny::actionButton('worker_disconnect','Disconnect account and stop sync'),shiny::uiOutput('worker_setting_feedback'))
+    if(length(choices))shiny::checkboxGroupInput('worker_leagues',fm_msg("ui.leagues_to_sync"),choices=choices,selected=setdiff(unname(choices),unlist(a$excluded_leagues)))
+    else shiny::tags$p(fm_msg("ui.all_active_leagues_are_included_league_choices_appear"))},
+   shiny::actionButton('worker_save',fm_msg("ui.save_leagues")),
+   shiny::actionButton('worker_disconnect',fm_msg("ui.disconnect_account_and_stop_sync")),shiny::uiOutput('worker_setting_feedback'))
  })
  feedback<-shiny::reactiveVal(NULL);output$worker_setting_feedback<-shiny::renderUI({
   message<-feedback();if(is.null(message))return(NULL)
@@ -615,7 +615,7 @@ fm_worker_refresh_league <- function(login, league, team, player=NULL, session=s
   p_players=I(if(is.null(player))character()else as.character(player)))
  report<-function(message,type){
   if(is.null(session)||session$isClosed())return()
-  if(is.function(feedback))feedback(message) else shiny::showNotification(message,type=type,id="league-refresh",session=session)
+  if(is.function(feedback))feedback(message) else shiny::showNotification(fm_known_message(message),type=type,id="league-refresh",session=session)
  }
  rpc <- if(isTRUE(manual)&&isTRUE(rivals))'rival_refresh' else 'league_refresh'
  if (manual && !is.null(page)) {

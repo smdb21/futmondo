@@ -510,21 +510,22 @@ fm_clause_finance <- function(finance,jobs,team=NULL) {
  finance
 }
 fm_clause_status_text <- function(job) {
- labels<-c(scheduled='Scheduled',preparing='Preparing purchase',dispatched='Purchase sent; checking outcome',uncertain='Checking purchase outcome',
-  accepted='Purchase accepted; waiting for financial confirmation',succeeded='Purchase confirmed',failed='Purchase failed',cancelled='Cancelled',expired='Execution window expired')
- paste0(unname(labels[job$state] %||% job$state),if(nzchar(fm_scalar(job$result_code,'')))paste0(' (',fm_scalar(job$result_code,''),')')else'')
+ key <- paste0("scheduling.", job$state)
+ label <- if (key %in% names(fm_catalogue)) fm_msg(key) else job$state
+ code <- fm_scalar(job$result_code, "")
+ shiny::tagList(label, if (nzchar(code)) paste0(" (", code, ")"))
 }
 fm_clause_schedule_ui <- function(ns,player,team,context) {
  if(!fm_clause_enabled())return(NULL)
  jobs<-fm_clause_jobs(context)
- if(is.null(jobs))return(fm_info('Loading scheduled purchase reservations…',pending=TRUE))
+ if(is.null(jobs))return(fm_info(fm_msg("ui.loading_scheduled_purchase_reservations"),pending=TRUE))
  active<-Filter(function(j)identical(j$player_id,player$id)&&j$kind=='scheduled'&&j$state%in%c('scheduled','preparing','dispatched','uncertain','accepted'),jobs)
  if(length(active)){
   j<-active[[1]]
-  return(shiny::tagList(shiny::p(fm_clause_status_text(j),': ',fm_format_datetime(j$opens_at)),
-   if(j$state%in%c('scheduled','preparing'))shiny::actionButton(ns('cancel_scheduled_clause'),'Cancel scheduled purchase')))
+  return(shiny::tagList(shiny::p(fm_clause_status_text(j), ' · ', fm_msg('scheduling.open_date', date = fm_date_arg(j$opens_at))),
+   if(j$state%in%c('scheduled','preparing'))shiny::actionButton(ns('cancel_scheduled_clause'),fm_msg("ui.cancel_scheduled_purchase"))))
  }
- if(fm_clause_eligible(player,team))shiny::actionButton(ns('schedule_clause'),'Schedule clause purchase',icon=shiny::icon('clock'),style='white-space:normal;max-width:100%;')
+ if(fm_clause_eligible(player,team))shiny::actionButton(ns('schedule_clause'),fm_msg("ui.schedule_clause_purchase"),icon=shiny::icon('clock'),style='white-space:normal;max-width:100%;')
 }
 fm_clause_schedule_admit <- function(auth,ctx,expected,facts,id,owner='') {
  if(!fm_clause_eligible(facts$player,ctx$user_team_id)||!identical(facts$player$owner_id,expected$owner_id)||
@@ -608,10 +609,10 @@ fm_clause_session <- function(session,login) {
   jobs<-Filter(function(j)j$kind=='scheduled'&&is.null(j$acknowledged_at)&&j$state%in%c('accepted','succeeded','failed','cancelled','expired','uncertain'),s$jobs)
   if(!length(jobs))return(NULL)
   shiny::tags$section(class='clause-results',style='overflow-wrap:anywhere;max-width:100%;min-width:0;',`aria-label`='Scheduled purchase results',
-   shiny::tags$strong('Scheduled purchase results'),
-   if(isTRUE(s$more_outcomes))shiny::tags$p('More saved outcomes will appear after you acknowledge these.'),lapply(jobs,function(j)shiny::tags$p(
-    j$player_name,' · ',j$context$championship_id,' · ',fm_clause_status_text(j),' · ',fm_format_datetime(j$finished_at %||% j$opens_at),
-    shiny::actionButton(paste0('clause_ack_',j$id),'Acknowledge',onclick=sprintf("Shiny.setInputValue('clause_ack_id','%s',{priority:'event'})",j$id)))))
+   shiny::tags$strong(fm_msg("ui.scheduled_purchase_results")),
+   if(isTRUE(s$more_outcomes))shiny::tags$p(fm_msg("ui.more_saved_outcomes_will_appear_after_you_acknowledge")),lapply(jobs,function(j)shiny::tags$p(
+    j$player_name,' · ',j$context$championship_id,' · ',fm_clause_status_text(j),' · ',fm_msg('format.value_date', date = fm_date_arg(j$finished_at %||% j$opens_at)),
+    shiny::actionButton(paste0('clause_ack_',j$id),fm_msg("ui.acknowledge"),onclick=sprintf("Shiny.setInputValue('clause_ack_id','%s',{priority:'event'})",j$id)))))
  })
  shiny::observeEvent(session$input$clause_ack_id,{
   auth<-login();shiny::req(valid_login(auth),fm_clause_enabled());id<-session$input$clause_ack_id
@@ -683,16 +684,16 @@ fm_clause_card_observers <- function(input,session,selected,auth,championship,te
   ctx<-resource_context(auth(),championship(),team(),player$id)
   confirmation(list(id=fm_clause_id(),context=ctx,player=player,action=current_context()))
   remember('schedule_clause')
-  shiny::showModal(shiny::modalDialog(title='Schedule clause purchase',
+  shiny::showModal(shiny::modalDialog(title=fm_msg("ui.schedule_clause_purchase"),
    shiny::p(shiny::strong(player$name)),
-   shiny::p('Maximum price: ',player_card_money(player$price)),
-   shiny::p('Published opening: ',fm_format_datetime(player$opens_at),' (',fm_display_timezone(),')'),
-   shiny::p('The service targets the opening second. Verified lock extensions move the schedule. A lower price is accepted. A higher price cancels the job.'),
-   shiny::p(class='text-warning','This schedules a purchase attempt. Success is not guaranteed. The purchase may leave your balance negative.'),
-   shiny::p('This reserves one offer slot and the maximum price in LigaRadar. It is not an official Futmondo offer until execution.'),
-   shiny::checkboxInput(session$ns('schedule_clause_consent'),'Authorize this purchase after logout using an encrypted token, independently of Background sync.',FALSE),
-   shiny::p('If Futmondo rejects the purchase, the attempt ends.'),
-   footer=shiny::tagList(shiny::modalButton('Cancel'),shiny::actionButton(session$ns('confirm_scheduled_clause'),'Confirm schedule')),easyClose=FALSE))
+   shiny::p(fm_msg("scheduling.price", amount = fm_money_arg(player$price))),
+   shiny::p(fm_msg("scheduling.opens", date = fm_date_arg(player$opens_at), zone = fm_display_timezone())),
+   shiny::p(fm_msg("ui.the_service_targets_the_opening_second_verified_lock")),
+   shiny::p(class='text-warning',fm_msg("ui.this_schedules_a_purchase_attempt_success_is_not")),
+   shiny::p(fm_msg("ui.this_reserves_one_offer_slot_and_the_maximum")),
+   shiny::checkboxInput(session$ns('schedule_clause_consent'),fm_msg("ui.authorize_this_purchase_after_logout_using_an_encrypted"),FALSE),
+   shiny::p(fm_msg("ui.if_futmondo_rejects_the_purchase_the_attempt_ends")),
+   footer=shiny::tagList(shiny::modalButton(fm_msg("ui.cancel")),shiny::actionButton(session$ns('confirm_scheduled_clause'),fm_msg("ui.confirm_schedule"))),easyClose=FALSE))
  })
  shiny::observeEvent(input$confirm_scheduled_clause,{
   shiny::req(fm_clause_enabled(),!busy(),isTRUE(input$schedule_clause_consent),consume('schedule_clause'))
@@ -709,12 +710,12 @@ fm_clause_card_observers <- function(input,session,selected,auth,championship,te
   promises::then(check,function(job){
    busy(FALSE);confirmation(NULL)
    if(!is.list(job)||!identical(job$id,request$id)){
-    shiny::showNotification('Scheduling acknowledgement is uncertain. Check the pending purchases before trying again.',type='warning',duration=NULL)
-   }else shiny::showNotification('Clause purchase scheduled and saved. Execution is not guaranteed.',type='message',duration=8)
+    shiny::showNotification(fm_msg("ui.scheduling_acknowledgement_is_uncertain_check_the_pending_purchases"),type='warning',duration=NULL)
+   }else shiny::showNotification(fm_msg("ui.clause_purchase_scheduled_and_saved_execution_is_not"),type='message',duration=8)
    fm_clause_refresh(login[['userid']],force=TRUE);NULL
   },function(error){
    busy(FALSE);confirmation(NULL);fm_clause_refresh(login[['userid']],force=TRUE)
-   if(!session$isClosed())shiny::showNotification('Could not confirm scheduling. Check pending purchases; current source facts, offer capacity, funds or database access may have changed.',type='error',duration=12)
+   if(!session$isClosed())shiny::showNotification(fm_msg("ui.could_not_confirm_scheduling_check_pending_purchases_current"),type='error',duration=12)
    NULL
   })
   invisible(NULL)
@@ -725,9 +726,9 @@ fm_clause_card_observers <- function(input,session,selected,auth,championship,te
   target<-Filter(function(j)j$kind=='scheduled'&&identical(j$player_id,as.character(sp$id))&&j$state%in%c('scheduled','preparing'),jobs)
   shiny::req(length(target)==1L)
   promises::then(fm_clause_rpc('cancel',list(p_account=login[['userid']],p_id=target[[1]]$id),session$token),function(ok){
-   shiny::showNotification(if(isTRUE(ok))'Scheduled purchase cancelled.'else'Cancellation was too late; the purchase may already have been sent. Check its outcome.',type=if(isTRUE(ok))'message'else'warning')
+   shiny::showNotification(fm_msg(if(isTRUE(ok)) 'scheduling.cancelled_ok' else 'scheduling.too_late'),type=if(isTRUE(ok))'message'else'warning')
    fm_clause_refresh(login[['userid']],force=TRUE);NULL
-  },function(e){shiny::showNotification('Cancellation was not acknowledged. The purchase may still execute.',type='error',duration=NULL);NULL})
+  },function(e){shiny::showNotification(fm_msg("ui.cancellation_was_not_acknowledged_the_purchase_may_still"),type='error',duration=NULL);NULL})
   invisible(NULL)
  })
  invisible(NULL)
@@ -736,31 +737,30 @@ fm_clause_card_observers <- function(input,session,selected,auth,championship,te
 fm_clause_pending_ui <- function(jobs, home=FALSE) {
  scheduled<-if(is.null(jobs))NULL else Filter(function(j)j$kind=='scheduled',jobs)
  r<-fm_clause_reservations(scheduled)
- amount<-if(is.finite(r$amount))paste0(format(round(r$amount),big.mark='.',decimal.mark=',',scientific=FALSE),' EUR')else'Unavailable'
  pending<-Filter(function(j)j$state%in%c('scheduled','preparing','dispatched','uncertain','accepted'),scheduled %||% list())
- eur<-function(x)if(is.finite(fm_number(x)))paste0(format(round(fm_number(x)),big.mark='.',decimal.mark=',',scientific=FALSE),' EUR')else'Unavailable'
+ eur <- function(x) fm_msg("number.value", value = fm_money_arg(fm_number(x)))
  # Holds for submitted manual actions, including acknowledged offers.
  if(home&&!length(pending))return(NULL)
  manual<-if(home||is.null(jobs))list()else Filter(function(j)identical(j$kind,'manual')&&j$state%in%c('dispatched','uncertain','accepted'),jobs)
  shiny::tagList(
   if(is.null(jobs)||length(pending))shiny::tags$details(class='round-countdown-finance-item',shiny::tags$summary(
-    if(home)paste0('Scheduled clause buyouts (',length(pending),')') else
-      paste0('Scheduled clause purchases: ',amount,' (',if(is.finite(r$count))r$count else'?',')')),
-   if(is.null(jobs))shiny::tags$p('Scheduled purchase information is unavailable.'),
-   lapply(pending,function(j)shiny::tags$p(shiny::tags$strong(j$player_name %||% 'Unknown player'),' · ',eur(j$reserved_amount),' · opens ',fm_format_datetime(j$opens_at),' · ',fm_clause_status_text(j))),
-   if(!home&&length(pending))shiny::actionButton('clause_revoke','Cancel all scheduled purchases and revoke access',style='white-space:normal;max-width:100%;')),
+    if(home) fm_msg('scheduling.pending', count = length(pending)) else
+      fm_msg('scheduling.total', amount = fm_money_arg(r$amount), count = fm_number_arg(r$count))),
+   if(is.null(jobs))shiny::tags$p(fm_msg("ui.scheduled_purchase_information_is_unavailable")),
+   lapply(pending,function(j)shiny::tags$p(shiny::tags$strong(j$player_name %||% 'Unknown player'),' · ',eur(j$reserved_amount),' · ',fm_msg('scheduling.open_date', date = fm_date_arg(j$opens_at)),' · ',fm_clause_status_text(j))),
+   if(!home&&length(pending))shiny::actionButton('clause_revoke',fm_msg("ui.cancel_all_scheduled_purchases_and_revoke_access"),style='white-space:normal;max-width:100%;')),
   lapply(c('unconfirmed','accepted'),function(group){
    accepted<-identical(group,'accepted')
    entries<-Filter(function(j)identical(j$state,'accepted')==accepted,manual)
    if(!length(entries))return(NULL)
-   label<-if(accepted)'Accepted offers awaiting balance update' else 'Offers awaiting confirmation'
    explanation<-if(accepted)'Futmondo accepted these actions. The amounts are held until the saved financial data accounts for them.'
     else 'LigaRadar is checking the result. The amounts are held until the outcome is verified.'
    shiny::tags$details(class='round-countdown-finance-item',
-    shiny::tags$summary(paste0(label,': ',eur(sum(vapply(entries,function(j)fm_number(j$reserved_amount),numeric(1)))),' (',length(entries),')')),
-    shiny::tags$p(explanation),
+    shiny::tags$summary(fm_msg(if (accepted) 'scheduling.accepted_total' else 'scheduling.pending_total',
+      amount = fm_money_arg(sum(vapply(entries,function(j)fm_number(j$reserved_amount),numeric(1)))), count = length(entries))),
+    shiny::tags$p(fm_known_message(explanation)),
     lapply(entries,function(j)shiny::tags$p(shiny::tags$strong(j$player_name %||% 'Unknown player'),' · ',eur(j$reserved_amount),' · ',
-     if(identical(j$mode,'clause'))'Clause purchase' else 'Offer')))
+     fm_msg(if(identical(j$mode,'clause')) 'scheduling.clause' else 'scheduling.offer'))))
   }))
 }
 

@@ -49,19 +49,19 @@ shiny::testServer(fixture_module, args = list(
   anchors <- c("tx_pivot_by_player", "rival_transactions_table", "rival_transactions_tab_ui", "rival_history_breakdown")
   positions <- vapply(anchors, function(name) as.integer(regexpr(session$ns(name), shell, fixed = TRUE)), integer(1))
   stopifnot(all(positions > 0), all(diff(positions) > 0),
-    length(xml2::xml_find_all(page, "//details[summary='Income and expense breakdown' and not(@open)]")) == 1)
+    length(xml2::xml_find_all(page, "//details[normalize-space(summary)='Income and expense breakdown' and not(@open)]")) == 1)
   totals <- xml2::read_html(output$rival_transactions_tab_ui$html)
-  stopifnot(identical(xml2::xml_text(xml2::xml_find_all(totals, "//dt")),
+  stopifnot(identical(xml2::xml_text(xml2::xml_find_all(totals, "//dt"), trim = TRUE),
     c("Balance", "Total income", "Total expenses")),
-    xml2::xml_text(xml2::xml_find_first(totals, "//dd")) == ui_financial_amount(52129125))
+    xml2::xml_text(xml2::xml_find_first(totals, "//dd"), trim = TRUE) == "€52,129,125")
   breakdown <- xml2::read_html(output$rival_history_breakdown$html)
-  shown <- setNames(xml2::xml_text(xml2::xml_find_all(breakdown, "//dd")),
-                    xml2::xml_text(xml2::xml_find_all(breakdown, "//dt")))
+  shown <- setNames(xml2::xml_text(xml2::xml_find_all(breakdown, "//dd"), trim = TRUE),
+                    xml2::xml_text(xml2::xml_find_all(breakdown, "//dt"), trim = TRUE))
   stopifnot(all(c("Starting cash", "Player sales", "Ordinary sales (identified)", "Clause sales (identified)",
     "Position bonuses", "Point bonuses", "Player purchases", "Ordinary purchases (identified)",
     "Clause purchases (identified)") %in% names(shown)),
-    shown[["MVP bonuses"]] == ui_financial_amount(2000000),
-    shown[["Best XI bonuses"]] == ui_financial_amount(1500000),
+    shown[["MVP bonuses"]] == "€2,000,000",
+    shown[["Best XI bonuses"]] == "€1,500,000",
     grepl("Total income − total expenses = balance", xml2::xml_text(breakdown), fixed = TRUE),
     inherits(rivals_cash_history_widget(ledger), "reactable"))
   session$setInputs(rival_tabs = "roster", tx_pivot_by_player = TRUE)

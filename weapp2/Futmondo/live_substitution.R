@@ -145,19 +145,22 @@ live_sub_xi_controls <- function(rows,ns,key,now=Sys.time()) {
     lapply(seq_len(nrow(rows)),function(i){
       home <- mvp_text(rows$home_name[i],"Home team")
       away <- mvp_text(rows$away_name[i],"Away team")
-      fixture <- shiny::span(class="fm-xi-fixture",club(home,rows$home_logo[i])," vs ",club(away,rows$away_logo[i]))
+      fixture <- shiny::span(class="fm-xi-fixture",club(home,rows$home_logo[i])," ",fm_msg("stat.versus")," ",club(away,rows$away_logo[i]))
       if(waiting[i]||closed[i]){
         status <- if(waiting[i]){
           seconds <- ceiling(rows$available_at[i]-now)
-          shiny::tagList("Lineup check opens in ",shiny::span(class="fm-browser-countdown",
+          shiny::tagList(fm_msg("lineup.opens_in"), " ",shiny::span(class="fm-browser-countdown",
             `data-format`="minutes",`data-deadline`=rows$available_at[i],`data-server-now`=now,
             sprintf("%02d:%02d",seconds%/%60,seconds%%60)))
-        } else "No more lineup checks before kickoff"
-        label <- if(waiting[i])paste("Lineup check opens at",fm_format_datetime(rows$available_at[i])) else status
+        } else fm_msg("lineup.no_checks")
+        key <- if (waiting[i]) "lineup.check_at" else "lineup.check_closed"
+        args <- list(home = home, away = away)
+        if (waiting[i]) args$date <- fm_date_arg(rows$available_at[i])
         shiny::span(class="fm-xi-locked",role=if(waiting[i])"timer" else "group",
-          `aria-label`=paste(label,home,"vs",away),shiny::strong(status),fixture)
+          `aria-label`=fm_message_text(key,args), `data-fm-aria-label`=key,
+          `data-fm-args`=as.character(jsonlite::toJSON(args,auto_unbox=TRUE,na="null")),shiny::strong(status),fixture)
       } else live_sub_button(ns,list(key=key,kind="club_xi",fixture=rows$match_id[i]),
-        shiny::tagList(shiny::strong("Check starting lineups"),fixture))
+        shiny::tagList(shiny::strong(fm_msg("ui.check_starting_lineups")),fixture))
     }))
 }
 
@@ -187,7 +190,7 @@ live_sub_xi_badge <- function(player,fixture,checks,feed,id,now) {
       if(nrow(fixture)==1L)shiny::p(paste(fixture$home_name,"vs",fixture$away_name,"·",fm_format_datetime(fixture$kickoff))),
       if(!is.null(badge$title)&&badge$title!=status)shiny::p(badge$title),
       if(!is.null(timing))shiny::p(timing),
-      shiny::tags$button(type="button",class="btn btn-default",popovertarget=id,popovertargetaction="hide","Close")))
+      shiny::tags$button(type="button",class="btn btn-default",popovertarget=id,popovertargetaction="hide",fm_msg("ui.close"))))
 }
 
 # Independent round state lets both views share one confirmation and readback.
@@ -370,11 +373,11 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
           }) else if(!is.null(pair)&&identical(sel$pair,pair))shiny::tagList(
             shiny::p(paste0("Round ",s$round$number," · ",o$lineup$players[[i]]$name," out, ",
               o$lineup$bench[[j]]$name," in. Locks ",fm_format_datetime(pair$cutoff),".")),
-            button("confirm","Confirm substitution",nonce=sel$nonce))
-          else shiny::p("Eligibility changed. Choose the pair again."),
-          button("cancel","Cancel"))
+            button("confirm",fm_msg("ui.confirm_substitution"),nonce=sel$nonce))
+          else shiny::p(fm_msg("ui.eligibility_changed_choose_the_pair_again")),
+          button("cancel",fm_msg("ui.cancel")))
       }
-      shiny::tagList(if(isTRUE(as.numeric(Sys.time())>=data$valid_until))fm_info("Showing the last synced round lineup."),
+      shiny::tagList(if(isTRUE(as.numeric(Sys.time())>=data$valid_until))fm_info(fm_msg("ui.showing_the_last_synced_round_lineup")),
         if(!identical(feed$status,"ready"))shiny::div(class="fm-lineup-fixtures-note",switch(feed$status,
           not_configured="Club XI checks require a StrikerAPI connection.",
           unsupported="StrikerAPI coverage is not configured for this competition.",
@@ -383,12 +386,12 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
         live_sub_xi_controls(eligible_fixtures,session$ns,s$key,now),
         if(identical(state$xi_note$key,s$key) &&
            !isTRUE(feed$matches[[state$xi_note$fixture]]$checked>=state$xi_note$at))
-          shiny::div(role="status",state$xi_note$message),
+          shiny::div(role="status",fm_known_message(state$xi_note$message)),
         round_lineup_pitch_ui(data$answer,controls,vapply(o$slots,function(slot)slot$locked,logical(1)),
           bench_control=function(tile,i)add_badge(tile,o$lineup$bench[[i]],11L+i)),chooser,
-        if(identical(state$feedback$key,s$key))shiny::div(role="status",state$feedback$message),
-        if(identical(pending$key,s$key)&&isTRUE(pending$uncertain))button("verify","Check official lineup"),
-        if(identical(state$save_failed$key,s$key))button("persist","Retry saving the observed lineup"))
+        if(identical(state$feedback$key,s$key))shiny::div(role="status",fm_known_message(state$feedback$message)),
+        if(identical(pending$key,s$key)&&isTRUE(pending$uncertain))button("verify",fm_msg("ui.check_official_lineup")),
+        if(identical(state$save_failed$key,s$key))button("persist",fm_msg("ui.retry_saving_the_observed_lineup")))
     })
     shiny::observeEvent(input$action,{
       e <- input$action;s <- scope()

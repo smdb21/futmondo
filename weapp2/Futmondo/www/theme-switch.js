@@ -12,6 +12,7 @@
   // Plotly needs resolved colors; CSS variables handle all other widgets directly.
   window.fmApplyPlotTheme = function (plot) {
     if (!window.Plotly || !plot.layout) return;
+    if (window.fmLanguage) window.fmLanguage.plotLabels(plot);
     var css = window.getComputedStyle(document.documentElement);
     function token(name) { return css.getPropertyValue('--fm-' + name).trim(); }
     var valuationIndex = plot.layout.meta && plot.layout.meta.fm_player_valuation
@@ -54,6 +55,11 @@
     var toggle = document.getElementById('fm-theme-toggle');
     if (toggle) {
       var label = 'Color theme: ' + choice.charAt(0).toUpperCase() + choice.slice(1);
+      if (window.fmLanguage) {
+        const key = choice === 'system' ? 'theme.system' : 'theme.color_' + choice;
+        toggle.dataset.fmAriaLabel = toggle.dataset.fmTitle = key;
+        label = fmLanguage.message(key);
+      }
       toggle.setAttribute('aria-label', label);
       toggle.title = label;
       toggle.dataset.themeChoice = choice;

@@ -81,8 +81,8 @@ fm_league_preferences <- function(session,login_token,leagues,store=fm_league_st
   session$onSessionEnded(function(){closed<<-TRUE;generation<<-generation+1L})
   session$output$league_preference_status<-shiny::renderUI({
     problem<-issue();if(is.null(problem))return(NULL)
-    fm_info(error=TRUE,class='startup-feedback',shiny::span(if(identical(problem,'load'))'Your saved league could not be loaded.'else'Your last league has not been saved yet.'),
-      shiny::actionButton('retry_league_preference','Retry'))
+    fm_info(error=TRUE,class='startup-feedback',fm_msg(if (identical(problem,'load')) 'home.saved_league_failed' else 'home.saved_league_write'),
+      shiny::actionButton('retry_league_preference',fm_msg("ui.retry")))
   })
   list(selected=selected)
 }

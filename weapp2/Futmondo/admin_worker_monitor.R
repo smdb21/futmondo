@@ -127,10 +127,10 @@ fm_admin_worker_monitor_UI <- function(state,ns) {
     order<-order(keys);all<-all[order];keys<-keys[order]
     count<-function(n)shiny::tags$span(class=if(!is.null(state$error))"fm-worker-count-stale"else if(n>0)"fm-worker-count-active"else "fm-worker-count-zero",n)
     shiny::tagList(
-      shiny::h3("Latest reported requests"),
-      if(!length(all))shiny::p("No active request was reported at this check.")else shiny::tags$table(class="fm-worker-request-table",
-        shiny::tags$thead(shiny::tags$tr(shiny::tags$th(scope="col","Request type / endpoint"),
-          shiny::tags$th(scope="col","My account"),shiny::tags$th(scope="col","Other accounts"))),
+      shiny::h3(fm_msg("ui.latest_reported_requests")),
+      if(!length(all))shiny::p(fm_msg("ui.no_active_request_was_reported_at_this_check"))else shiny::tags$table(class="fm-worker-request-table",
+        shiny::tags$thead(shiny::tags$tr(shiny::tags$th(scope="col",fm_msg("ui.request_type_endpoint")),
+          shiny::tags$th(scope="col",fm_msg("ui.my_account")),shiny::tags$th(scope="col",fm_msg("ui.other_accounts")))),
         shiny::tags$tbody(lapply(seq_along(all),function(i){request<-all[[i]]
           shiny::tags$tr(shiny::tags$td(shiny::tags$span(paste(request$kind,request$method,sep=" · ")),shiny::tags$code(request$route)),
             shiny::tags$td(count(sum(mine_keys==keys[i]))),shiny::tags$td(count(sum(other_keys==keys[i]))))
@@ -140,12 +140,12 @@ fm_admin_worker_monitor_UI <- function(state,ns) {
         max(0,snapshot$others$active_jobs-length(others))," for other accounts are processing, waiting, or have no current request report. Counts refer to reported activity, not extra worker processes.")))
   }
   shiny::div(class="fm-worker-monitor",css,
-    shiny::p("Shared workers process jobs for all connected accounts. One worker can serve both groups below."),
+    shiny::p(fm_msg("ui.shared_workers_process_jobs_for_all_connected_accounts")),
     if(!is.null(state$error))shiny::div(class="alert alert-danger",role="alert",
       if(is.null(s))"Worker status could not be loaded. Retry to check current activity."else
         "Worker status could not be refreshed. Showing the previous check; activity may have changed."),
     if(isTRUE(state$busy))shiny::p(role="status",`aria-live`="polite",if(is.null(s))"Checking worker activity…"else "Updating worker activity…"),
-    shiny::actionButton(ns("worker_monitor_refresh"),"Refresh worker status",disabled=isTRUE(state$busy)),
+    shiny::actionButton(ns("worker_monitor_refresh"),fm_msg("ui.refresh_worker_status"),disabled=isTRUE(state$busy)),
     if(!is.null(s))shiny::tagList(
       shiny::p(class="fm-worker-meta",paste0("Last checked: ",time_label(s$checked_at),". Refreshes every 15 seconds while this page is visible.")),
       shiny::div(class="fm-worker-metrics",metric("Live workers",s$summary$live_workers),
@@ -155,18 +155,18 @@ fm_admin_worker_monitor_UI <- function(state,ns) {
       shiny::p(class="fm-worker-meta",paste0("Activity sampled approximately every ",s$activity_sample_seconds,
         " seconds; reported requests may have completed since the sample.")),
       requests_ui(s),
-      shiny::tags$details(class="fm-worker-job-details fm-worker-process-details",shiny::tags$summary("Worker details"),
-        shiny::h3("Reporting workers"),
-        if(!length(s$workers))shiny::p("No worker has reported recently.")else shiny::div(class="fm-worker-cards",lapply(s$workers,function(w)
+      shiny::tags$details(class="fm-worker-job-details fm-worker-process-details",shiny::tags$summary(fm_msg("ui.worker_details")),
+        shiny::h3(fm_msg("ui.reporting_workers")),
+        if(!length(s$workers))shiny::p(fm_msg("ui.no_worker_has_reported_recently"))else shiny::div(class="fm-worker-cards",lapply(s$workers,function(w)
           shiny::tags$article(class="fm-worker-card",shiny::h4(paste("Worker",substr(w$worker_id,1,8))),
             shiny::tags$dl(field("Status",switch(w$status,leader="Acquiring data",standby="Standby",recent="Recently reported")),
               field("Last heartbeat",time_label(w$heartbeat)),field("Running jobs",w$active_jobs),
               field("Completed jobs",w$jobs),field("Source requests",w$requests))))),
-        shiny::p(class="fm-worker-meta","Counters restart with each worker process.")),
-      shiny::tags$details(class="fm-worker-job-details",shiny::tags$summary("Running job details"),
+        shiny::p(class="fm-worker-meta",fm_msg("ui.counters_restart_with_each_worker_process"))),
+      shiny::tags$details(class="fm-worker-job-details",shiny::tags$summary(fm_msg("ui.running_job_details")),
         jobs_ui("Your account",s$current,TRUE),jobs_ui("Other accounts",s$others)),
       if(isTRUE(s$limits$workers_truncated)||isTRUE(s$limits$jobs_truncated))shiny::p(role="status",
-        "Display limit reached. Summary counts include all current workers and jobs.")))
+        fm_msg("ui.display_limit_reached_summary_counts_include_all_current"))))
 }
 
 fm_admin_worker_monitor <- function(session,login_token,active,store=fm_admin_worker_store,visible=NULL) {

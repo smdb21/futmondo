@@ -39,11 +39,11 @@ today_transfer_rows <- function(rows, teams=NULL, players=NULL,timezone=fm_displ
 # Primary factual content resolves independently of optional history/finances.
 today_UI <- function(id) {
   ns <- NS(id)
-  tagList(h2("Today's market"),
+  tagList(h2(fm_msg("ui.today_s_market")),
     fluidRow(uiOutput(ns("kpi_cash_box"))),
     uiOutput(ns("market_status")),
     players_table_UI(ns("market_players"),box_title="Current market listings",filter_by_is_from_futmondo=TRUE,filter_by_value_under_available_funds=TRUE,default_free_agents=TRUE,filter_by_players_with_bid=TRUE),
-    h3("League transfers"),uiOutput(ns("transfer_coverage")),reactable::reactableOutput(ns("recent_transfers")))
+    h3(fm_msg("ui.league_transfers")),uiOutput(ns("transfer_coverage")),reactable::reactableOutput(ns("recent_transfers")))
 }
 today_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,user_teams_RV,refresh_trigger=NULL,primary_sources=NULL) {
   moduleServer(id,function(input,output,session) {
@@ -107,14 +107,14 @@ today_Server <- function(id,is_module_active,login_token,championship_id,user_te
       rows
     })
     primary_placeholder<-function(state,label){
-      div(class="col-sm-6",div(class="small-box",h4(label),
-        if(identical(state$status,"loading"))fm_info("Loading data…",pending=TRUE)else
-          fm_info(resource_failure_message(state$error),actionButton(session$ns("retry_team"),"Retry balance"),error=TRUE)))
+      div(class="col-sm-6",div(class="small-box",h4(fm_known_message(label)),
+        if(identical(state$status,"loading"))fm_info(fm_msg("ui.loading_data"),pending=TRUE)else
+          fm_info(resource_failure_message(state$error),actionButton(session$ns("retry_team"),fm_msg("ui.retry_balance")),error=TRUE)))
     }
     market_status_display<-resource_display_source(session,function(){
       state<-market_state()
       if(!is.null(state$data)||identical(state$status,"loading"))return(NULL)
-      fm_info(resource_failure_message(state$error),actionButton(session$ns("retry_market"),"Retry market"),error=TRUE)
+      fm_info(resource_failure_message(state$error),actionButton(session$ns("retry_market"),fm_msg("ui.retry_market")),error=TRUE)
     })
     cash_display<-resource_display_source(session,function(){
       state <- team_state()
@@ -122,7 +122,7 @@ today_Server <- function(id,is_module_active,login_token,championship_id,user_te
       cash <- if (is.function(primary_sources$display_cash))
         tryCatch(primary_sources$display_cash(), error = function(e) observed_cash) else observed_cash
       if (is.null(state$data) && !is.finite(cash)) return(primary_placeholder(state,"Current balance"))
-      shinydashboard::valueBox(player_card_money(cash),"Current balance",icon=icon("wallet"),color="green",width=6)
+      shinydashboard::valueBox(fm_msg("number.value", value = fm_money_arg(cash)),fm_msg("finance.current"),icon=icon("wallet"),color="green",width=6)
     })
     output$market_status<-renderUI(market_status_display())
     output$kpi_cash_box<-renderUI(cash_display())
@@ -155,7 +155,7 @@ today_Server <- function(id,is_module_active,login_token,championship_id,user_te
       today_transfer_rows(transfer_rows(),user_teams_RV(),market_state()$data,fm_display_timezone()))
     output$recent_transfers<-reactable::renderReactable({
       rows<-transfer_display()
-      reactable::reactable(rows,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
+      fm_reactable(rows,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
         defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
         defaultColDef=reactable::colDef(html=TRUE),columns=if("Price"%in%names(rows))list(Price=reactable::colDef(align="right"))else list())
     })

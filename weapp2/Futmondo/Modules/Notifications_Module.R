@@ -25,20 +25,53 @@ notification_datetime_labels <- function(values, timezone=fm_display_timezone())
   unname(labels)
 }
 
+# The official browser selects text.notification.<type>.<action> and supplies
+# the actor, direct object, championship and optional offer amount separately.
+notification_message_UI <- function(row) {
+  group <- fm_scalar(row$type, "")
+  if (tolower(group) %in% c("round", "rounds")) group <- "points"
+  action <- fm_scalar(row$action, "")
+  key <- paste("official", group, action, sep = ".")
+  entry <- fm_catalogue[[key]]
+  if (is.null(entry)) {
+    original <- fm_scalar(row$message, "")
+    if (nzchar(original) && !identical(original, paste(row$type, action)))
+      return(shiny::tagList(original, shiny::tags$small(fm_msg("notification.source_unknown"))))
+    return(fm_msg("notification.event", type = group, action = action))
+  }
+  actor <- fm_scalar(row$subject)
+  direct <- fm_scalar(row$player_name)
+  league <- fm_scalar(row$league_name)
+  if (key == "official.market.rejectBid" && !is.finite(fm_number(row$notification_money)))
+    return(fm_msg("offer.rejected_old", buyer = actor, player = direct, league = league))
+  values <- list(admin = actor, seller = actor, buyer = actor, user = direct,
+    player = direct, roundNumber = direct, championship = league, community = league,
+    money = fm_money_arg(fm_number(row$notification_money)))
+  fields <- unique(substring(regmatches(entry$en, gregexpr("\\{\\w+\\}", entry$en))[[1]], 2))
+  fields <- sub("}$", "", fields)
+  args <- setNames(lapply(fields, function(field) values[[field]] %||% NA_character_), fields)
+  message <- do.call(fm_msg, c(list(key), args))
+  if (identical(entry$en, entry[["es-ES"]])) {
+    message$attribs$lang <- "es"
+    return(shiny::tagList(message, " · ", fm_msg("notification.original_es")))
+  }
+  message
+}
+
 notifications_UI <- function(id) {
   ns <- shiny::NS(id)
   shiny::tagList(
-    shiny::fluidRow(shiny::column(12, shiny::h2("Notifications"),
-      fm_info("Official LigaRadar events and their last refresh."))),
+    shiny::fluidRow(shiny::column(12, shiny::h2(fm_msg("ui.notifications")),
+      fm_info(fm_msg("ui.official_ligaradar_events_and_their_last_refresh")))),
     shiny::fluidRow(shinydashboardPlus::box(
-      title = "Filters", width = 12, status = "primary", solidHeader = TRUE,
+      title = fm_msg("ui.filters"), width = 12, status = "primary", solidHeader = TRUE,
       collapsible = TRUE, collapsed = TRUE,
       shiny::fluidRow(
-        shiny::column(3, shiny::selectInput(ns("read_filter"), "Read status", c("Unread"="unread","All"="all"))),
-        shiny::column(3, shiny::selectInput(ns("source_filter"), "Source", c("LigaRadar"="Futmondo"))),
-        shiny::column(3, shiny::selectInput(ns("event_filter"), "Event", c("All"))),
-        shiny::column(3, shiny::checkboxInput(ns("current_league"), "Current league only", TRUE),
-          shiny::actionButton(ns("refresh"), "Refresh"))))),
+        shiny::column(3, shiny::selectInput(ns("read_filter"), fm_msg("ui.read_status"), c("Unread"="unread","All"="all"))),
+        shiny::column(3, shiny::selectInput(ns("source_filter"), fm_msg("ui.source"), c("LigaRadar"="Futmondo"))),
+        shiny::column(3, `data-fm-event-options` = "", shiny::selectInput(ns("event_filter"), fm_msg("ui.event"), c("All"))),
+        shiny::column(3, shiny::checkboxInput(ns("current_league"), fm_msg("ui.current_league_only"), TRUE),
+          shiny::actionButton(ns("refresh"), fm_msg("ui.refresh")))))),
     shiny::uiOutput(ns("status")), shiny::uiOutput(ns("items")),
     shiny::uiOutput(ns("player_details")))
 }
@@ -81,7 +114,7 @@ notifications_Server <- function(id, is_module_active, login_token, championship
         })
     }
     shiny::observeEvent(request_context(),{pending_player(NULL);selected(NULL);detail_context(NULL)},ignoreNULL=FALSE,priority=100)
-    output$player_details <- shiny::renderUI({ if(!is.null(pending_player()))return(fm_info("Loading player details…",pending=TRUE));shiny::req(selected()); selected_player_UI(session$ns("player")) })
+    output$player_details <- shiny::renderUI({ if(!is.null(pending_player()))return(fm_info(fm_msg("ui.loading_player_details"),pending=TRUE));shiny::req(selected()); selected_player_UI(session$ns("player")) })
     shiny::observeEvent(login_token(), {
       official(NULL);pending_player(NULL); selected(NULL); detail_context(NULL); last_success(NULL);pending(TRUE);stale(FALSE)
     }, ignoreNULL = FALSE)
@@ -110,7 +143,12 @@ notifications_Server <- function(id, is_module_active, login_token, championship
     })
     shiny::observe({
       d <- combined()
-      shiny::updateSelectInput(session,"event_filter",choices=c("All",sort(unique(d$action))))
+      actions <- sort(unique(d$action))
+      labels <- vapply(actions, function(code) {
+        key <- paste0("event.", code)
+        if (is.null(fm_catalogue[[key]])) fm_message_text("event.other", list(code = code)) else fm_message_text(key)
+      }, character(1))
+      shiny::updateSelectInput(session, "event_filter", choices = c("All", stats::setNames(actions, labels)))
     })
     filtered <- shiny::reactive({
       d <- combined()
@@ -121,15 +159,14 @@ notifications_Server <- function(id, is_module_active, login_token, championship
       d
     })
     output$status <- shiny::renderUI({
-      if (!valid_login(login_token())) return(shiny::p("Log in to see notifications."))
+      if (!valid_login(login_token())) return(shiny::p(fm_msg("ui.log_in_to_see_notifications")))
       if(pending())return(NULL)
-      if (is.null(last_success())) return(fm_info("Notifications unavailable. Refresh to retry.",error=TRUE))
-      fm_info(if (stale()) "Showing the last successful refresh. " else "Updated ",
-        notification_datetime_labels(last_success()),error=stale())
+      if (is.null(last_success())) return(fm_info(fm_msg("ui.notifications_unavailable_refresh_to_retry"),error=TRUE))
+      fm_info(fm_msg(if (stale()) "notification.last" else "notification.updated", date = fm_date_arg(last_success())), error=stale())
     })
     output$items <- shiny::renderUI({
       d <- filtered()
-      if (!nrow(d)) return(shiny::p("No notifications match these filters."))
+      if (!nrow(d)) return(shiny::p(fm_msg("ui.no_notifications_match_these_filters")))
       date_labels <- notification_datetime_labels(d$created_at)
       shiny::tagList(lapply(seq_len(nrow(d)), function(i) {
         r <- d[i,,drop=FALSE]
@@ -138,18 +175,18 @@ notifications_Server <- function(id, is_module_active, login_token, championship
           jsonlite::toJSON(as.character(value),auto_unbox=TRUE),",{priority:'event'});")
         shiny::div(class=paste("fm-notification",if(!r$is_read) "fm-notification-unread"),
           shiny::div(class="fm-notification-meta",r$league_name," · ",
-            shiny::tags$time(datetime=if(date_labels[i]!="Date unavailable")r$created_at else NULL,date_labels[i])),
-          shiny::strong(r$message), shiny::p(r$player_name),
+            shiny::tags$time(datetime=if(date_labels[i]!="Date unavailable")r$created_at else NULL, fm_msg("format.value_date", date = fm_date_arg(if (date_labels[i] == "Date unavailable") NA_character_ else r$created_at)))),
+          shiny::strong(notification_message_UI(r)), shiny::p(r$player_name),
           if(notification_has_player_details(r)) shiny::tags$button(class="btn btn-default",type="button",
-            onclick=event_js("open_player",r$id),"Player details"),
+            onclick=event_js("open_player",r$id),fm_msg("ui.player_details")),
           if(!r$is_read) shiny::tags$button(class="btn btn-default",type="button",
-            onclick=event_js("mark_read",r$id),"Mark read"))
+            onclick=event_js("mark_read",r$id),fm_msg("ui.mark_read")))
       }))
     })
     shiny::observeEvent(input$mark_read, {
       d <- filtered(); r <- d[d$id==input$mark_read,,drop=FALSE]; shiny::req(nrow(r)==1)
       ok <- mark_notification_read(login_token(),r$id)
-      if(isTRUE(ok)) { invalidate_resources(resource_context(login_token()),pattern="notification"); tick(tick()+1L) } else shiny::showNotification("Could not mark this notification read. Retry.",type="error")
+      if(isTRUE(ok)) { invalidate_resources(resource_context(login_token()),pattern="notification"); tick(tick()+1L) } else shiny::showNotification(fm_msg("ui.could_not_mark_this_notification_read_retry"),type="error")
     })
     shiny::observeEvent(input$open_player,{
       d<-filtered();row<-d[d$id==input$open_player,,drop=FALSE]
@@ -169,7 +206,7 @@ notifications_Server <- function(id, is_module_active, login_token, championship
       if(nrow(rows)){
         detail_context(list(championship_id=target$championship_id,user_team_id=fm_scalar(league$userteam$id %||% league$userteam$`_id`)))
         selected(rows[1,,drop=FALSE])
-      }else shiny::showNotification("Player details are unavailable for this notification.",type="warning")
+      }else shiny::showNotification(fm_msg("ui.player_details_are_unavailable_for_this_notification"),type="warning")
       pending_player(NULL)
     })
     list(unread=count)

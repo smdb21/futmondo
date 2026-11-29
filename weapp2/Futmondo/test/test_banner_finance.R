@@ -110,14 +110,14 @@ shiny::testServer(app_server,{
   pending[[team_key]]$resolve(list(budget=180546496,withheld=0,teamValue=350438934));app_settle(session)
   check("known balance renders in both places while offers and schedule are pending", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
-    stopifnot(grepl("180.546.496 EUR",html,fixed=TRUE),grepl("Active offers: Loading",html,fixed=TRUE),
+    stopifnot(grepl("€180,546,496",html,fixed=TRUE),grepl("Active offers: Loading",html,fixed=TRUE),
       !grepl("round-countdown-warning",html,fixed=TRUE),
-      grepl("180.546.496 €",output[["today-kpi_cash_box"]]$html,fixed=TRUE))
+      grepl("€180,546,496",output[["today-kpi_cash_box"]]$html,fixed=TRUE))
   })
   pending[[market_key]]$reject(simpleError("Synthetic market timeout"));app_settle(session)
   check("failed offers retain known cash and produce a neutral retry message", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
-    stopifnot(grepl("180.546.496 EUR",html,fixed=TRUE),grepl("could not load",html,fixed=TRUE),
+    stopifnot(grepl("€180,546,496",html,fixed=TRUE),grepl("could not load",html,fixed=TRUE),
       grepl("Active offers: Unavailable",html,fixed=TRUE),!grepl("round-countdown-warning",html,fixed=TRUE))
   })
   before <- calls
@@ -135,7 +135,7 @@ shiny::testServer(app_server,{
   check("verified empty market produces zero reservation and a stable observed-amount banner", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
     stopifnot(grepl("round-countdown-observed",html,fixed=TRUE),
-      grepl("Active offers: 0 EUR (0)",html,fixed=TRUE),grepl("After offers: 180.546.496 EUR",html,fixed=TRUE))
+      grepl("Active offers: €0 (0)",html,fixed=TRUE),grepl("After offers: €180,546,496",html,fixed=TRUE))
   })
   before <- calls;session$setInputs(tabs="yourteam");app_settle(session);invisible(output$round_countdown)
   check("navigation reuses shared primary states", {
@@ -158,7 +158,7 @@ shiny::testServer(app_server,{
   pending[[market_key]]$resolve(data.frame());app_settle(session)
   check("confirmed fresh debt is still visibly warned", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
-    stopifnot(grepl("round-countdown-warning",html,fixed=TRUE),grepl("Restore at least 11 EUR",html,fixed=TRUE))
+    stopifnot(grepl("round-countdown-warning",html,fixed=TRUE),grepl("Restore at least €11",html,fixed=TRUE))
   })
   # Replay typed database snapshots, preserving their original source time.
   restore_saved <- function(value, handler) {
@@ -180,10 +180,10 @@ shiny::testServer(app_server,{
   pending[[team_key]]$resolve(saved_team);pending[[market_key]]$resolve(saved_market);app_settle(session)
   check("expired database snapshots retain source time and disclose cache metadata behind an icon", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
-    stopifnot(grepl("Balance: 1.000 EUR",html,fixed=TRUE),
-      grepl("Active offers: 200 EUR (1)",html,fixed=TRUE),
-      grepl("After offers: 800 EUR",html,fixed=TRUE),
-      grepl("Can spend: 5.500 EUR",html,fixed=TRUE),
+    stopifnot(grepl("Balance: €1,000",html,fixed=TRUE),
+      grepl("Active offers: €200 (1)",html,fixed=TRUE),
+      grepl("After offers: €800",html,fixed=TRUE),
+      grepl("Can spend: €5,500",html,fixed=TRUE),
       grepl('class="fm-info', html, fixed=TRUE), !grepl('<details[^>]* open', html),
       !grepl("Displayed amounts are saved observations (cached).", html, fixed=TRUE),
       !grepl("Cached means the last saved amounts", html, fixed=TRUE),
@@ -202,7 +202,7 @@ shiny::testServer(app_server,{
   session$setInputs(tabs="today");app_settle(session)
   check("context change clears old team cash while new context loads", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
-    stopifnot(identical(championship_id_RV(),"different-league"),!grepl("Balance: -10 EUR",html,fixed=TRUE),
+    stopifnot(identical(championship_id_RV(),"different-league"),!grepl("Balance: -€10",html,fixed=TRUE),
       grepl("Balance: Loading",html,fixed=TRUE))
   })
 })

@@ -409,8 +409,8 @@ check("the selected rival renders both distinct metrics with clear formulas", {
       html <- output$rival_financial_summary_box$html
       stopifnot(grepl("Trading profit", html, fixed = TRUE),
         grepl("Overall wealth gained", html, fixed = TRUE),
-        grepl(ui_financial_amount(10 * M), html, fixed = TRUE),
-        grepl(ui_financial_amount(25 * M), html, fixed = TRUE),
+        grepl("€10,000,000", html, fixed = TRUE),
+        grepl("€25,000,000", html, fixed = TRUE),
         !grepl("Net Gain", html, fixed = TRUE),
         !grepl("Ledger total excluding starting cash", html, fixed = TRUE))
     })

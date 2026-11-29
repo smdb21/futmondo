@@ -16,7 +16,7 @@
     var feedback = element('login_feedback');
     var visual = element('welcome_visual');
     var motion = element('toggle_motion');
-    var label = submit.textContent;
+    var language = window.fmLanguage;
     var databaseReady = false;
     var pending = false;
     var paused = false;
@@ -30,7 +30,9 @@
     function updateMotion() {
       visual.toggleAttribute('data-fm-loading-paused', paused || dialog.open);
       motion.toggleAttribute('data-paused', paused);
-      motion.title = paused ? 'Play animation' : 'Pause animation';
+      const key = paused ? 'login.play' : 'login.pause';
+      motion.dataset.fmTitle = motion.dataset.fmAriaLabel = key;
+      motion.title = language ? language.message(key) : (paused ? 'Play animation' : 'Pause animation');
       motion.setAttribute('aria-label', motion.title);
     }
     motion.addEventListener('click', function () { paused = !paused; updateMotion(); });
@@ -60,8 +62,14 @@
       updateControls();
       close.disabled = pending;
       submit.setAttribute('aria-busy', String(pending));
-      submit.textContent = pending ? 'Logging in…' : label;
-      progress.querySelector('span').textContent = message || 'Connecting to LigaRadar…';
+      const status = progress.querySelector('span');
+      if (language) {
+        language.bind(submit, pending ? 'login.logging_in' : 'ui.log_in');
+        language.setKnown(status, message || 'Connecting to LigaRadar…');
+      } else {
+        submit.textContent = pending ? 'Logging in…' : 'Log in';
+        status.textContent = message || 'Connecting to LigaRadar…';
+      }
       progress.hidden = !pending;
       feedback.hidden = pending;
     }

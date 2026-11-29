@@ -64,6 +64,8 @@ Rscript test/test_shiny_simulation.R
 
 This harness blocks HTTP and uses offline account/league fixtures. Never run real trades as verification.
 
+For the bilingual catalogue, Shiny lifecycle and two-session purchase checks, see [Display languages](docs/language.md). The browser language test optionally accepts `FUTMONDO_PLAYWRIGHT` as the path to an installed Playwright package.
+
 The isolated PostgreSQL checks use `@electric-sql/pglite`; browser checks use Playwright. These are development tools, not deployed R dependencies. Set `FUTMONDO_TEST_NODE_MODULES` to their installation directory or use the documented default `/tmp/futmondo-review-tools/node_modules`. Browser fixtures that support `FUTMONDO_TEST_CHROMIUM` can use an existing Chromium executable at that path; otherwise Playwright uses its installed default browser.
 
 ```sh

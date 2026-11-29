@@ -50,6 +50,7 @@
     function clearStatus() {
       window.clearTimeout(dismissTimer);
       request = null;
+      delete status.dataset.fmMsg;
       status.textContent = '';
     }
     $(document).on('shiny:inputchanged', function (event) {
@@ -61,7 +62,8 @@
       if (event.name !== 'refresh_all' || !event.value) return;
       clearStatus();
       request = event.value;
-      status.textContent = 'Requesting page refresh…';
+      if (window.fmLanguage) fmLanguage.bind(status, 'home.refreshing');
+      else status.textContent = 'Requesting page refresh…';
     });
     $(document).on('shiny:disconnected', clearStatus);
     $(document).on('shiny:value', function (event) {
@@ -70,7 +72,9 @@
     Shiny.addCustomMessageHandler('fm-league-refresh-status', function (result) {
       if (result.request !== request) return;
       window.clearTimeout(dismissTimer);
-      status.textContent = result.message;
+      if (window.fmLanguage && result.key) fmLanguage.bind(status, result.key, result.args || {});
+      else if (window.fmLanguage) fmLanguage.setKnown(status, result.message);
+      else status.textContent = result.message;
       dismissTimer = window.setTimeout(clearStatus, 6000);
     });
     updateScrollTracking();

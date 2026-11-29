@@ -7,21 +7,21 @@ fm_information_tab <- function(tabName, ...) {
 
 fm_theme_control <- tags$div(class = "fm-theme-control",
     tags$button(id = "fm-theme-toggle", type = "button", class = "btn fm-theme-button",
-      `aria-label` = "Color theme: System", title = "Color theme: System",
+      `aria-label` = "Color theme: System", `data-fm-aria-label` = "theme.system", title = "Color theme: System",
       `aria-expanded` = "false", `aria-controls` = "fm-theme-options", icon("desktop")),
     tags$div(id = "fm-theme-options", class = "fm-theme-options", hidden = "hidden",
-      role = "group", `aria-label` = "Theme options",
+      role = "group", `aria-label` = "Theme options", `data-fm-aria-label` = "theme.options",
       tags$button(type = "button", class = "btn fm-theme-button", `data-theme` = "system",
-        `aria-label` = "Follow system", title = "Follow system", `aria-pressed` = "true", icon("desktop")),
+        `aria-label` = "Follow system", `data-fm-aria-label` = "theme.follow", title = "Follow system", `aria-pressed` = "true", icon("desktop")),
       tags$button(type = "button", class = "btn fm-theme-button", `data-theme` = "light",
-        `aria-label` = "Light", title = "Light", `aria-pressed` = "false", icon("sun")),
+        `aria-label` = "Light", `data-fm-aria-label` = "theme.light", title = "Light", `aria-pressed` = "false", icon("sun")),
       tags$button(type = "button", class = "btn fm-theme-button", `data-theme` = "dark",
-        `aria-label` = "Dark", title = "Dark", `aria-pressed` = "false", icon("moon"))))
+        `aria-label` = "Dark", `data-fm-aria-label` = "theme.dark", title = "Dark", `aria-pressed` = "false", icon("moon"))))
 
 header <- shinydashboardPlus::dashboardHeader(
   title = tags$span(class = "fm-header-brand",
     actionLink("open_welcome", "LigaRadar", class = "fm-header-title",
-      `aria-label` = "LigaRadar — Welcome"),
+      `aria-label` = "LigaRadar — Welcome", `data-fm-aria-label` = "home.brand_welcome"),
     uiOutput("notification_bell",inline=TRUE))
 )
 body <- shinydashboard::dashboardBody(
@@ -34,6 +34,7 @@ body <- shinydashboard::dashboardBody(
     shiny::tags$style(shiny::HTML(fm_theme_css())),
     # Embed the current stylesheet: cached legacy CSS must not restore white surfaces.
     shiny::includeCSS("www/custom_style.css"),
+    fm_language_assets(),
     shiny::includeScript("www/theme-switch.js"),
     shiny::includeCSS("www/loading-visual.css"),
     shiny::includeScript("www/loading-visual.js"),
@@ -52,12 +53,13 @@ body <- shinydashboard::dashboardBody(
   tags$dialog(id = "fm-disconnect", `aria-labelledby` = "fm-disconnect-title",
     `aria-describedby` = "fm-disconnect-description",
     tags$div(class = "fm-disconnect-visual", `aria-hidden` = "true", fm_pitch_radar(sweep = TRUE)),
-    tags$h2(id = "fm-disconnect-title", "Connection lost"),
-    tags$p(id = "fm-disconnect-description", "Refresh the page to reconnect to LigaRadar."),
+    tags$h2(id = "fm-disconnect-title", fm_msg("ui.connection_lost")),
+    tags$p(id = "fm-disconnect-description", fm_msg("ui.refresh_the_page_to_reconnect_to_ligaradar")),
     tags$button(type = "button", id = "fm-disconnect-refresh", autofocus = "autofocus",
-      "Refresh page")
+      fm_msg("ui.refresh_page"))
   ),
   # The server owns page visibility; keep account finances above page notices.
+  tags$div(class = "fm-language-row", fm_language_selector()),
   uiOutput("account_finance_summary",class="fm-summary-output"),
   uiOutput("startup_status"),
   uiOutput("page_preference_status"),
@@ -71,23 +73,23 @@ body <- shinydashboard::dashboardBody(
     fm_information_tab(
       tabName = "login",
       login_UI("login"),
-      tags$section(class = "fm-home", `aria-label` = "League home",
+      tags$section(class = "fm-home", `aria-label` = "League home", `data-fm-aria-label` = "home.label",
         tags$div(class = "fm-home-top",
-          tags$div(class = "fm-home-heading", tags$h1(tabindex = "-1", "Home"),
+          tags$div(class = "fm-home-heading", tags$h1(tabindex = "-1", fm_msg("ui.home")),
             textOutput("home_team", inline = TRUE)),
-          selectInput("selected_league", "League", choices = character())),
+          selectInput("selected_league", fm_msg("ui.league"), choices = character())),
         uiOutput("league_preference_status"),
-        tags$section(class = "fm-home-overview", `aria-label` = "League overview",
-          tags$div(tags$span(class = "fm-home-caption", icon("calendar-days"), "Round schedule"),
-            tags$div(id = "home_round", class = "shiny-html-output fm-summary-output", "Loading…")),
-          tags$div(tags$span(class = "fm-home-caption", icon("wallet"), "Balance"),
-            tags$div(id = "home_balance", class = "shiny-html-output fm-summary-output", "Loading…")),
-          tags$div(tags$span(class = "fm-home-caption", icon("users"), "Squad size"),
-            tags$div(id = "home_squad", class = "shiny-html-output fm-summary-output", "Loading…"),
+        tags$section(class = "fm-home-overview", `aria-label` = "League overview", `data-fm-aria-label` = "home.overview",
+          tags$div(tags$span(class = "fm-home-caption", icon("calendar-days"), fm_msg("ui.round_schedule")),
+            tags$div(id = "home_round", class = "shiny-html-output fm-summary-output", fm_msg("ui.loading"))),
+          tags$div(tags$span(class = "fm-home-caption", icon("wallet"), fm_msg("ui.balance")),
+            tags$div(id = "home_balance", class = "shiny-html-output fm-summary-output", fm_msg("ui.loading"))),
+          tags$div(tags$span(class = "fm-home-caption", icon("users"), fm_msg("ui.squad_size")),
+            tags$div(id = "home_squad", class = "shiny-html-output fm-summary-output", fm_msg("ui.loading")),
             uiOutput("home_scheduled_buyouts"))),
         uiOutput("home_continue"),
         uiOutput("home_destinations"),
-        tags$details(class = "fm-home-settings", tags$summary(icon("gear"), "Account settings"),
+        tags$details(class = "fm-home-settings", tags$summary(icon("gear"), fm_msg("ui.account_settings")),
           uiOutput("timezone_settings"), uiOutput("worker_settings"), login_account_UI("login"))
       )
     ),
@@ -134,22 +136,22 @@ body <- shinydashboard::dashboardBody(
       admin_UI(id = "admin")
     )
   ),
-  tags$div(class = "fm-page-actions", role = "group", `aria-label` = "Page actions",
+  tags$div(class = "fm-page-actions", role = "group", `aria-label` = "Page actions", `data-fm-aria-label` = "home.actions",
     tags$div(id = "league-refresh-status", role = "status", `aria-atomic` = "true"),
     tags$button(type = "button", class = "btn fm-home-return", `data-fm-page` = "login",
-      icon("house"), "Home"),
-    actionButton("refresh_all", "Refresh", icon = icon("rotate"),
+      icon("house"), fm_msg("ui.home")),
+    actionButton("refresh_all", fm_msg("ui.refresh"), icon = icon("rotate"),
       title = "Refresh data for this page",
-      `aria-label` = "Refresh data for this page")
+      `aria-label` = "Refresh data for this page", `data-fm-aria-label` = "home.refresh")
   )
 )
 
-shinydashboardPlus::dashboardPage(
+fm_static_labels(shinydashboardPlus::dashboardPage(
   title = "LigaRadar",
   preloader = list(html = tags$div(class = "fm-loading-launch",
     fm_loading_visual("fm-launch-visual"),
     tags$div(class = "fm-loading-brand", "LigaRadar"),
-    tags$p(class = "fm-loading-caption", role = "status", `aria-live` = "polite", "Loading…")),
+    tags$p(class = "fm-loading-caption", role = "status", `aria-live` = "polite", fm_msg("ui.loading"))),
     color = fm_theme_tokens()$bg),
   header,
   shinydashboardPlus::dashboardSidebar(
@@ -158,4 +160,4 @@ shinydashboardPlus::dashboardPage(
     fm_theme_control
   ),
   body
-)
+))

@@ -1,3 +1,5 @@
+source("language.R")
+
 # Shared, explicit contracts for observed data. See docs/data_contracts.md.
 source("theme.R")
 
@@ -26,7 +28,7 @@ fm_info_content <- function(x) {
 }
 fm_info <- function(..., error = FALSE, class = NULL, pending = FALSE, source = NULL, inline = FALSE) {
   if(isTRUE(pending))return(NULL)
-  content<-list(...);state<-fm_info_content(content)
+  content<-lapply(list(...),fm_known_message);state<-fm_info_content(content)
   if(!state[["content"]]&&!state[["dynamic"]])return(NULL)
   if(isTRUE(inline))return(shiny::tags$div(class=paste("fm-info-inline",if(isTRUE(error))"fm-info-inline-error",class),
     role=if(isTRUE(error))"alert"else"status",content))
@@ -37,6 +39,7 @@ fm_info <- function(..., error = FALSE, class = NULL, pending = FALSE, source = 
       if(state[["dynamic"]]||!state[["content"]])"fm-info-empty",class), collapse = " "),
     `data-fm-info-source` = source, `data-fm-info-context` = revision,
     shiny::tags$summary(`aria-label` = if (isTRUE(error)) "Error details" else "Information",
+      `data-fm-aria-label` = unname(fm_english_keys[if(isTRUE(error)) "Error details" else "Information"]),
       shiny::tags$span(class = "fm-info-icon", `aria-hidden` = "true", "i")),
     shiny::tags$div(class = "fm-info-body", content))
 }
@@ -45,15 +48,19 @@ fm_info <- function(..., error = FALSE, class = NULL, pending = FALSE, source = 
 fm_info_page_UI <- function(title, ...) {
   omit_heading <- function(x) {
     if(inherits(x,"shiny.tag")) {
-      if(identical(x$name,"h2") && identical(paste(unlist(x$children),collapse=""),title))return(NULL)
+      if(identical(x$name,"h2") && identical(paste(vapply(x$children, function(child) {
+        if (inherits(child, "shiny.tag") && !is.null(child$attribs$`data-fm-msg`))
+          return(fm_message_text(child$attribs$`data-fm-msg`))
+        paste(unlist(child), collapse = "")
+      }, character(1)), collapse = ""),title))return(NULL)
       x$children<-omit_heading(x$children)
     } else if(is.list(x)&&(!is.object(x)||inherits(x,"shiny.tag.list")))x[]<-lapply(x,omit_heading)
     x
   }
   shiny::tags$div(class="fm-information-scope",`data-fm-info-page`="true",
-    shiny::tags$div(class="fm-information-heading",shiny::tags$h2(title),
+    shiny::tags$div(class="fm-information-heading",shiny::tags$h2(fm_known_message(title)),
       shiny::tags$details(class="fm-info fm-info-panel",hidden="hidden",
-        shiny::tags$summary(`aria-label`="Page information",title="Page information",
+        shiny::tags$summary(`aria-label`="Page information", `data-fm-aria-label` = "info.page",title="Page information",
           shiny::tags$span(class="fm-info-icon",`aria-hidden`="true","i")),
         shiny::tags$div(class="fm-info-body"))),
     omit_heading(list(...)))
@@ -183,7 +190,9 @@ round_finance_display <- function(team_state, market_state) {
     offers_stale=market_stale && is.finite(commitments),
     calculations_stale=stale && is.finite(projected_committed_balance),
     after_offers_balance=after_offers_balance, projected_committed_balance=projected_committed_balance, spendable_budget=spendable,
-    class=class, message=message)
+    class=class, message=message,
+    restore_amount=if (confirmed_problem) round(abs(balance) + 1),
+    restore_offers_unverified=!fresh(market_state) || !is.finite(projected_committed_balance))
 }
 
 # Presentation of observed amounts is independent of action freshness. Keep the
@@ -204,22 +213,23 @@ round_finance_card_display <- function(finance) {
 # A NULL card is a pending projection; an empty card is a settled failure.
 round_finance_amounts_UI <- function(finance = NULL) {
   pending <- is.null(finance)
-  money <- function(x, loading = FALSE) {
+  amount <- function(x, loading) {
     value <- fm_number(x)
-    if (is.finite(value)) paste0(format(round(value), big.mark=".", decimal.mark=",", scientific=FALSE), " EUR")
-    else if (isTRUE(loading)) "Loading…" else "Unavailable"
+    if (is.finite(value)) return(fm_money_arg(value))
+    list(type = "message", key = if (loading) "ui.loading" else "ui.unavailable")
   }
   cash_loading <- pending || isTRUE(finance$cash_loading)
   offers_loading <- pending || isTRUE(finance$offers_loading)
   count <- fm_number(finance$active_offer_count)
-  offers <- money(finance$commitments, offers_loading)
-  if (is.finite(fm_number(finance$commitments)) && is.finite(count))
-    offers <- paste0(offers, " (", as.integer(count), ")")
+  offers <- amount(finance$commitments, offers_loading)
+  item <- function(key, ...) shiny::tags$span(class = "round-countdown-finance-item", fm_msg(key, ...))
   shiny::tags$div(class=paste("round-countdown-finance", finance$class %||% "round-countdown-unavailable"),
-    shiny::tags$span(class="round-countdown-finance-item", paste0("Balance: ", money(finance$cash, cash_loading))),
-    shiny::tags$span(class="round-countdown-finance-item", paste0("Active offers: ", offers)),
-    shiny::tags$span(class="round-countdown-finance-item", paste0("After offers: ", money(finance$after_offers_balance, cash_loading || offers_loading))),
-    shiny::tags$span(class="round-countdown-finance-item", paste0("Can spend: ", money(finance$spendable_budget, cash_loading || offers_loading))))
+    item("finance.cash", amount = amount(finance$cash, cash_loading)),
+    if (is.finite(count) && is.finite(fm_number(finance$commitments)))
+      item("finance.offers_count", amount = offers, count = fm_number_arg(count))
+    else item("finance.offers", amount = offers),
+    item("finance.after", amount = amount(finance$after_offers_balance, cash_loading || offers_loading)),
+    item("finance.spend", amount = amount(finance$spendable_budget, cash_loading || offers_loading)))
 }
 
 # Descriptive projection of the same identity/offer-slot ledger as preflights.
@@ -262,25 +272,25 @@ account_squad_display <- function(roster_state, transfers, team_state, active_of
 
 account_squad_UI <- function(state = NULL) {
   pending<-is.null(state)||identical(state$status,"loading")
-  count<-function(x)if(is.finite(fm_number(x)))as.character(as.integer(x))else if(pending)"Loading…"else"Unavailable"
+  count <- function(x) if (is.finite(fm_number(x))) fm_number_arg(x) else
+    list(type = "message", key = if (pending) "ui.loading" else "ui.unavailable")
   remaining<-fm_number(state$cap)-fm_number(state$effective)-fm_number(state$reserved)
   capacity<-if(isTRUE(state$full)){
-    shiny::tags$strong(class="fm-account-squad-full", "No squad slots free for new offers.")
+    shiny::tags$strong(class="fm-account-squad-full", fm_msg("ui.no_squad_slots_free_for_new_offers"))
   }else if(is.finite(remaining)){
-    shiny::tags$span(sprintf("You can buy up to %d more %s.",as.integer(remaining),
-      if(remaining==1)"player"else"players"))
+    if (remaining == 1) fm_msg("squad.buy_one") else fm_msg("squad.buy_many", count = count(remaining))
   }else{
-    shiny::tags$span(paste0("Remaining squad slots: ",count(remaining)))
+    shiny::tags$span(fm_msg("squad.remaining", count = count(remaining)))
   }
   offer_slots <- fm_number(state$active_offers)
   purchase_slots <- fm_number(state$purchase_reservations)
   shiny::tags$div(class="fm-account-squad",
-    shiny::tags$span(paste0("Players: ",count(state$actual))),
-    shiny::tags$span(paste0("Effective players: ",count(state$effective)," / ",count(state$cap))),
+    shiny::tags$span(fm_msg("squad.actual", count = count(state$actual))),
+    shiny::tags$span(fm_msg("squad.effective", count = count(state$effective), cap = count(state$cap))),
     if (is.finite(offer_slots) && offer_slots > 0)
-      shiny::tags$span(sprintf("Slots used by active offers: %d", as.integer(offer_slots))),
+      shiny::tags$span(fm_msg("squad.offer_slots", count = count(offer_slots))),
     if (is.finite(purchase_slots) && purchase_slots > 0)
-      shiny::tags$span(sprintf("Slots reserved for pending actions: %d", as.integer(purchase_slots))),
+      shiny::tags$span(fm_msg("squad.purchase_slots", count = count(purchase_slots))),
     capacity,
     fm_info(state$detail,
       shiny::textOutput("account_squad_checked",inline=TRUE),

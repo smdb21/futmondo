@@ -108,25 +108,25 @@ admin_settings_styles <- function() singleton(tags$style(HTML("
 # Compact, keyboard-accessible disclosure rows; no requests or reactive state.
 admin_league_settings_UI <- function(rows,stale=FALSE,status=NULL,error=NULL,observed_at=NULL,retry=NULL) {
  row_ui<-function(part,i)tags$details(class="fm-admin-setting",
-  tags$summary(tags$span(part$setting[i]),tags$strong(part$value[i])),
-  tags$p(part$explanation[i]))
+  tags$summary(tags$span(fm_known_message(part$setting[i])),tags$strong(fm_known_message(part$value[i]))),
+  tags$p(fm_known_message(part$explanation[i])))
  groups<-setdiff(unique(rows$group),"Other reported settings")
  other<-rows[rows$group=="Other reported settings",,drop=FALSE]
  tagList(
   admin_settings_styles(),
-  fm_info("Current league settings · Read-only. Open a setting for details. Only league's admin (might be different than LigaRadar admin) can make changes in Futmondo official app."),
+  fm_info(fm_msg("ui.current_league_settings_read_only_open_a_setting")),
   admin_league_settings_status(stale,status,error,observed_at,retry),
   fluidRow(class="fm-admin-settings-grid",lapply(split(groups,ceiling(seq_along(groups)/2)),function(pair){
    column(12,class="col-md-4",lapply(pair,function(group){
     part<-rows[rows$group==group,,drop=FALSE]
-    tags$section(class="fm-admin-settings-card",tags$h3(group),
+    tags$section(class="fm-admin-settings-card",tags$h3(fm_known_message(group)),
      lapply(seq_len(nrow(part)),function(i)row_ui(part,i)))
    }))
   })),
-  if(nrow(other))tags$details(class="fm-admin-reported fm-admin-settings-card",tags$summary(paste0("Other reported settings (",nrow(other),")")),
-   tags$p("These additional settings retain their reported field names because their meanings and units have not been established."),
+  if(nrow(other))tags$details(class="fm-admin-reported fm-admin-settings-card",tags$summary(fm_msg("admin.other", count = nrow(other))),
+   tags$p(fm_msg("ui.these_additional_settings_retain_their_reported_field_names")),
    tags$dl(lapply(seq_len(nrow(other)),function(i)tagList(tags$dt(other$setting[i]),tags$dd(other$value[i]))))),
-  fm_info("Round rewards exclude teams that started the round in debt. These are current rules; past changes may affect reconstructed balances.")
+  fm_info(fm_msg("ui.round_rewards_exclude_teams_that_started_the_round"))
  )
 }
 
@@ -140,7 +140,7 @@ admin_league_settings_status <- function(stale=FALSE,status=NULL,error=NULL,obse
   paste0("League settings could not be refreshed. ",resource_failure_message(error))else if(isTRUE(stale))
   "Showing saved settings (out of date)."else ""
  if(!nzchar(text)&&!nzchar(checked))return(NULL)
- fm_info(paste0(text,checked),if(!is.null(retry))actionButton(retry,"Reload settings",disabled=pending),
+ fm_info(paste0(text,checked),if(!is.null(retry))actionButton(retry,fm_msg("ui.reload_settings"),disabled=pending),
   error=!pending&&(!is.null(error)||status%in%c("unavailable","error")),pending=pending)
 }
 
@@ -151,13 +151,13 @@ admin_UI <- function(id) {
   section("App access",uiOutput(ns("access_control"))),
   section("Worker activity",uiOutput(ns("worker_monitor"))),
   section("League settings",uiOutput(ns("league_settings"))),
-  section("Database administration",fm_info("Inspect retained factual tables. Changes require an authorized administrator."),
-   actionButton(ns("btn_refresh_stats"),"Refresh table counts"),reactable::reactableOutput(ns("tables_stats_table")),
-   actionButton(ns("btn_verify_db"),"Verify database connection"),
-   actionButton(ns("btn_reset_db"),"Reset retained database tables",class="btn-danger")),
-  section("Round awards",fm_info("Saved selections improve reward estimates. Historical eligibility and payment coverage are checked separately."),
+  section("Database administration",fm_info(fm_msg("ui.inspect_retained_factual_tables_changes_require_an_authorized")),
+   actionButton(ns("btn_refresh_stats"),fm_msg("ui.refresh_table_counts")),reactable::reactableOutput(ns("tables_stats_table")),
+   actionButton(ns("btn_verify_db"),fm_msg("ui.verify_database_connection")),
+   actionButton(ns("btn_reset_db"),fm_msg("ui.reset_retained_database_tables"),class="btn-danger")),
+  section("Round awards",fm_info(fm_msg("ui.saved_selections_improve_reward_estimates_historical_eligibility_and")),
    uiOutput(ns("award_actions")),
-   selectInput(ns("award_round"),"Round to refresh",choices=character()),actionButton(ns("btn_refresh_selected_award"),"Refresh selected round"),
+   selectInput(ns("award_round"),fm_msg("ui.round_to_refresh"),choices=character()),actionButton(ns("btn_refresh_selected_award"),fm_msg("ui.refresh_selected_round")),
    uiOutput(ns("awards_progress")),reactable::reactableOutput(ns("awards_coverage"))))
 }
 admin_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,user_teams_RV,is_admin=NULL,refresh_trigger=NULL,league_settings_source=NULL,retry_league_settings=NULL) {
@@ -168,9 +168,9 @@ admin_Server <- function(id,is_module_active,login_token,championship_id,user_te
   fm_admin_worker_monitor(session,login_token,reactive(isTRUE(is_module_active()) && isTRUE(authorized())))
   output$league_settings<-renderUI({
    req(is_module_active(),authorized())
-   if(!is.function(league_settings_source))return(fm_info("League settings are unavailable.",error=TRUE))
+   if(!is.function(league_settings_source))return(fm_info(fm_msg("ui.league_settings_are_unavailable"),error=TRUE))
    snapshot<-league_settings_source()
-   if(!is.list(snapshot))return(fm_info("League settings are unavailable.",error=TRUE))
+   if(!is.list(snapshot))return(fm_info(fm_msg("ui.league_settings_are_unavailable"),error=TRUE))
    rows<-admin_league_settings(snapshot$league %||% list(),snapshot$info %||% list(),championship_id())
    admin_league_settings_UI(rows,stale=isTRUE(snapshot$stale),status=snapshot$status,error=snapshot$error,
     observed_at=snapshot$observed_at,retry=if(is.function(retry_league_settings))ns("retry_league_settings")else NULL)
@@ -190,7 +190,7 @@ admin_Server <- function(id,is_module_active,login_token,championship_id,user_te
    if(is.data.frame(counts)&&nrow(counts)){
     if(!"table_name"%in%names(counts)&&"table"%in%names(counts))names(counts)[names(counts)=="table"]<-"table_name"
     if("table_name"%in%names(counts))definitions<-dplyr::left_join(definitions,counts,by="table_name")
-   };reactable::reactable(definitions,striped=TRUE,compact=TRUE)
+   };fm_reactable(definitions,striped=TRUE,compact=TRUE)
   })
   observeEvent(input$btn_verify_db,{req(is_module_active(),authorized());ok<-tryCatch(isTRUE(init_supabase_db(verbose=FALSE)),error=function(e)FALSE);showNotification(if(ok)"Database connection verified."else "Database verification failed.",type=if(ok)"message"else "warning")})
   awards<-shared_mvp_source(session,login_token,championship_id,function()isTRUE(is_module_active())&&isTRUE(authorized()),refresh_trigger)
@@ -207,19 +207,19 @@ admin_Server <- function(id,is_module_active,login_token,championship_id,user_te
     if(is.data.frame(rows)&&nrow(rows))rows<-rows[rows$required%in%TRUE,,drop=FALSE]
     eligible<-is.data.frame(rows)&&nrow(rows)&&any(rows$selection=="Missing")
     button<-function(id,label,enabled)actionButton(session$ns(id),label,disabled=!(enabled&&!isTRUE(snapshot$running)&&!isTRUE(snapshot$loading)),style="white-space:normal;max-width:100%;margin-bottom:8px;")
-    tagList(button("btn_sync_dreamteams","Retrieve missing round awards",eligible),
-      button("btn_refresh_awards","Refresh provisional or changed rounds",is.data.frame(rows)&&nrow(rows)>0L),
-      button("btn_retry_award_saves","Retry failed saves",isTRUE(snapshot$unsaved>0L)))
+    tagList(button("btn_sync_dreamteams",fm_msg("ui.retrieve_missing_round_awards"),eligible),
+      button("btn_refresh_awards",fm_msg("ui.refresh_provisional_or_changed_rounds"),is.data.frame(rows)&&nrow(rows)>0L),
+      button("btn_retry_award_saves",fm_msg("ui.retry_failed_saves"),isTRUE(snapshot$unsaved>0L)))
   })
   output$awards_coverage<-reactable::renderReactable({req(is_module_active(),authorized());rows<-awards()$coverage
-    if(!is.data.frame(rows)||!nrow(rows))return(reactable::reactable(data.frame(Status="Round catalog unavailable or still loading.")))
+    if(!is.data.frame(rows)||!nrow(rows))return(fm_reactable(data.frame(Status="Round catalog unavailable or still loading.")))
     rows<-rows[rows$required%in%TRUE,,drop=FALSE]
     rows$last_fetched<-fm_format_datetime(rows$last_fetched)
-    if(!nrow(rows))return(reactable::reactable(data.frame(Status="No completed rounds yet.")))
-    reactable::reactable(rows,columns=list(round_id=reactable::colDef(show=FALSE),required=reactable::colDef(show=FALSE),round_number=reactable::colDef(name="Round",cell=function(value,index)award_round_labels(value,rows$round_id[index])),selection=reactable::colDef(name="Selection"),finality=reactable::colDef(name="Finality"),mvp=reactable::colDef(name="MVP"),last_fetched=reactable::colDef(name="Last fetched"),persistence=reactable::colDef(name="Saved status"),issue=reactable::colDef(name="Issue")),defaultSorted=list(round_number="desc"),compact=TRUE,wrap=TRUE)
+    if(!nrow(rows))return(fm_reactable(data.frame(Status="No completed rounds yet.")))
+    fm_reactable(rows,columns=list(round_id=reactable::colDef(show=FALSE),required=reactable::colDef(show=FALSE),round_number=reactable::colDef(name="Round",cell=function(value,index)award_round_labels(value,rows$round_id[index])),selection=reactable::colDef(name="Selection"),finality=reactable::colDef(name="Finality"),mvp=reactable::colDef(name="MVP"),last_fetched=reactable::colDef(name="Last fetched"),persistence=reactable::colDef(name="Saved status"),issue=reactable::colDef(name="Issue")),defaultSorted=list(round_number="desc"),compact=TRUE,wrap=TRUE)
   })
   output$awards_progress<-renderUI({req(is_module_active(),authorized());snapshot<-awards()
-    if(isTRUE(snapshot$loading))return(fm_info("Loading round details…",pending=TRUE))
+    if(isTRUE(snapshot$loading))return(fm_info(fm_msg("ui.loading_round_details"),pending=TRUE))
     # Keep failure details available through a compact disclosure above the table.
     issues<-if(is.data.frame(snapshot$coverage)&&all(c("issue","required")%in%names(snapshot$coverage)))snapshot$coverage$issue[snapshot$coverage$required%in%TRUE] else character()
     issues<-issues[!is.na(issues)&nzchar(trimws(issues))]
@@ -233,7 +233,7 @@ admin_Server <- function(id,is_module_active,login_token,championship_id,user_te
   observeEvent(input$btn_retry_award_saves,{req(is_module_active(),authorized());attr(awards,"retry_save")()})
   observeEvent(input$btn_reset_db,{
    req(is_module_active(),authorized());reset_context(context())
-   showModal(modalDialog(title="Reset retained database tables?","This removes saved factual records. Confirm only after creating a restorable backup.",footer=tagList(modalButton("Cancel"),actionButton(ns("btn_confirm_reset"),"Confirm reset",class="btn-danger"))))
+   showModal(modalDialog(title=fm_msg("ui.reset_retained_database_tables_details"),"This removes saved factual records. Confirm only after creating a restorable backup.",footer=tagList(modalButton(fm_msg("ui.cancel")),actionButton(ns("btn_confirm_reset"),fm_msg("ui.confirm_reset"),class="btn-danger"))))
   })
   observeEvent(input$btn_confirm_reset,{
    req(is_module_active(),authorized());expected<-isolate(reset_context());reset_context(NULL);req(!is.null(expected),identical(expected,context()));removeModal()

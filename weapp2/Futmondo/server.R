@@ -55,7 +55,11 @@ function(input, output, session) {
     req(valid_login(login_token_RV()))
     request <- as.integer(input$refresh_all)
     feedback <- function(message) {
-      session$sendCustomMessage("fm-league-refresh-status", list(request = request, message = message))
+      label <- fm_known_message(message)
+      args <- if (inherits(label, "shiny.tag")) label$attribs$`data-fm-args`
+      session$sendCustomMessage("fm-league-refresh-status", list(request = request, message = message,
+        key = if (inherits(label, "shiny.tag")) label$attribs$`data-fm-msg`,
+        args = if (!is.null(args)) jsonlite::fromJSON(args, simplifyVector = FALSE)))
     }
     league <- tryCatch(championship_id_RV(), shiny.silent.error = function(e) NULL)
     if (!nzchar(fm_scalar(league, ""))) {
@@ -194,7 +198,7 @@ function(input, output, session) {
   output$account_finance_summary <- renderUI({
     if (!isTRUE(account_finance_visible())) return(NULL)
     tags$section(class="fm-account-finance", `aria-label`="Balance summary",
-      tags$div(class="fm-account-finance-heading", tags$h2("Balance summary"), uiOutput("round_countdown")),
+      tags$div(class="fm-account-finance-heading", tags$h2(fm_msg("ui.balance_summary")), uiOutput("round_countdown")),
       tags$div(id="round_finance_amounts",class="shiny-html-output fm-summary-output",round_finance_amounts_UI()),
       tags$div(id="account_squad",class="shiny-html-output fm-summary-output",account_squad_UI()),
       uiOutput("round_clause_pending"),
@@ -235,7 +239,7 @@ function(input, output, session) {
     jobs <- selected_clause_jobs()
     if (is.null(jobs)) {
       account <- fm_clause_account(login_token_RV()[["userid"]])
-      return(tags$small("Scheduled clause buyouts", if (is.null(account$error)) "· Loading…" else "· Unavailable"))
+      return(tags$small(fm_msg("ui.scheduled_clause_buyouts"), if (is.null(account$error)) "· Loading…" else "· Unavailable"))
     }
     fm_clause_pending_ui(jobs, home = TRUE)
   })
@@ -244,11 +248,14 @@ function(input, output, session) {
     finance<-round_finance_RV()
     cash<-finance$cash;commitments<-finance$commitments;spendable<-finance$spendable_budget
     fm_info(
-      if(!is.null(finance$message))tags$p(finance$message),
-      if(finance$confirmed_actions)tags$p("Includes confirmed offers and purchases while saved figures catch up."),
-      if(finance$cash_unverified)tags$p("Balance has not been verified by the latest check."),
-      if(finance$cash_stale)tags$p("Balance check is out of date."),
-      if(finance$offers_stale)tags$p("Active offers check is out of date."),
+      if(!is.null(finance$restore_amount)) tags$p(fm_msg(
+        if (finance$restore_offers_unverified) "finance.restore_unverified" else "finance.restore",
+        amount = fm_money_arg(finance$restore_amount)))
+      else if(!is.null(finance$message)) tags$p(fm_known_message(finance$message)),
+      if(finance$confirmed_actions)tags$p(fm_msg("ui.includes_confirmed_offers_and_purchases_while_saved_figures")),
+      if(finance$cash_unverified)tags$p(fm_msg("ui.balance_has_not_been_verified_by_the_latest")),
+      if(finance$cash_stale)tags$p(fm_msg("ui.balance_check_is_out_of_date")),
+      if(finance$offers_stale)tags$p(fm_msg("ui.active_offers_check_is_out_of_date")),
       tags$span(class="fm-info-neutral",textOutput("round_finance_checked",inline=TRUE)),
       error=identical(finance$class,"round-countdown-warning")||
         (!finance$cash_loading&&!finance$offers_loading&&
@@ -305,18 +312,18 @@ function(input, output, session) {
     if(!isTRUE(heading$visible))return(NULL)
     if(!isTRUE(heading$logged_in)) {
       return(tags$div(class = "round-countdown-bar round-countdown-unavailable",
-        icon("clock"), tags$span("Log in to see the next round countdown")))
+        icon("clock"), tags$span(fm_msg("ui.log_in_to_see_the_next_round_countdown"))))
     }
     primary_ready<-heading$ready
     next_round<-heading$next_round
     round_heading <- if (isTRUE(next_round$available)) {
       tags$div(class="round-countdown-main",icon("clock"),
-        tags$strong(paste0("Round ",next_round$round_number)),tags$span(class="fm-browser-countdown",`data-deadline`=as.numeric(fm_time(next_round$starts_at)),`data-server-now`=as.numeric(Sys.time()),format_round_countdown(next_round$starts_at)))
+        tags$strong(fm_msg("home.round", round = next_round$round_number)),tags$span(class="fm-browser-countdown",`data-deadline`=as.numeric(fm_time(next_round$starts_at)),`data-server-now`=as.numeric(Sys.time()),format_round_countdown(next_round$starts_at)))
     } else {
       current_round<-heading$current_round
       if (isTRUE(current_round$available)) {
         tags$div(class="round-countdown-main",icon("futbol"),
-          tags$strong(paste0("Round ",current_round$round_number)),tags$span("In progress"))
+          tags$strong(fm_msg("home.round", round = current_round$round_number)),tags$span(fm_msg("home.in_progress")))
       } else tags$div(class="round-countdown-main",icon("clock"),
         fm_info(if (primary_ready) "Round schedule unavailable" else "Loading round schedule…", error = primary_ready,pending=!primary_ready))
     }
@@ -343,8 +350,8 @@ function(input, output, session) {
         tags$button(type = "button", class = "fm-home-tile", `data-fm-page` = p$tab,
           tags$span(class = "fm-home-icon", icon(p$icon)),
           tags$span(class = "fm-home-tile-copy",
-            tags$strong(p$label, if (p$tab == "notifications") uiOutput("home_notification_badge", inline = TRUE)),
-            tags$small(p$detail)))
+            tags$strong(fm_known_message(p$label), if (p$tab == "notifications") uiOutput("home_notification_badge", inline = TRUE)),
+            tags$small(fm_known_message(p$detail))))
       }))
   })
   output$home_continue <- renderUI({
@@ -353,7 +360,7 @@ function(input, output, session) {
     last <- page_preferences$last_page()
     if (is.null(last) || !last %in% pages$tab) return(NULL)
     tags$button(type = "button", class = "fm-home-continue", `data-fm-page` = last,
-      paste("Continue to", pages$label[pages$tab == last]), icon("arrow-right"))
+      fm_msg(paste0("home.continue_", last)), icon("arrow-right"))
   })
   output$home_team <- renderText({
     req(home_visible())
@@ -376,11 +383,11 @@ function(input, output, session) {
       any(attr(state$data, "worker_completeness") %in% c("partial", "incomplete", "unavailable")) ||
       any(attr(state$data, "worker_acquisition_status") %in% c("partial", "failed", "unavailable"))
     if (is.null(value) || incomplete) return(tags$strong(
-      if (identical(state$status, "loading")) "Loading…" else "Unavailable"))
+      fm_known_message(if (identical(state$status, "loading")) "Loading…" else "Unavailable")))
     stale <- identical(state$freshness, "stale") || identical(state$status, "stale") ||
       identical(attr(state$data, "fetch_status"), "stale") || !is.null(state$error)
     tags$div(tags$strong(value), if (!is.null(detail)) tags$small(detail),
-      if (show_stale_notice && stale) tags$small("May be out of date"))
+      if (show_stale_notice && stale) tags$small(fm_msg("ui.may_be_out_of_date")))
   }
   # Calendar updates and navigation can replace a deadline well before kickoff.
   home_round_tick <- reactiveVal(NULL)
@@ -407,17 +414,17 @@ function(input, output, session) {
       home_round_timer <<- session$.scheduleTask(max(1, min(delay, .Machine$integer.max)), advance_home_round)
     }
     kickoff <- if (!is.null(upcoming)) {
-      label <- if (is.null(current)) "Scheduled kickoff" else paste("Round", upcoming$round_number, "kickoff")
+      label <- if (is.null(current)) fm_msg("home.scheduled") else fm_msg("home.kickoff", round = upcoming$round_number)
       tags$span(class = "fm-home-kickoff",
         tags$span(label),
-        tags$span(fm_format_datetime(upcoming$starts_at)),
-        tags$span("Time until kickoff"),
+        fm_msg("number.value", value = fm_date_arg(upcoming$starts_at)),
+        tags$span(fm_msg("ui.time_until_kickoff")),
         tags$span(class = "fm-browser-countdown", `data-deadline` = as.numeric(upcoming$starts_at),
           `data-server-now` = as.numeric(now), format_round_countdown(upcoming$starts_at, now)))
     }
     headline <- if (is.null(current)) upcoming else current
-    home_observation(state, paste("Round", headline$round_number),
-      tagList(if (is.null(current)) "Upcoming" else current$status, kickoff),
+    home_observation(state, fm_msg("home.round", round = headline$round_number),
+      tagList(fm_known_message(if (is.null(current)) "Upcoming" else current$status), kickoff),
       show_stale_notice = FALSE)
   })
   home_roster_state <- reactive({
@@ -436,15 +443,15 @@ function(input, output, session) {
     finance <- round_finance_display(states$team, states$market)
     amount <- finance$cash
     offers <- if (is.finite(finance$active_offer_count))
-      paste(finance$active_offer_count, "·", player_card_money(finance$commitments))
+      fm_count_msg("home.offer", finance$active_offer_count, amount = fm_money_arg(finance$commitments))
     tagList(
-      home_observation(states$team, if (is.finite(amount)) player_card_money(amount),
-        if (isTRUE(states$confirmed_actions)) "Includes confirmed actions"),
-      tags$div(class = "fm-home-detail fm-home-offers", tags$span("Active offers"),
+      home_observation(states$team, if (is.finite(amount)) fm_msg("number.value", value = fm_money_arg(amount)),
+        if (isTRUE(states$confirmed_actions)) fm_msg("home.confirmed")),
+      tags$div(class = "fm-home-detail fm-home-offers", tags$span(fm_msg("ui.active_offers")),
         home_observation(states$market, offers)),
       tags$div(class = "fm-home-squad-value",
-        if (identical(summary$value_status, "stale")) "Last saved squad value" else "Squad value",
-        tags$strong(if (identical(summary$value_status, "loading")) "Loading…" else player_card_money(summary$value))),
+        fm_known_message(if (identical(summary$value_status, "stale")) "Last saved squad value" else "Squad value"),
+        tags$strong(if (identical(summary$value_status, "loading")) fm_msg("ui.loading") else fm_msg("number.value", value = fm_money_arg(summary$value)))),
       team_trend_panel(summary, label = "24h squad trend", counts = NULL))
   })
   home_transfer_counts <- resource_display_source(session, function() {
@@ -471,20 +478,21 @@ function(input, output, session) {
     transfers <- home_transfer_counts()
     market <- team_market_counts(state, count)
     market_label <- function(n, ready, missing) {
-      if (is.finite(n)) paste(n, ready) else paste(missing, if (identical(state$status, "loading")) "loading…" else "unavailable")
+      if (is.finite(n)) return(fm_count_msg(ready, n))
+      fm_msg(paste0(missing, if (identical(state$status, "loading")) "_loading" else "_unknown"))
     }
     tagList(
-      home_observation(state, if (is.finite(count)) paste(count, if (count == 1L) "player" else "players")),
-      tags$div(class = "fm-home-detail", tags$span("Market"),
-        tags$span(paste(market_label(market["listed"], "listed", "Listings"),
-          market_label(market["offered"], "with offers", "Offers"), sep = " · "))),
-      tags$div(class = "fm-home-detail", tags$span("Players value"),
+      home_observation(state, if (is.finite(count)) fm_count_msg("home.squad", count)),
+      tags$div(class = "fm-home-detail", tags$span(fm_msg("ui.market")),
+        tags$span(market_label(market["listed"], "home.listed", "home.listings"), " · ",
+          market_label(market["offered"], "home.offered", "home.offers"))),
+      tags$div(class = "fm-home-detail", tags$span(fm_msg("ui.players_value")),
         team_trend_counts(home_squad_summary(), show_count_labels = TRUE)),
-      tags$div(class = "fm-home-detail", tags$span("Transfers"),
+      tags$div(class = "fm-home-detail", tags$span(fm_msg("ui.transfers")),
         tags$div(class = "fm-team-trend-counts",
           if (!transfers$incoming_loading)
             team_direction_count("up", transfers$incoming, "Incoming players", "incoming", missing_label = "Unavailable"),
-          if (transfers$incoming_loading || transfers$leaving_loading) tags$span("Loading…"),
+          if (transfers$incoming_loading || transfers$leaving_loading) tags$span(fm_msg("ui.loading")),
           if (!transfers$leaving_loading)
             team_direction_count("down", transfers$leaving, "Leaving players", "leaving", missing_label = "Unavailable"))))
   })
@@ -495,15 +503,21 @@ function(input, output, session) {
     req(valid_login(login_token_RV()))
     n <- notifications$unread()
     if (is.finite(n) && n > 0)
-      tags$span(class = "fm-home-unread-count", n, tags$span(class = "sr-only", " unread"))
+      tags$span(class = "fm-home-unread-count", tags$span(`aria-hidden` = "true", n), tags$span(class = "sr-only",
+        if (n == 1) fm_msg("notify.unread_one") else fm_msg("notify.unread_many", count = n)))
   })
   output$notification_bell <- renderUI({
     if (!valid_login(login_token_RV())) return(NULL)
     n <- notifications$unread()
-    label <- paste0("Notifications",if(is.finite(n))paste0(" (",n," unread)")else "")
+    key <- if (!is.finite(n)) "ui.notifications" else if (n == 0) "notify.bell_zero" else
+      if (n == 1) "notify.bell_one" else "notify.bell_many"
+    args <- if (is.finite(n) && n > 1) list(count = n) else list()
+    label <- fm_message_text(key, args)
     actionLink("open_notifications",label=if(is.finite(n)&&n>0)
       tags$span(class="fm-notification-unread-dot",`aria-hidden`="true")else NULL,
-      icon=icon("bell"),class="fm-notification-link",title=label,`aria-label`=label)
+      icon=icon("bell"),class="fm-notification-link",title=label,`aria-label`=label,
+      `data-fm-title`=key, `data-fm-aria-label`=key,
+      `data-fm-args`=if(length(args)) as.character(jsonlite::toJSON(args,auto_unbox=TRUE)))
   })
   outputOptions(output, "notification_bell", suspendWhenHidden = FALSE)
   observeEvent(input$open_welcome, updateTabItems(session, "tabs", "login"))
@@ -663,7 +677,7 @@ players_in_championship_Server(id = "players_in_championship",
       fm_loading_visual("fm-startup-visual",compact=TRUE),
       tags$p(class="fm-loading-caption",role="status",`aria-live`="polite",message)))
     fm_info(tags$p(message), error = stage %in% c("partial", "failed"), class = "startup-feedback",
-      if(!loading&&stage %in% c("partial","failed"))actionButton("retry_startup","Retry"))
+      if(!loading&&stage %in% c("partial","failed"))actionButton("retry_startup",fm_msg("ui.retry")))
   })
   observeEvent(input$retry_startup,{
     state<-championship_state()
@@ -697,12 +711,12 @@ observeEvent(login_token_RV(),
   output$menu <- shinydashboard::renderMenu({
     identity <- menu_identity()
     signed_in <- !is.null(identity$account)
-    items <- list(shinydashboard::menuItem(if (signed_in) "Home" else "Welcome",
+    items <- list(shinydashboard::menuItem(fm_known_message(if (signed_in) "Home" else "Welcome"),
       tabName = "login", selected = TRUE, icon = icon("house")))
     if (signed_in) {
       pages <- fm_navigation_pages(identity$admin)
       items <- c(items, lapply(seq_len(nrow(pages)), function(i)
-        shinydashboard::menuItem(pages$label[i], tabName = pages$tab[i], icon = icon(pages$icon[i]))))
+        shinydashboard::menuItem(fm_known_message(pages$label[i]), tabName = pages$tab[i], icon = icon(pages$icon[i]))))
     }
     do.call(shinydashboard::sidebarMenu, c(list(id = "tabs"), items))
   })

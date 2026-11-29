@@ -183,7 +183,7 @@ round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press"
       if(safe_image(photo))shiny::tags$img(src=photo,alt="",loading="lazy",onerror="this.style.display='none'")
       else shiny::span(class="fm-lineup-silhouette",if(occupied)"●"else "+",`aria-hidden`="true"),
       if(occupied&&isTRUE(locked))shiny::span(class="fm-lineup-lock",role="img",
-        `aria-label`="Substitutions locked",title="Substitutions locked","🔒"),
+        `aria-label`="Substitutions locked", `data-fm-aria-label` = "stat.subs_locked",title="Substitutions locked","🔒"),
       if(changed)shiny::span(class="fm-lineup-change",title=if(bench)"Substituted out"else"Substituted in",
         `aria-label`=if(bench)"Substituted out"else"Substituted in",if(bench)"↓"else"↑")),
     shiny::div(class="fm-lineup-name",`data-position`=if(occupied)position else "",
@@ -197,7 +197,7 @@ round_lineup_pitch_ui <- function(answer, starter_control=NULL, locked_slots=NUL
   lineup<-normalize_round_lineup(answer)
   ends<-cumsum(lineup$rows);starts<-c(1L,head(ends,-1L)+1L)
   shiny::div(class="fm-round-lineup",
-    shiny::div(class="fm-lineup-heading",shiny::strong(paste("Formation",lineup$strategy)),shiny::span("Official round lineup")),
+    shiny::div(class="fm-lineup-heading",shiny::strong(paste("Formation",lineup$strategy)),shiny::span(fm_msg("ui.official_round_lineup"))),
     shiny::div(class="fm-lineup-layout",
       shiny::div(class="fm-lineup-pitch",role="group",`aria-label`=paste("Pitch, formation",lineup$strategy),
       shiny::div(class="fm-lineup-markings",`aria-hidden`="true",shiny::div(class="fm-lineup-circle"),shiny::div(class="fm-lineup-goal-top"),shiny::div(class="fm-lineup-goal-bottom")),
@@ -211,12 +211,12 @@ round_lineup_pitch_ui <- function(answer, starter_control=NULL, locked_slots=NUL
             if(is.function(starter_control))starter_control(tile,i) else tile
           }))
       })),
-    shiny::div(class="fm-lineup-bench",shiny::h4("Substitutes"),shiny::div(class="fm-lineup-bench-row",
+    shiny::div(class="fm-lineup-bench",shiny::h4(fm_msg("ui.substitutes")),shiny::div(class="fm-lineup-bench-row",
       lapply(seq_len(4L),function(i){
         tile <- round_lineup_player_ui(lineup$bench[[i]],bench=TRUE,index=i,point_system=lineup$pointSystem,
           status=lineup$status,live=is.function(starter_control),locked=locked_slots[11L+i])
         if(is.function(bench_control))bench_control(tile,i) else tile
       })))),
-    if(is.function(starter_control))fm_info(class="fm-lineup-legend","* Provisional points · ↑ Substituted in · ↓ Substituted out · — Points unavailable.") else
-    fm_info(class="fm-lineup-legend","* Provisional points · ↑ Substituted in · ↓ Substituted out · — Points unavailable. Bench order is 1–4. Substitutes can only cover their main position; secondary positions do not count."))
+    if(is.function(starter_control))fm_info(class="fm-lineup-legend",fm_msg("ui.provisional_points_substituted_in_substituted_out_points_unavailable")) else
+    fm_info(class="fm-lineup-legend",fm_msg("ui.provisional_points_substituted_in_substituted_out_points_unavailable_details")))
 }

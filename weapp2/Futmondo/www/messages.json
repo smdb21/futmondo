@@ -1,0 +1,5150 @@
+{
+  "language.label": {
+    "en": "Language",
+    "es-ES": "Idioma"
+  },
+  "login.features": {
+    "en": "LigaRadar features",
+    "es-ES": "Funciones de LigaRadar"
+  },
+  "login.essentials": {
+    "en": "Essentials",
+    "es-ES": "Esenciales"
+  },
+  "login.advanced": {
+    "en": "Advanced",
+    "es-ES": "Avanzadas"
+  },
+  "login.essentials_more": {
+    "en": "More Essentials features",
+    "es-ES": "Ver más funciones esenciales"
+  },
+  "login.advanced_more": {
+    "en": "More Advanced features",
+    "es-ES": "Ver más funciones avanzadas"
+  },
+  "login.essentials_summary": {
+    "en": "Find players, check your budget and see what changes before kickoff.",
+    "es-ES": "Busca jugadores, consulta tu presupuesto y revisa los cambios antes del inicio de la jornada."
+  },
+  "login.advanced_summary": {
+    "en": "Compare lineups, measure player value and understand your rivals’ finances.",
+    "es-ES": "Compara alineaciones, analiza el valor de los jugadores y consulta las finanzas de tus rivales."
+  },
+  "login.pause": {
+    "en": "Pause animation",
+    "es-ES": "Pausar la animación"
+  },
+  "login.play": {
+    "en": "Play animation",
+    "es-ES": "Reanudar la animación"
+  },
+  "login.close": {
+    "en": "Close login",
+    "es-ES": "Cerrar el inicio de sesión"
+  },
+  "login.logging_in": {
+    "en": "Logging in…",
+    "es-ES": "Iniciando sesión…"
+  },
+  "login.check_access": {
+    "en": "Checking app access…",
+    "es-ES": "Comprobando el acceso a la aplicación…"
+  },
+  "login.restore": {
+    "en": "Restoring your session…",
+    "es-ES": "Restaurando tu sesión…"
+  },
+  "login.restored": {
+    "en": "Session restored. Loading your leagues…",
+    "es-ES": "Sesión restaurada. Cargando tus ligas…"
+  },
+  "login.signed_in": {
+    "en": "Signed in. Loading your leagues…",
+    "es-ES": "Has iniciado sesión. Cargando tus ligas…"
+  },
+  "login.credentials": {
+    "en": "Enter your username and password to log in.",
+    "es-ES": "Introduce tu nombre de usuario y tu contraseña para iniciar sesión."
+  },
+  "login.failed": {
+    "en": "Could not authenticate with LigaRadar. Check your username and password, then try again.",
+    "es-ES": "No se ha podido iniciar sesión en LigaRadar. Comprueba tu nombre de usuario y tu contraseña y vuelve a intentarlo."
+  },
+  "login.restricted": {
+    "en": "The app is currently restricted to administrators. Please try again when access is reopened.",
+    "es-ES": "Por ahora solo pueden entrar los administradores. Vuelve a intentarlo cuando se restablezca el acceso."
+  },
+  "login.access_unverified": {
+    "en": "App access could not be verified. Please try logging in again shortly.",
+    "es-ES": "No se ha podido verificar tu acceso. Vuelve a intentar iniciar sesión dentro de unos minutos."
+  },
+  "login.expired": {
+    "en": "Your remembered session expired after 7 days. Log in again.",
+    "es-ES": "Han pasado siete días y el acceso guardado ha caducado. Vuelve a iniciar sesión."
+  },
+  "login.access_expired": {
+    "en": "Saved access has expired or is no longer valid. Log in again.",
+    "es-ES": "El acceso guardado ha caducado o ya no es válido. Vuelve a iniciar sesión."
+  },
+  "login.restore_failed": {
+    "en": "Could not restore saved access right now. Retry or log in normally.",
+    "es-ES": "No se ha podido restaurar el acceso guardado. Vuelve a intentarlo o inicia sesión con tus credenciales."
+  },
+  "login.validate_failed": {
+    "en": "Could not validate saved access right now. Retry or log in normally.",
+    "es-ES": "No se ha podido verificar el acceso guardado. Vuelve a intentarlo o inicia sesión con tus credenciales."
+  },
+  "login.unavailable": {
+    "en": "Saved access is unavailable. Log in normally or retry.",
+    "es-ES": "El acceso guardado no está disponible. Inicia sesión con tus credenciales o vuelve a intentarlo."
+  },
+  "nav.welcome": {
+    "en": "Welcome",
+    "es-ES": "Bienvenida"
+  },
+  "nav.my_team": {
+    "en": "My team",
+    "es-ES": "Mi equipo"
+  },
+  "nav.players": {
+    "en": "Players",
+    "es-ES": "Jugadores"
+  },
+  "nav.rivals": {
+    "en": "Rivals",
+    "es-ES": "Rivales"
+  },
+  "nav.classification": {
+    "en": "Classification",
+    "es-ES": "Clasificación"
+  },
+  "nav.admin": {
+    "en": "Admin",
+    "es-ES": "Administración"
+  },
+  "nav.listings": {
+    "en": "Listings and recent transfers",
+    "es-ES": "Jugadores en venta y últimos traspasos"
+  },
+  "nav.squad": {
+    "en": "Squad and offers",
+    "es-ES": "Plantilla y ofertas"
+  },
+  "nav.formation": {
+    "en": "Formation and fixtures",
+    "es-ES": "Formación y partidos"
+  },
+  "nav.compare": {
+    "en": "Compare league players",
+    "es-ES": "Compara jugadores de la liga"
+  },
+  "nav.finances": {
+    "en": "Squads and finances",
+    "es-ES": "Plantillas y finanzas"
+  },
+  "nav.standings": {
+    "en": "Standings by round",
+    "es-ES": "Clasificación por jornada"
+  },
+  "nav.trends": {
+    "en": "League trends and transfers",
+    "es-ES": "Evolución de la liga y traspasos"
+  },
+  "nav.awards": {
+    "en": "Best XI and MVPs",
+    "es-ES": "Once ideal y MVP"
+  },
+  "nav.activity": {
+    "en": "League activity",
+    "es-ES": "Actividad de la liga"
+  },
+  "nav.administration": {
+    "en": "League administration",
+    "es-ES": "Administración de la liga"
+  },
+  "home.round": {
+    "en": "Round {round}",
+    "es-ES": "Jornada {round}"
+  },
+  "home.kickoff": {
+    "en": "Round {round} kickoff",
+    "es-ES": "Inicio de la jornada {round}"
+  },
+  "home.scheduled": {
+    "en": "Scheduled kickoff",
+    "es-ES": "Inicio previsto"
+  },
+  "home.upcoming": {
+    "en": "Upcoming",
+    "es-ES": "Próxima jornada"
+  },
+  "home.squad_value": {
+    "en": "Squad value",
+    "es-ES": "Valor de la plantilla"
+  },
+  "home.saved_squad_value": {
+    "en": "Last saved squad value",
+    "es-ES": "Último valor guardado de la plantilla"
+  },
+  "home.confirmed": {
+    "en": "Includes confirmed actions",
+    "es-ES": "Incluye las operaciones confirmadas"
+  },
+  "home.offer_none": {
+    "en": "No pending offers",
+    "es-ES": "No hay ofertas pendientes"
+  },
+  "home.offer_one": {
+    "en": "1 pending offer · {amount}",
+    "es-ES": "Hay 1 oferta pendiente por {amount}"
+  },
+  "home.offer_many": {
+    "en": "{count} pending offers · {amount}",
+    "es-ES": "Hay {count} ofertas pendientes por un total de {amount}"
+  },
+  "home.squad_none": {
+    "en": "No players",
+    "es-ES": "No hay jugadores"
+  },
+  "home.squad_one": {
+    "en": "1 player",
+    "es-ES": "1 jugador"
+  },
+  "home.squad_many": {
+    "en": "{count} players",
+    "es-ES": "{count} jugadores"
+  },
+  "home.listed_none": {
+    "en": "No players listed",
+    "es-ES": "Ningún jugador en venta"
+  },
+  "home.listed_one": {
+    "en": "1 player listed",
+    "es-ES": "1 jugador en venta"
+  },
+  "home.listed_many": {
+    "en": "{count} players listed",
+    "es-ES": "{count} jugadores en venta"
+  },
+  "home.offered_none": {
+    "en": "No players with offers",
+    "es-ES": "Ningún jugador con ofertas"
+  },
+  "home.offered_one": {
+    "en": "1 player with offers",
+    "es-ES": "1 jugador con ofertas"
+  },
+  "home.offered_many": {
+    "en": "{count} players with offers",
+    "es-ES": "{count} jugadores con ofertas"
+  },
+  "home.listings_loading": {
+    "en": "Listings loading…",
+    "es-ES": "Cargando los jugadores en venta…"
+  },
+  "home.offers_loading": {
+    "en": "Offers loading…",
+    "es-ES": "Cargando las ofertas…"
+  },
+  "home.listings_unknown": {
+    "en": "Listings unavailable",
+    "es-ES": "Jugadores en venta no disponibles"
+  },
+  "home.offers_unknown": {
+    "en": "Offers unavailable",
+    "es-ES": "Ofertas no disponibles"
+  },
+  "home.in_progress": {
+    "en": "In progress",
+    "es-ES": "En juego"
+  },
+  "home.refreshing": {
+    "en": "Requesting page refresh…",
+    "es-ES": "Solicitando la actualización de la página…"
+  },
+  "home.refreshed": {
+    "en": "Refresh started. League balances and players are being reloaded.",
+    "es-ES": "Se ha iniciado la actualización de los saldos y jugadores de la liga."
+  },
+  "home.pick_league": {
+    "en": "Refresh needs a selected league. Choose a league and try again.",
+    "es-ES": "Selecciona una liga antes de volver a actualizar."
+  },
+  "home.pick_page": {
+    "en": "Choose a page to refresh.",
+    "es-ES": "Elige la página que quieres actualizar."
+  },
+  "home.no_team": {
+    "en": "Your team is unavailable for this league. Try Refresh again when it loads.",
+    "es-ES": "Tu equipo aún no está disponible en esta liga. Vuelve a actualizar cuando se cargue."
+  },
+  "home.pages": {
+    "en": "League pages",
+    "es-ES": "Páginas de la liga"
+  },
+  "home.overview": {
+    "en": "League overview",
+    "es-ES": "Resumen de la liga"
+  },
+  "home.label": {
+    "en": "League home",
+    "es-ES": "Inicio de la liga"
+  },
+  "home.actions": {
+    "en": "Page actions",
+    "es-ES": "Acciones de la página"
+  },
+  "home.refresh": {
+    "en": "Refresh data for this page",
+    "es-ES": "Actualizar los datos de esta página"
+  },
+  "home.brand_welcome": {
+    "en": "LigaRadar — Welcome",
+    "es-ES": "LigaRadar — Bienvenida"
+  },
+  "theme.system": {
+    "en": "Color theme: System",
+    "es-ES": "Tema de color: sistema"
+  },
+  "theme.options": {
+    "en": "Theme options",
+    "es-ES": "Opciones de tema"
+  },
+  "theme.follow": {
+    "en": "Follow system",
+    "es-ES": "Usar el tema del sistema"
+  },
+  "theme.light": {
+    "en": "Light",
+    "es-ES": "Claro"
+  },
+  "theme.dark": {
+    "en": "Dark",
+    "es-ES": "Oscuro"
+  },
+  "info.error": {
+    "en": "Error details",
+    "es-ES": "Detalles del error"
+  },
+  "info.page": {
+    "en": "Page information",
+    "es-ES": "Información de la página"
+  },
+  "info.label": {
+    "en": "Information",
+    "es-ES": "Información"
+  },
+  "offer.owner_title": {
+    "en": "Offer Money to {team}",
+    "es-ES": "Hacer una oferta a {team}"
+  },
+  "offer.market_title": {
+    "en": "Place Market Offer",
+    "es-ES": "Pujar en el mercado"
+  },
+  "offer.submit_market": {
+    "en": "Submit Market Offer",
+    "es-ES": "Enviar puja"
+  },
+  "offer.submit": {
+    "en": "Submit Offer",
+    "es-ES": "Enviar oferta"
+  },
+  "offer.minimum": {
+    "en": "Saved minimum market bid: {amount}",
+    "es-ES": "Puja mínima guardada: {amount}"
+  },
+  "offer.listed": {
+    "en": "Listed price: {amount}",
+    "es-ES": "Precio de venta: {amount}"
+  },
+  "offer.valuation": {
+    "en": "Current Market Valuation: {amount}",
+    "es-ES": "Valor de mercado actual: {amount}"
+  },
+  "offer.clause_price": {
+    "en": "Clause price: {amount}",
+    "es-ES": "Importe de la cláusula: {amount}"
+  },
+  "offer.accept_title": {
+    "en": "Accept Offer for {player}",
+    "es-ES": "Aceptar la oferta por {player}"
+  },
+  "offer.reject_title": {
+    "en": "Reject Offer for {player}",
+    "es-ES": "Rechazar la oferta por {player}"
+  },
+  "offer.accept": {
+    "en": "Accept the offer of {amount} from {team}?",
+    "es-ES": "¿Aceptas la oferta de {team} por {amount}?"
+  },
+  "offer.reject": {
+    "en": "Reject the offer of {amount} from {team}?",
+    "es-ES": "¿Rechazas la oferta de {team} por {amount}?"
+  },
+  "offer.accept_confirm": {
+    "en": "Confirm Accept Offer",
+    "es-ES": "Confirmar la aceptación de la oferta"
+  },
+  "offer.reject_confirm": {
+    "en": "Confirm Reject Offer",
+    "es-ES": "Confirmar el rechazo de la oferta"
+  },
+  "offer.withdraw": {
+    "en": "Withdraw your offer of {amount} from the transfer market?",
+    "es-ES": "¿Quieres retirar tu puja de {amount} del mercado?"
+  },
+  "offer.market_success": {
+    "en": "Market offer of {amount} submitted successfully for {player}!",
+    "es-ES": "Has enviado una puja de {amount} por {player}."
+  },
+  "offer.direct_success": {
+    "en": "Direct offer of {amount} submitted successfully for {player}!",
+    "es-ES": "Has enviado una oferta de {amount} por {player}."
+  },
+  "offer.clause_success": {
+    "en": "Release clause buyout of {amount} executed successfully for {player}!",
+    "es-ES": "Has fichado a {player} tras pagar su cláusula de {amount}."
+  },
+  "offer.sending": {
+    "en": "Sending offer… Waiting for Futmondo confirmation.",
+    "es-ES": "Enviando la oferta… A la espera de que Futmondo la confirme."
+  },
+  "offer.purchasing": {
+    "en": "Sending purchase… Waiting for Futmondo confirmation.",
+    "es-ES": "Enviando la compra… A la espera de que Futmondo la confirme."
+  },
+  "offer.below_minimum": {
+    "en": "Offer is below the minimum market bid.",
+    "es-ES": "La oferta es inferior a la puja mínima de mercado."
+  },
+  "offer.below_listed": {
+    "en": "Offer is below the listed price.",
+    "es-ES": "La puja es inferior al precio de venta."
+  },
+  "offer.below_value": {
+    "en": "Offer is below the player’s market value ({amount}).",
+    "es-ES": "La oferta es inferior al valor de mercado del jugador ({amount})."
+  },
+  "offer.rejected": {
+    "en": "Futmondo rejected this offer. Check the league's buying rules before trying again.",
+    "es-ES": "Futmondo ha rechazado la oferta. Consulta las reglas de compra de la liga antes de volver a intentarlo."
+  },
+  "offer.uncertain": {
+    "en": "The offer could not be confirmed. Refresh and check your active offers before trying again, so you do not submit it twice.",
+    "es-ES": "No se ha podido confirmar la oferta. Actualiza y consulta tus ofertas activas antes de volver a intentarlo para evitar enviarla dos veces."
+  },
+  "offer.roster_full": {
+    "en": "Your squad has reached the league's maximum size. Pending incoming players can also count toward this limit. Complete a sale to free a place, then refresh before making another offer.",
+    "es-ES": "Has alcanzado el límite de jugadores de la liga. Los fichajes pendientes de llegada también pueden ocupar plaza. Completa una venta para liberar una plaza y actualiza antes de hacer otra oferta."
+  },
+  "offer.queue_failed": {
+    "en": "The offer could not be queued.",
+    "es-ES": "No se ha podido poner la oferta en la cola de envío."
+  },
+  "notification.accepted": {
+    "en": "Offer accepted",
+    "es-ES": "Oferta aceptada"
+  },
+  "notification.rejected": {
+    "en": "Offer rejected",
+    "es-ES": "Oferta rechazada"
+  },
+  "date.unknown": {
+    "en": "Date unavailable",
+    "es-ES": "Fecha no disponible"
+  },
+  "number.value": {
+    "en": "{value}",
+    "es-ES": "{value}"
+  },
+  "ui.accept_offer": {
+    "en": "Accept Offer",
+    "es-ES": "Aceptar oferta"
+  },
+  "ui.cancel_active_bid": {
+    "en": "Cancel Active Bid",
+    "es-ES": "Cancelar puja activa"
+  },
+  "ui.cancel_bid": {
+    "en": "Cancel Bid",
+    "es-ES": "Cancelar puja"
+  },
+  "ui.checking_database_connection": {
+    "en": "Checking database connection…",
+    "es-ES": "Comprobando la conexión con la base de datos…"
+  },
+  "ui.confirm_release_clause_buyout": {
+    "en": "Confirm Release Clause Buyout",
+    "es-ES": "Confirmar el pago de la cláusula"
+  },
+  "ui.current_including_unsaved_changes": {
+    "en": "Current · including unsaved changes",
+    "es-ES": "Actual · incluye cambios sin guardar"
+  },
+  "ui.make_market_offer": {
+    "en": "Make Market Offer",
+    "es-ES": "Pujar en el mercado"
+  },
+  "ui.player_profile": {
+    "en": "Player profile",
+    "es-ES": "Ficha del jugador"
+  },
+  "ui.put_all_players_on_market": {
+    "en": "Put All Players on Market",
+    "es-ES": "Poner a toda la plantilla en venta"
+  },
+  "ui.put_on_market_for_sale": {
+    "en": "Put on Market for Sale",
+    "es-ES": "Poner en venta"
+  },
+  "ui.recent_rounds": {
+    "en": "Recent rounds",
+    "es-ES": "Últimas jornadas"
+  },
+  "ui.reject_offer": {
+    "en": "Reject Offer",
+    "es-ES": "Rechazar oferta"
+  },
+  "ui.remove_from_market": {
+    "en": "Remove from Market",
+    "es-ES": "Retirar del mercado"
+  },
+  "ui.select_a_user_team_from_the_table_below": {
+    "en": "Select a user team from the table below to scout their squad and financial details.",
+    "es-ES": "Selecciona un equipo en la tabla para consultar su plantilla y sus finanzas."
+  },
+  "ui.sell_directly_to_ligaradar": {
+    "en": "Sell directly to LigaRadar",
+    "es-ES": "Vender directamente a LigaRadar"
+  },
+  "ui.squad_position_breakdown": {
+    "en": "Squad Position Breakdown",
+    "es-ES": "Distribución de la plantilla por posición"
+  },
+  "ui.update_bid": {
+    "en": "Update Bid",
+    "es-ES": "Modificar puja"
+  },
+  "ui.update_listing_price": {
+    "en": "Update Listing Price",
+    "es-ES": "Modificar precio de venta"
+  },
+  "ui.update_your_active_bid": {
+    "en": "Update Your Active Bid",
+    "es-ES": "Modificar tu puja activa"
+  },
+  "ui.sub": {
+    "en": "· Sub",
+    "es-ES": "· Supl."
+  },
+  "ui.unsaved_changes": {
+    "en": "· Unsaved changes",
+    "es-ES": "· Cambios sin guardar"
+  },
+  "ui.m": {
+    "en": "(€M)",
+    "es-ES": "(M€)"
+  },
+  "ui.provisional_points_substituted_in_substituted_out_points_unavailable": {
+    "en": "* Provisional points · ↑ Substituted in · ↓ Substituted out · — Points unavailable.",
+    "es-ES": "* Puntos provisionales · ↑ Entra al campo · ↓ Sale del campo · — Sin datos de puntuación."
+  },
+  "ui.provisional_points_substituted_in_substituted_out_points_unavailable_details": {
+    "en": "* Provisional points · ↑ Substituted in · ↓ Substituted out · — Points unavailable. Bench order is 1–4. Substitutes can only cover their main position; secondary positions do not count.",
+    "es-ES": "* Puntos provisionales · ↑ Entra al campo · ↓ Sale del campo · — Sin datos de puntuación. Los suplentes están ordenados del 1 al 4 y solo pueden cubrir su posición principal."
+  },
+  "ui.a_newly_selected_player_whose_club_has_already": {
+    "en": "A newly selected player whose club has already played earns 0 points. Players kept in the XI retain their points.",
+    "es-ES": "Si incorporas al once a un jugador cuyo club ya ha jugado, sumará 0 puntos. Los que sigan en el once conservarán sus puntos."
+  },
+  "ui.accepting_sells_this_player_and_credits_your_budget": {
+    "en": "Accepting sells this player and credits your budget.",
+    "es-ES": "Si aceptas, venderás al jugador y recibirás el importe en tu saldo."
+  },
+  "ui.account_settings": {
+    "en": "Account settings",
+    "es-ES": "Ajustes de la cuenta"
+  },
+  "ui.acknowledge": {
+    "en": "Acknowledge",
+    "es-ES": "Marcar como visto"
+  },
+  "ui.active_offers": {
+    "en": "Active offers",
+    "es-ES": "Ofertas activas"
+  },
+  "ui.active_offers_check_is_out_of_date": {
+    "en": "Active offers check is out of date.",
+    "es-ES": "Los datos de las ofertas activas están desactualizados."
+  },
+  "ui.all_active_leagues_are_included_league_choices_appear": {
+    "en": "All active leagues are included. League choices appear when your league list is ready.",
+    "es-ES": "Se incluyen todas las ligas activas. Podrás elegirlas cuando se cargue la lista."
+  },
+  "ui.are_you_sure_you_want_to_trigger_this": {
+    "en": "Are you sure you want to trigger this clause buyout?",
+    "es-ES": "¿Quieres pagar la cláusula de rescisión de este jugador?"
+  },
+  "ui.are_you_sure_you_want_to_withdraw_this": {
+    "en": "Are you sure you want to withdraw this player from the transfer market?",
+    "es-ES": "¿Quieres retirar a este jugador del mercado?"
+  },
+  "ui.authorize_this_purchase_after_logout_using_an_encrypted": {
+    "en": "Authorize this purchase after logout using an encrypted token, independently of Background sync.",
+    "es-ES": "Autorizar esta compra incluso después de cerrar sesión mediante un token cifrado independiente de la sincronización en segundo plano."
+  },
+  "ui.automatically_hire_coach": {
+    "en": "Automatically hire coach",
+    "es-ES": "Contratar al entrenador automáticamente"
+  },
+  "ui.average_points_latest_rounds": {
+    "en": "Average points: latest rounds",
+    "es-ES": "Media de puntos de las últimas jornadas"
+  },
+  "ui.avg": {
+    "en": "Avg",
+    "es-ES": "Media"
+  },
+  "ui.background_sync": {
+    "en": "Background sync",
+    "es-ES": "Sincronización en segundo plano"
+  },
+  "ui.balance": {
+    "en": "Balance",
+    "es-ES": "Saldo"
+  },
+  "ui.balance_check_is_out_of_date": {
+    "en": "Balance check is out of date.",
+    "es-ES": "Los datos del saldo están desactualizados."
+  },
+  "ui.balance_has_not_been_verified_by_the_latest": {
+    "en": "Balance has not been verified by the latest check.",
+    "es-ES": "La última comprobación no ha podido verificar el saldo."
+  },
+  "ui.balance_includes_starting_cash_transfers_and_paid_bonuses": {
+    "en": "Balance includes starting cash, transfers and paid bonuses.",
+    "es-ES": "El saldo incluye el presupuesto inicial, los traspasos y las primas abonadas."
+  },
+  "ui.balance_summary": {
+    "en": "Balance summary",
+    "es-ES": "Resumen del saldo"
+  },
+  "ui.base_asking_price": {
+    "en": "Base asking price",
+    "es-ES": "Precio de venta base"
+  },
+  "ui.best_xi": {
+    "en": "Best XI",
+    "es-ES": "Once ideal"
+  },
+  "ui.block_non_admin_access": {
+    "en": "Block non-admin access",
+    "es-ES": "Restringir el acceso a los administradores"
+  },
+  "ui.bonus_totals_are_loading_available_standings_remain_visible": {
+    "en": "Bonus totals are loading; available standings remain visible.",
+    "es-ES": "Se están cargando las primas. Ya puedes consultar la clasificación disponible."
+  },
+  "ui.cancel": {
+    "en": "Cancel",
+    "es-ES": "Cancelar"
+  },
+  "ui.cancel_all_scheduled_purchases_and_revoke_access": {
+    "en": "Cancel all scheduled purchases and revoke access",
+    "es-ES": "Cancelar todas las compras programadas y revocar el acceso"
+  },
+  "ui.cancel_schedule_and_replace": {
+    "en": "Cancel schedule and replace",
+    "es-ES": "Cancelar la programación y sustituirla"
+  },
+  "ui.cancel_schedule_and_save": {
+    "en": "Cancel schedule and save",
+    "es-ES": "Cancelar la programación y guardar"
+  },
+  "ui.cancel_scheduled_lineup_saves": {
+    "en": "Cancel scheduled lineup saves?",
+    "es-ES": "¿Cancelar los envíos programados de la alineación?"
+  },
+  "ui.cancel_scheduled_purchase": {
+    "en": "Cancel scheduled purchase",
+    "es-ES": "Cancelar compra programada"
+  },
+  "ui.cancel_scheduled_saves": {
+    "en": "Cancel scheduled saves",
+    "es-ES": "Cancelar envíos programados"
+  },
+  "ui.cancellation_was_not_acknowledged_the_purchase_may_still": {
+    "en": "Cancellation was not acknowledged. The purchase may still execute.",
+    "es-ES": "No se ha confirmado la cancelación. La compra aún podría ejecutarse."
+  },
+  "ui.captain": {
+    "en": "Captain",
+    "es-ES": "Capitán"
+  },
+  "ui.change_slider_to_see_partial_classifications": {
+    "en": "Change slider to see partial classifications.",
+    "es-ES": "Ajusta el intervalo para consultar la clasificación parcial."
+  },
+  "ui.check_official_lineup": {
+    "en": "Check official lineup",
+    "es-ES": "Comprobar la alineación oficial"
+  },
+  "ui.check_starting_lineups": {
+    "en": "Check starting lineups",
+    "es-ES": "Comprobar los onces titulares"
+  },
+  "ui.checking_availability": {
+    "en": "Checking availability…",
+    "es-ES": "Comprobando la disponibilidad…"
+  },
+  "ui.checking_received_offers": {
+    "en": "Checking received offers…",
+    "es-ES": "Comprobando las ofertas recibidas…"
+  },
+  "ui.checking_saved_login": {
+    "en": "Checking saved login…",
+    "es-ES": "Comprobando el acceso guardado…"
+  },
+  "ui.choose_a_starting_round_to_count_points_from": {
+    "en": "Choose a starting round to count points from zero, including that round or subround. Ranks show season positions, with first place at the top. Missing scores leave gaps.",
+    "es-ES": "Elige la primera jornada que quieras incluir en el recuento, aunque sea parcial. La clasificación muestra los puestos de la temporada con el líder arriba. Los huecos indican que faltan puntos."
+  },
+  "ui.clause_price": {
+    "en": "Clause price:",
+    "es-ES": "Precio de la cláusula:"
+  },
+  "ui.clause_purchase_scheduled_and_saved_execution_is_not": {
+    "en": "Clause purchase scheduled and saved. Execution is not guaranteed.",
+    "es-ES": "La compra por cláusula se ha programado y guardado. Podría no completarse."
+  },
+  "ui.clear": {
+    "en": "Clear",
+    "es-ES": "Borrar"
+  },
+  "ui.click_on_any_user_row_in_the_table": {
+    "en": "Click on any user row in the table above to scout their squad roster and financial details.",
+    "es-ES": "Selecciona un equipo en la tabla para consultar su plantilla y sus finanzas."
+  },
+  "ui.close": {
+    "en": "Close",
+    "es-ES": "Cerrar"
+  },
+  "ui.close_lineup": {
+    "en": "Close lineup",
+    "es-ES": "Cerrar alineación"
+  },
+  "ui.club": {
+    "en": "Club",
+    "es-ES": "Club"
+  },
+  "ui.compare_transfer_only_balance_estimates_squad_purchase_spending": {
+    "en": "Compare transfer-only balance estimates, squad purchase spending or transaction volume for the selected dates. Balance estimates exclude round rewards and other cash adjustments.",
+    "es-ES": "Compara los saldos estimados a partir de traspasos, el gasto en fichajes o el volumen de operaciones en las fechas seleccionadas. Los saldos estimados excluyen las primas por jornada y otros ajustes."
+  },
+  "ui.confirm_cancel_bid": {
+    "en": "Confirm Cancel Bid",
+    "es-ES": "Confirmar la cancelación de la puja"
+  },
+  "ui.confirm_clause_buyout": {
+    "en": "Confirm Clause Buyout",
+    "es-ES": "Confirmar el pago de la cláusula"
+  },
+  "ui.confirm_market_listing": {
+    "en": "Confirm Market Listing",
+    "es-ES": "Confirmar la puesta en venta"
+  },
+  "ui.confirm_remove_from_market": {
+    "en": "Confirm Remove from Market",
+    "es-ES": "Confirmar la retirada del mercado"
+  },
+  "ui.confirm_direct_sale": {
+    "en": "Confirm direct sale",
+    "es-ES": "Confirmar venta directa"
+  },
+  "ui.confirm_reset": {
+    "en": "Confirm reset",
+    "es-ES": "Confirmar restablecimiento"
+  },
+  "ui.confirm_schedule": {
+    "en": "Confirm schedule",
+    "es-ES": "Confirmar programación"
+  },
+  "ui.confirm_substitution": {
+    "en": "Confirm substitution",
+    "es-ES": "Confirmar sustitución"
+  },
+  "ui.connecting_to_ligaradar": {
+    "en": "Connecting to LigaRadar…",
+    "es-ES": "Conectando con LigaRadar…"
+  },
+  "ui.connection_lost": {
+    "en": "Connection lost",
+    "es-ES": "Se ha perdido la conexión"
+  },
+  "ui.could_not_confirm_scheduling_check_pending_purchases_current": {
+    "en": "Could not confirm scheduling. Check pending purchases; current source facts, offer capacity, funds or database access may have changed.",
+    "es-ES": "No se ha podido confirmar la programación. Consulta las compras pendientes. Pueden haber cambiado los datos de origen, el límite de ofertas, los fondos o el acceso a la base de datos."
+  },
+  "ui.could_not_mark_this_notification_read_retry": {
+    "en": "Could not mark this notification read. Retry.",
+    "es-ES": "No se ha podido marcar la notificación como leída. Vuelve a intentarlo."
+  },
+  "ui.counters_restart_with_each_worker_process": {
+    "en": "Counters restart with each worker process.",
+    "es-ES": "Los contadores se reinician cada vez que arranca el proceso de sincronización."
+  },
+  "ui.current_active_bid": {
+    "en": "Current Active Bid:",
+    "es-ES": "Puja activa actual:"
+  },
+  "ui.current_market_valuation": {
+    "en": "Current Market Valuation:",
+    "es-ES": "Valor de mercado actual:"
+  },
+  "ui.current_cash_balance_is_unavailable": {
+    "en": "Current cash balance is unavailable.",
+    "es-ES": "El saldo actual no está disponible."
+  },
+  "ui.current_league_only": {
+    "en": "Current league only",
+    "es-ES": "Solo la liga actual"
+  },
+  "ui.current_league_settings_read_only_open_a_setting": {
+    "en": "Current league settings · Read-only. Open a setting for details. Only league's admin (might be different than LigaRadar admin) can make changes in Futmondo official app.",
+    "es-ES": "Ajustes actuales de la liga. Selecciona un ajuste para ver sus detalles. Solo el administrador de la liga puede modificarlo en Futmondo, aunque otra persona administre LigaRadar."
+  },
+  "ui.current_value_of_players_still_owned": {
+    "en": "Current value of players still owned",
+    "es-ES": "Valor actual de los jugadores que siguen en plantilla"
+  },
+  "ui.currently_fantasy_owned_players_grouped_by_their_real": {
+    "en": "Currently fantasy-owned players, grouped by their real football club.",
+    "es-ES": "Jugadores con equipo en la liga, agrupados por su club real."
+  },
+  "ui.database_unavailable": {
+    "en": "Database unavailable",
+    "es-ES": "Base de datos no disponible"
+  },
+  "ui.date_range": {
+    "en": "Date range",
+    "es-ES": "Intervalo de fechas"
+  },
+  "ui.disconnect_account_and_stop_sync": {
+    "en": "Disconnect account and stop sync",
+    "es-ES": "Desconectar la cuenta y detener la sincronización"
+  },
+  "ui.display_limit_reached_summary_counts_include_all_current": {
+    "en": "Display limit reached. Summary counts include all current workers and jobs.",
+    "es-ES": "Se ha alcanzado el límite de visualización. El resumen incluye todos los procesos y tareas actuales."
+  },
+  "ui.dream_team_and_configured_rewards": {
+    "en": "Dream team and configured rewards",
+    "es-ES": "Once ideal y primas configuradas"
+  },
+  "ui.each_press_adds_to_the_premium_you_can": {
+    "en": "Each press adds to the premium. You can also type a percentage or enter 0 to use the base price. Asking prices round up to whole euros.",
+    "es-ES": "Cada pulsación aumenta el recargo. También puedes escribir un porcentaje o introducir 0 para usar el precio base. Los precios de venta se redondean al euro superior."
+  },
+  "ui.eligibility_changed_choose_the_pair_again": {
+    "en": "Eligibility changed. Choose the pair again.",
+    "es-ES": "Ya no se cumplen las condiciones. Vuelve a elegir los jugadores."
+  },
+  "ui.enabled_only_administrators_can_use_the_app_disabled": {
+    "en": "Enabled: only administrators can use the app. Disabled: all users can log in.",
+    "es-ES": "Si se activa, solo podrán entrar los administradores. Si se desactiva, podrá entrar cualquier usuario."
+  },
+  "ui.enter_a_non_negative_amount_in_millions": {
+    "en": "Enter a non-negative amount in millions.",
+    "es-ES": "Introduce un importe en millones igual o superior a cero."
+  },
+  "ui.estimate_based_on_reconstructed_cash": {
+    "en": "Estimate based on reconstructed cash",
+    "es-ES": "Estimación a partir del saldo reconstruido"
+  },
+  "ui.event": {
+    "en": "Event",
+    "es-ES": "Evento"
+  },
+  "ui.existing_non_admin_sessions_are_checked_every_2": {
+    "en": "Existing non-admin sessions are checked every 2 minutes.",
+    "es-ES": "El acceso de los usuarios sin permisos de administración se comprueba cada dos minutos."
+  },
+  "ui.expenses": {
+    "en": "Expenses",
+    "es-ES": "Gastos"
+  },
+  "ui.filters": {
+    "en": "Filters",
+    "es-ES": "Filtros"
+  },
+  "ui.financial_history": {
+    "en": "Financial history",
+    "es-ES": "Historial financiero"
+  },
+  "ui.formation": {
+    "en": "Formation",
+    "es-ES": "Formación"
+  },
+  "ui.from": {
+    "en": "From",
+    "es-ES": "Desde"
+  },
+  "ui.futmondo_could_not_confirm_the_offer_status_check": {
+    "en": "Futmondo could not confirm the offer status. Check your active offers before acting again.",
+    "es-ES": "Futmondo no ha podido confirmar el estado de la oferta. Consulta tus ofertas activas antes de realizar otra operación."
+  },
+  "ui.futmondo_did_not_confirm_the_cancellation_check_your": {
+    "en": "Futmondo did not confirm the cancellation. Check your active offers before acting again.",
+    "es-ES": "Futmondo no ha confirmado la cancelación. Consulta tus ofertas activas antes de realizar otra operación."
+  },
+  "ui.group_by": {
+    "en": "Group by",
+    "es-ES": "Agrupar por"
+  },
+  "ui.group_by_club": {
+    "en": "Group by club",
+    "es-ES": "Agrupar por club"
+  },
+  "ui.historical_round_scores_are_loading_available_live_scores": {
+    "en": "Historical round scores are loading; available live scores are shown.",
+    "es-ES": "Se están cargando los puntos de jornadas anteriores. Ya puedes ver los puntos en directo disponibles."
+  },
+  "ui.home": {
+    "en": "Home",
+    "es-ES": "Inicio"
+  },
+  "ui.if_futmondo_rejects_the_purchase_the_attempt_ends": {
+    "en": "If Futmondo rejects the purchase, the attempt ends.",
+    "es-ES": "Si Futmondo rechaza la compra, el intento termina."
+  },
+  "ui.include_doubtful_players": {
+    "en": "Include doubtful players",
+    "es-ES": "Incluir jugadores que son duda"
+  },
+  "ui.include_incoming_players": {
+    "en": "Include incoming players",
+    "es-ES": "Incluir fichajes pendientes de llegada"
+  },
+  "ui.includes_confirmed_offers_and_purchases_while_saved_figures": {
+    "en": "Includes confirmed offers and purchases while saved figures catch up.",
+    "es-ES": "El saldo incluye las ofertas y compras confirmadas mientras se actualizan los datos guardados."
+  },
+  "ui.income": {
+    "en": "Income",
+    "es-ES": "Ingresos"
+  },
+  "ui.income_and_expense_breakdown": {
+    "en": "Income and expense breakdown",
+    "es-ES": "Desglose de ingresos y gastos"
+  },
+  "ui.income_includes_starting_cash_player_sales_and_paid": {
+    "en": "Income includes starting cash, player sales and paid bonuses.",
+    "es-ES": "Los ingresos incluyen el presupuesto inicial, las ventas de jugadores y las primas abonadas."
+  },
+  "ui.inspect_retained_factual_tables_changes_require_an_authorized": {
+    "en": "Inspect retained factual tables. Changes require an authorized administrator.",
+    "es-ES": "Consulta las tablas de datos guardados. Para modificarlas necesitas permisos de administración."
+  },
+  "ui.keep_bid": {
+    "en": "Keep Bid",
+    "es-ES": "Mantener la puja"
+  },
+  "ui.keep_schedule": {
+    "en": "Keep schedule",
+    "es-ES": "Mantener la programación"
+  },
+  "ui.last_5_matches": {
+    "en": "Last 5 matches",
+    "es-ES": "Últimos 5 partidos"
+  },
+  "ui.last_access": {
+    "en": "Last Access",
+    "es-ES": "Último acceso"
+  },
+  "ui.last_saved": {
+    "en": "Last saved",
+    "es-ES": "Último guardado"
+  },
+  "ui.latest_balance_evidence": {
+    "en": "Latest balance evidence",
+    "es-ES": "Último registro del saldo"
+  },
+  "ui.latest_reported_requests": {
+    "en": "Latest reported requests",
+    "es-ES": "Últimas solicitudes registradas"
+  },
+  "ui.league": {
+    "en": "League",
+    "es-ES": "Liga"
+  },
+  "ui.league_financial_standings_scouting_target_selection": {
+    "en": "League Financial Standings & Scouting Target Selection",
+    "es-ES": "Clasificación financiera de la liga y consulta de equipos"
+  },
+  "ui.league_settings_are_unavailable": {
+    "en": "League settings are unavailable.",
+    "es-ES": "Los ajustes de la liga no están disponibles."
+  },
+  "ui.league_transfers": {
+    "en": "League transfers",
+    "es-ES": "Traspasos de la liga"
+  },
+  "ui.leagues_to_sync": {
+    "en": "Leagues to sync",
+    "es-ES": "Ligas que se sincronizan"
+  },
+  "ui.ligaradar_could_not_connect_to_its_database_login": {
+    "en": "LigaRadar could not connect to its database. Login is disabled. Retry the connection; if it still fails, contact the app administrator.",
+    "es-ES": "LigaRadar no ha podido conectarse a su base de datos. Para iniciar sesión, vuelve a intentar la conexión. Si el problema persiste, contacta con el administrador."
+  },
+  "ui.ligaradar_determines_the_sale_proceeds_a_guaranteed_sale": {
+    "en": "LigaRadar determines the sale proceeds. A guaranteed sale price is not available. The player will leave your squad, which may affect your lineup.",
+    "es-ES": "LigaRadar determina el importe de la venta. No hay un precio garantizado. El jugador dejará tu plantilla, lo que podría afectar a tu alineación."
+  },
+  "ui.lineup": {
+    "en": "Lineup",
+    "es-ES": "Alineación"
+  },
+  "ui.lineup_to_view": {
+    "en": "Lineup to view",
+    "es-ES": "Alineación que quieres consultar"
+  },
+  "ui.loading_background_sync_settings": {
+    "en": "Loading background sync settings…",
+    "es-ES": "Cargando los ajustes de sincronización…"
+  },
+  "ui.loading_chart": {
+    "en": "Loading chart…",
+    "es-ES": "Cargando el gráfico…"
+  },
+  "ui.loading_data": {
+    "en": "Loading data…",
+    "es-ES": "Cargando datos…"
+  },
+  "ui.loading_played_rounds": {
+    "en": "Loading played rounds…",
+    "es-ES": "Cargando las jornadas disputadas…"
+  },
+  "ui.loading_player_details": {
+    "en": "Loading player details…",
+    "es-ES": "Cargando la ficha del jugador…"
+  },
+  "ui.loading_player_history": {
+    "en": "Loading player history…",
+    "es-ES": "Cargando el historial del jugador…"
+  },
+  "ui.loading_round_details": {
+    "en": "Loading round details…",
+    "es-ES": "Cargando los detalles de la jornada…"
+  },
+  "ui.loading_round_history": {
+    "en": "Loading round history…",
+    "es-ES": "Cargando el historial de jornadas…"
+  },
+  "ui.loading_saved_round_scores_verified_history_appears_as": {
+    "en": "Loading saved round scores. Verified history appears as it becomes available.",
+    "es-ES": "Cargando las puntuaciones guardadas. El historial aparecerá a medida que se verifiquen los datos."
+  },
+  "ui.loading_saved_transfer_history": {
+    "en": "Loading saved transfer history.",
+    "es-ES": "Cargando el historial de traspasos guardado."
+  },
+  "ui.loading_scheduled_purchase_reservations": {
+    "en": "Loading scheduled purchase reservations…",
+    "es-ES": "Cargando las reservas de compras programadas…"
+  },
+  "ui.loading": {
+    "en": "Loading…",
+    "es-ES": "Cargando…"
+  },
+  "ui.log_in": {
+    "en": "Log in",
+    "es-ES": "Iniciar sesión"
+  },
+  "ui.log_in_to_ligaradar": {
+    "en": "Log in to LigaRadar",
+    "es-ES": "Inicia sesión en LigaRadar"
+  },
+  "ui.log_in_to_see_notifications": {
+    "en": "Log in to see notifications.",
+    "es-ES": "Inicia sesión para ver las notificaciones."
+  },
+  "ui.log_in_to_see_the_next_round_countdown": {
+    "en": "Log in to see the next round countdown",
+    "es-ES": "Inicia sesión para ver cuánto falta para la próxima jornada."
+  },
+  "ui.log_in_with_futmondo": {
+    "en": "Log in with Futmondo",
+    "es-ES": "Entrar con Futmondo"
+  },
+  "ui.log_in_with_your_futmondo_account_to_authenticate": {
+    "en": "Log in with your Futmondo account to authenticate directly with the official Futmondo server.",
+    "es-ES": "Inicia sesión con tu cuenta de Futmondo. Tus credenciales se validan directamente en el servidor oficial de Futmondo."
+  },
+  "ui.log_out": {
+    "en": "Log out",
+    "es-ES": "Cerrar sesión"
+  },
+  "ui.mvp": {
+    "en": "MVP",
+    "es-ES": "MVP"
+  },
+  "ui.mark_read": {
+    "en": "Mark read",
+    "es-ES": "Marcar como leída"
+  },
+  "ui.market": {
+    "en": "Market",
+    "es-ES": "Mercado"
+  },
+  "ui.market_prices_apply_to_listed_players_clause_transfer": {
+    "en": "Market prices apply to listed players. Clause transfer dates apply to pending transfers, which Active Clause Only excludes.",
+    "es-ES": "Los precios de mercado corresponden a jugadores en venta. Las fechas de traspaso por cláusula corresponden a operaciones pendientes, que se excluyen al filtrar por cláusulas activas."
+  },
+  "ui.market_prices_loading": {
+    "en": "Market prices loading…",
+    "es-ES": "Cargando los precios de mercado…"
+  },
+  "ui.market_prices_show_the_last_stored_observation": {
+    "en": "Market prices show the last stored observation.",
+    "es-ES": "Los precios de mercado corresponden al último registro guardado."
+  },
+  "ui.market_value": {
+    "en": "Market value",
+    "es-ES": "Valor de mercado"
+  },
+  "ui.match_results": {
+    "en": "Match results",
+    "es-ES": "Resultados de los partidos"
+  },
+  "ui.matchday_results": {
+    "en": "Matchday results",
+    "es-ES": "Resultados de la jornada"
+  },
+  "ui.maximum_price": {
+    "en": "Maximum price:",
+    "es-ES": "Precio máximo:"
+  },
+  "ui.may_be_out_of_date": {
+    "en": "May be out of date",
+    "es-ES": "Los datos podrían estar desactualizados"
+  },
+  "ui.metric": {
+    "en": "Metric",
+    "es-ES": "Indicador"
+  },
+  "ui.minimum_market_bid": {
+    "en": "Minimum market bid:",
+    "es-ES": "Puja mínima de mercado:"
+  },
+  "ui.money_left_budget": {
+    "en": "Money Left (Budget)",
+    "es-ES": "Saldo disponible"
+  },
+  "ui.more_saved_outcomes_will_appear_after_you_acknowledge": {
+    "en": "More saved outcomes will appear after you acknowledge these.",
+    "es-ES": "Verás más resultados guardados cuando marques estos como vistos."
+  },
+  "ui.my_account": {
+    "en": "My account",
+    "es-ES": "Mi cuenta"
+  },
+  "ui.new_bid_amount_eur": {
+    "en": "New Bid Amount (EUR):",
+    "es-ES": "Nuevo importe de la puja (EUR):"
+  },
+  "ui.next_round_schedule_unavailable_saving_is_disabled": {
+    "en": "Next-round schedule unavailable; saving is disabled.",
+    "es-ES": "El calendario de la próxima jornada no está disponible. No se puede guardar la alineación."
+  },
+  "ui.no_mvp_wins_have_a_recorded_club": {
+    "en": "No MVP wins have a recorded club.",
+    "es-ES": "No consta el club de ningún ganador del MVP."
+  },
+  "ui.no_user_team_selected": {
+    "en": "No User Team Selected",
+    "es-ES": "Ningún equipo seleccionado"
+  },
+  "ui.no_active_request_was_reported_at_this_check": {
+    "en": "No active request was reported at this check.",
+    "es-ES": "No había solicitudes activas en la última comprobación."
+  },
+  "ui.no_completed_round_awards_yet": {
+    "en": "No completed round awards yet.",
+    "es-ES": "Todavía no hay premios de jornadas finalizadas."
+  },
+  "ui.no_notifications_match_these_filters": {
+    "en": "No notifications match these filters.",
+    "es-ES": "Ninguna notificación coincide con estos filtros."
+  },
+  "ui.no_offers_for_your_players": {
+    "en": "No offers for your players.",
+    "es-ES": "No tienes ofertas por tus jugadores."
+  },
+  "ui.no_offers_observed": {
+    "en": "No offers observed.",
+    "es-ES": "No constan ofertas."
+  },
+  "ui.no_player_points_published_yet": {
+    "en": "No player points published yet.",
+    "es-ES": "Todavía no se han publicado los puntos de los jugadores."
+  },
+  "ui.no_published_round_history": {
+    "en": "No published round history",
+    "es-ES": "No hay historial de jornadas publicado"
+  },
+  "ui.no_round_is_confirmed_in_progress": {
+    "en": "No round is confirmed in progress.",
+    "es-ES": "No se ha confirmado que haya una jornada en juego."
+  },
+  "ui.no_squad_players_can_play_in_this_position": {
+    "en": "No squad players can play in this position.",
+    "es-ES": "Ningún jugador de tu plantilla puede jugar en esta posición."
+  },
+  "ui.no_squad_slots_free_for_new_offers": {
+    "en": "No squad slots free for new offers.",
+    "es-ES": "No quedan plazas libres en la plantilla para hacer nuevas ofertas."
+  },
+  "ui.no_transfers_recorded_for_this_league": {
+    "en": "No transfers recorded for this league.",
+    "es-ES": "No hay traspasos registrados en esta liga."
+  },
+  "ui.no_worker_has_reported_recently": {
+    "en": "No worker has reported recently.",
+    "es-ES": "Ningún proceso de sincronización ha enviado datos recientemente."
+  },
+  "ui.notifications": {
+    "en": "Notifications",
+    "es-ES": "Notificaciones"
+  },
+  "ui.notifications_unavailable_refresh_to_retry": {
+    "en": "Notifications unavailable. Refresh to retry.",
+    "es-ES": "Las notificaciones no están disponibles. Actualiza para volver a intentarlo."
+  },
+  "ui.official_ligaradar_events_and_their_last_refresh": {
+    "en": "Official LigaRadar events and their last refresh.",
+    "es-ES": "Eventos oficiales y hora de la última actualización."
+  },
+  "ui.official_round_lineup": {
+    "en": "Official round lineup",
+    "es-ES": "Alineación oficial de la jornada"
+  },
+  "ui.optimize": {
+    "en": "Optimize",
+    "es-ES": "Optimizar"
+  },
+  "ui.optional_premium": {
+    "en": "Optional premium (%)",
+    "es-ES": "Recargo opcional (%)"
+  },
+  "ui.other_accounts": {
+    "en": "Other accounts",
+    "es-ES": "Otras cuentas"
+  },
+  "ui.other_matches": {
+    "en": "Other matches",
+    "es-ES": "Otros partidos"
+  },
+  "ui.overall_wealth_gained": {
+    "en": "Overall wealth gained",
+    "es-ES": "Incremento total del patrimonio"
+  },
+  "ui.password": {
+    "en": "Password",
+    "es-ES": "Contraseña"
+  },
+  "ui.pivot_by_player_buy_sell_ledger": {
+    "en": "Pivot by Player (Buy/Sell Ledger)",
+    "es-ES": "Compras y ventas por jugador"
+  },
+  "ui.player": {
+    "en": "Player",
+    "es-ES": "Jugador"
+  },
+  "ui.player_details": {
+    "en": "Player details",
+    "es-ES": "Ficha del jugador"
+  },
+  "ui.player_details_are_unavailable_for_this_notification": {
+    "en": "Player details are unavailable for this notification.",
+    "es-ES": "La ficha del jugador no está disponible para esta notificación."
+  },
+  "ui.player_options": {
+    "en": "Player options",
+    "es-ES": "Opciones del jugador"
+  },
+  "ui.player_points": {
+    "en": "Player points",
+    "es-ES": "Puntos de los jugadores"
+  },
+  "ui.player_transactions": {
+    "en": "Player transactions",
+    "es-ES": "Operaciones con jugadores"
+  },
+  "ui.players_value": {
+    "en": "Players value",
+    "es-ES": "Valor de los jugadores"
+  },
+  "ui.please_enter_a_valid_numerical_price_greater_than": {
+    "en": "Please enter a valid numerical price greater than 0 €.",
+    "es-ES": "Introduce un precio válido superior a 0 €."
+  },
+  "ui.points": {
+    "en": "Points",
+    "es-ES": "Puntos"
+  },
+  "ui.points_are_reported_by_futmondo_final_confirmation_is": {
+    "en": "Points are reported by Futmondo. Final confirmation is not provided for some rounds.",
+    "es-ES": "Futmondo facilita las puntuaciones. Algunas jornadas carecen de confirmación definitiva."
+  },
+  "ui.points_between_rounds": {
+    "en": "Points between rounds",
+    "es-ES": "Puntos entre jornadas"
+  },
+  "ui.pos": {
+    "en": "Pos.",
+    "es-ES": "Pos."
+  },
+  "ui.profile_valuation_history_is_unavailable": {
+    "en": "Profile valuation history is unavailable.",
+    "es-ES": "El historial de valor de mercado no está disponible."
+  },
+  "ui.provisional_selection": {
+    "en": "Provisional selection",
+    "es-ES": "Selección provisional"
+  },
+  "ui.published_official_mvps_and_best_xi_selections": {
+    "en": "Published official MVPs and Best XI selections.",
+    "es-ES": "MVP y onces ideales oficiales publicados."
+  },
+  "ui.published_opening": {
+    "en": "Published opening:",
+    "es-ES": "Apertura publicada:"
+  },
+  "ui.ranks": {
+    "en": "Ranks",
+    "es-ES": "Puestos"
+  },
+  "ui.read_status": {
+    "en": "Read status",
+    "es-ES": "Estado de lectura"
+  },
+  "ui.refresh": {
+    "en": "Refresh",
+    "es-ES": "Actualizar"
+  },
+  "ui.refresh_page": {
+    "en": "Refresh page",
+    "es-ES": "Recargar la página"
+  },
+  "ui.refresh_provisional_or_changed_rounds": {
+    "en": "Refresh provisional or changed rounds",
+    "es-ES": "Actualizar jornadas provisionales o modificadas"
+  },
+  "ui.refresh_selected_round": {
+    "en": "Refresh selected round",
+    "es-ES": "Actualizar la jornada seleccionada"
+  },
+  "ui.refresh_table_counts": {
+    "en": "Refresh table counts",
+    "es-ES": "Actualizar el recuento de filas"
+  },
+  "ui.refresh_the_page_to_reconnect_to_ligaradar": {
+    "en": "Refresh the page to reconnect to LigaRadar.",
+    "es-ES": "Actualizar la página para volver a conectar con LigaRadar."
+  },
+  "ui.refresh_worker_status": {
+    "en": "Refresh worker status",
+    "es-ES": "Actualizar el estado de la sincronización"
+  },
+  "ui.release_clause_purchases_require_a_player_owned_by": {
+    "en": "Release clause purchases require a player owned by a rival team.",
+    "es-ES": "Solo puedes pagar la cláusula de un jugador que pertenezca a un equipo rival."
+  },
+  "ui.reload_access_setting": {
+    "en": "Reload access setting",
+    "es-ES": "Volver a cargar los permisos de acceso"
+  },
+  "ui.reload_settings": {
+    "en": "Reload settings",
+    "es-ES": "Volver a cargar los ajustes"
+  },
+  "ui.remember_me_on_this_device_for_7_days": {
+    "en": "Remember me on this device for 7 days",
+    "es-ES": "Recordarme en este dispositivo durante 7 días"
+  },
+  "ui.remembered_login_is_unavailable_on_this_deployment": {
+    "en": "Remembered login is unavailable on this deployment.",
+    "es-ES": "El acceso recordado no está disponible en esta instalación."
+  },
+  "ui.remove_player": {
+    "en": "Remove player",
+    "es-ES": "Quitar jugador"
+  },
+  "ui.reporting_workers": {
+    "en": "Reporting workers",
+    "es-ES": "Procesos de sincronización que han enviado datos"
+  },
+  "ui.request_type_endpoint": {
+    "en": "Request type / endpoint",
+    "es-ES": "Tipo de solicitud y ruta"
+  },
+  "ui.require_full_outfield_bench_coverage": {
+    "en": "Require full outfield bench coverage",
+    "es-ES": "Exigir cobertura en el banquillo para todas las posiciones de campo"
+  },
+  "ui.reset_retained_database_tables": {
+    "en": "Reset retained database tables",
+    "es-ES": "Restablecer las tablas de datos guardados"
+  },
+  "ui.reset_retained_database_tables_details": {
+    "en": "Reset retained database tables?",
+    "es-ES": "¿Restablecer las tablas de datos guardados?"
+  },
+  "ui.retrieve_missing_round_awards": {
+    "en": "Retrieve missing round awards",
+    "es-ES": "Recuperar los premios de jornada que faltan"
+  },
+  "ui.retry": {
+    "en": "Retry",
+    "es-ES": "Reintentar"
+  },
+  "ui.retry_availability": {
+    "en": "Retry availability",
+    "es-ES": "Volver a comprobar la disponibilidad"
+  },
+  "ui.retry_balance": {
+    "en": "Retry balance",
+    "es-ES": "Volver a consultar el saldo"
+  },
+  "ui.retry_connection": {
+    "en": "Retry connection",
+    "es-ES": "Volver a intentar la conexión"
+  },
+  "ui.retry_failed_saves": {
+    "en": "Retry failed saves",
+    "es-ES": "Volver a intentar los guardados fallidos"
+  },
+  "ui.retry_market": {
+    "en": "Retry market",
+    "es-ES": "Volver a intentar la consulta del mercado"
+  },
+  "ui.retry_saved_access": {
+    "en": "Retry saved access",
+    "es-ES": "Volver a intentar el acceso guardado"
+  },
+  "ui.retry_saving_the_observed_lineup": {
+    "en": "Retry saving the observed lineup",
+    "es-ES": "Volver a intentar guardar la alineación observada"
+  },
+  "ui.retry_timezone": {
+    "en": "Retry timezone",
+    "es-ES": "Volver a intentar guardar la zona horaria"
+  },
+  "ui.role": {
+    "en": "Role",
+    "es-ES": "Posición"
+  },
+  "ui.round_awards": {
+    "en": "Round awards",
+    "es-ES": "Premios de la jornada"
+  },
+  "ui.round_awards_are_unavailable_the_reason_could_not": {
+    "en": "Round awards are unavailable; the reason could not be determined.",
+    "es-ES": "Los premios de la jornada no están disponibles. Se desconoce el motivo."
+  },
+  "ui.round_identity_unavailable": {
+    "en": "Round identity unavailable.",
+    "es-ES": "No se ha podido identificar la jornada."
+  },
+  "ui.round_in_progress": {
+    "en": "Round in progress",
+    "es-ES": "Jornada en juego"
+  },
+  "ui.round_range": {
+    "en": "Round range",
+    "es-ES": "Intervalo de jornadas"
+  },
+  "ui.round_rewards_exclude_teams_that_started_the_round": {
+    "en": "Round rewards exclude teams that started the round in debt. These are current rules; past changes may affect reconstructed balances.",
+    "es-ES": "Los equipos que empiezan la jornada en negativo no reciben primas. Se aplican las reglas actuales. Si han cambiado, los saldos reconstruidos podrían variar."
+  },
+  "ui.round_schedule": {
+    "en": "Round schedule",
+    "es-ES": "Calendario de jornadas"
+  },
+  "ui.round_to_refresh": {
+    "en": "Round to refresh",
+    "es-ES": "Jornada que quieres actualizar"
+  },
+  "ui.running_job_details": {
+    "en": "Running job details",
+    "es-ES": "Detalles de las tareas en curso"
+  },
+  "ui.save": {
+    "en": "Save",
+    "es-ES": "Guardar"
+  },
+  "ui.save_leagues": {
+    "en": "Save leagues",
+    "es-ES": "Guardar ligas"
+  },
+  "ui.save_timezone": {
+    "en": "Save timezone",
+    "es-ES": "Guardar zona horaria"
+  },
+  "ui.saved_selections_improve_reward_estimates_historical_eligibility_and": {
+    "en": "Saved selections improve reward estimates. Historical eligibility and payment coverage are checked separately.",
+    "es-ES": "Las selecciones guardadas ayudan a estimar las primas. La elegibilidad y los pagos históricos se comprueban por separado."
+  },
+  "ui.saved_squad_market_valuations_over_time_in_euros": {
+    "en": "Saved squad market valuations over time, in euros.",
+    "es-ES": "Evolución del valor de mercado de la plantilla, en euros."
+  },
+  "ui.saved_transfer_history_is_incomplete_totals_use_the": {
+    "en": "Saved transfer history is incomplete. Totals use the available dates and amounts.",
+    "es-ES": "El historial de traspasos guardado está incompleto. Los totales se calculan con las fechas e importes conocidos."
+  },
+  "ui.saved_transfer_history_is_unavailable": {
+    "en": "Saved transfer history is unavailable.",
+    "es-ES": "El historial de traspasos guardado no está disponible."
+  },
+  "ui.schedule_clause_purchase": {
+    "en": "Schedule clause purchase",
+    "es-ES": "Programar compra por cláusula"
+  },
+  "ui.schedule_lineup": {
+    "en": "Schedule lineup",
+    "es-ES": "Programar alineación"
+  },
+  "ui.schedule_this_lineup": {
+    "en": "Schedule this lineup?",
+    "es-ES": "¿Programar esta alineación?"
+  },
+  "ui.scheduled_clause_buyouts": {
+    "en": "Scheduled clause buyouts",
+    "es-ES": "Compras por cláusula programadas"
+  },
+  "ui.scheduled_lineup_status_could_not_be_loaded": {
+    "en": "Scheduled lineup status could not be loaded.",
+    "es-ES": "No se ha podido cargar el estado de la alineación programada."
+  },
+  "ui.scheduled_purchase_information_is_unavailable": {
+    "en": "Scheduled purchase information is unavailable.",
+    "es-ES": "Los datos de la compra programada no están disponibles."
+  },
+  "ui.scheduled_purchase_results": {
+    "en": "Scheduled purchase results",
+    "es-ES": "Resultados de las compras programadas"
+  },
+  "ui.scheduling_acknowledgement_is_uncertain_check_the_pending_purchases": {
+    "en": "Scheduling acknowledgement is uncertain. Check the pending purchases before trying again.",
+    "es-ES": "Puede que se haya programado la compra. Consulta las compras pendientes antes de volver a intentarlo."
+  },
+  "ui.select_one_round_to_see_its_published_dream": {
+    "en": "Select one round to see its published dream team and MVP.",
+    "es-ES": "Selecciona una jornada para ver su once ideal y su MVP."
+  },
+  "ui.shared_workers_process_jobs_for_all_connected_accounts": {
+    "en": "Shared workers process jobs for all connected accounts. One worker can serve both groups below.",
+    "es-ES": "Los procesos de sincronización atienden a todas las cuentas conectadas. Un mismo proceso puede atender a los dos grupos."
+  },
+  "ui.showing_partial_history_the_saved_record_limit_was": {
+    "en": "Showing partial history: the saved record limit was reached before all rows were read.",
+    "es-ES": "El historial está incompleto. Se ha alcanzado el límite de registros antes de leer todas las filas."
+  },
+  "ui.showing_saved_league_settings_while_the_latest_configuration": {
+    "en": "Showing saved league settings while the latest configuration is unavailable.",
+    "es-ES": "Se muestran los ajustes guardados mientras la configuración más reciente no está disponible."
+  },
+  "ui.showing_the_last_saved_transfer_history": {
+    "en": "Showing the last saved transfer history.",
+    "es-ES": "Se muestra el último historial de traspasos guardado."
+  },
+  "ui.showing_the_last_synced_round_lineup": {
+    "en": "Showing the last synced round lineup.",
+    "es-ES": "Se muestra la última alineación de jornada sincronizada."
+  },
+  "ui.showing_the_saved_lineup_while_the_latest_source": {
+    "en": "Showing the saved lineup while the latest source is being checked or is unavailable.",
+    "es-ES": "Se muestra la alineación guardada mientras se comprueba la última disponible o si no se puede consultar."
+  },
+  "ui.signing_in_connects_automatic_synchronization_including_while_you": {
+    "en": "Signing in connects automatic synchronization, including while you are signed out. Access is encrypted; your password is never saved.",
+    "es-ES": "Al iniciar sesión se activa la sincronización automática, que continúa después de cerrar sesión. El acceso se cifra y nunca se guarda la contraseña."
+  },
+  "ui.signing_in_starts_automatic_data_synchronization_including_after": {
+    "en": "Signing in starts automatic data synchronization, including after logout. Access is encrypted and your password is never saved. Use Disconnect account to stop synchronization.",
+    "es-ES": "Al iniciar sesión se activa la sincronización automática, que continúa después de cerrar sesión. El acceso se cifra y nunca se guarda la contraseña. Para detener la sincronización, selecciona «Desconectar la cuenta»."
+  },
+  "ui.some_amounts_are_missing_only_known_expenses_are": {
+    "en": "Some amounts are missing. Only known expenses are included.",
+    "es-ES": "Faltan algunos importes. Solo se incluyen los gastos conocidos."
+  },
+  "ui.some_movement_amounts_are_missing_balances_show_the": {
+    "en": "Some movement amounts are missing. Balances show the known-amount estimate and exclude those unknown amounts.",
+    "es-ES": "Faltan importes de algunos movimientos. El saldo se estima solo con los importes conocidos."
+  },
+  "ui.some_saved_rankings_include_teams_outside_the_current": {
+    "en": "Some saved rankings include teams outside the current league directory. Ranks for those rounds need their cumulative scores.",
+    "es-ES": "Algunas clasificaciones guardadas incluyen equipos que ya no figuran en la liga. Para calcular sus puestos hacen falta sus puntuaciones acumuladas."
+  },
+  "ui.source": {
+    "en": "Source",
+    "es-ES": "Fuente"
+  },
+  "ui.squad_investment": {
+    "en": "Squad Investment",
+    "es-ES": "Inversión en la plantilla"
+  },
+  "ui.squad_size": {
+    "en": "Squad size",
+    "es-ES": "Tamaño de la plantilla"
+  },
+  "ui.squad_valuation": {
+    "en": "Squad valuation",
+    "es-ES": "Valoración de la plantilla"
+  },
+  "ui.standings": {
+    "en": "Standings",
+    "es-ES": "Clasificación"
+  },
+  "ui.standings_position": {
+    "en": "Standings Position",
+    "es-ES": "Puesto en la clasificación"
+  },
+  "ui.submit_updated_bid": {
+    "en": "Submit Updated Bid",
+    "es-ES": "Enviar la puja modificada"
+  },
+  "ui.substitutes": {
+    "en": "Substitutes",
+    "es-ES": "Suplentes"
+  },
+  "ui.substitutes_best_to_worst": {
+    "en": "Substitutes · best to worst",
+    "es-ES": "Suplentes · de mayor a menor prioridad"
+  },
+  "ui.team_context_changed_open_the_listing_confirmation_again": {
+    "en": "Team context changed. Open the listing confirmation again.",
+    "es-ES": "Ha cambiado el equipo seleccionado. Vuelve a abrir la confirmación de venta."
+  },
+  "ui.team_value": {
+    "en": "Team value",
+    "es-ES": "Valor de la plantilla"
+  },
+  "ui.the_dream_team_has_not_been_published_or": {
+    "en": "The dream team has not been published or is unavailable.",
+    "es-ES": "El once ideal aún no se ha publicado o no está disponible."
+  },
+  "ui.the_official_best_xi_selection_is_incomplete": {
+    "en": "The official Best XI selection is incomplete.",
+    "es-ES": "La selección oficial del once ideal está incompleta."
+  },
+  "ui.the_selected_offer_is_missing_its_id_or": {
+    "en": "The selected offer is missing its ID or amount. Refresh My Team to check the current offer.",
+    "es-ES": "Falta el identificador o el importe de la oferta. Actualiza Mi equipo para comprobarla."
+  },
+  "ui.the_service_targets_the_opening_second_verified_lock": {
+    "en": "The service targets the opening second. Verified lock extensions move the schedule. A lower price is accepted. A higher price cancels the job.",
+    "es-ES": "El intento está previsto para el segundo de apertura. Si se verifica una ampliación del bloqueo, se ajustará la hora. Si baja el precio, se acepta. Si sube, se cancela la compra."
+  },
+  "ui.these_additional_settings_retain_their_reported_field_names": {
+    "en": "These additional settings retain their reported field names because their meanings and units have not been established.",
+    "es-ES": "Estos ajustes conservan los nombres de los campos originales porque se desconocen sus significados y unidades."
+  },
+  "ui.this_immediately_sells_the_player_to_ligaradar_mercado": {
+    "en": "This immediately sells the player to LigaRadar / Mercado without waiting for an offer.",
+    "es-ES": "Venderás inmediatamente el jugador a LigaRadar (Mercado), sin esperar una oferta."
+  },
+  "ui.this_player_will_be_listed_on_the_transfer": {
+    "en": "This player will be listed on the transfer market for other users and computer to place bids.",
+    "es-ES": "El jugador se pondrá en venta para que puedan pujar otros usuarios y el mercado."
+  },
+  "ui.this_purchases_the_player_for_their_official_release": {
+    "en": "This purchases the player for their official release clause. Delivery follows your league settings.",
+    "es-ES": "Comprarás el jugador por el importe de su cláusula de rescisión. Se incorporará según las reglas de tu liga."
+  },
+  "ui.this_release_clause_is_not_currently_open_price": {
+    "en": "This release clause is not currently open (price, transfer lock, or clause date no longer valid). Please refresh and try again.",
+    "es-ES": "La cláusula no está disponible. Puede haber cambiado el precio, el bloqueo del traspaso o la fecha de apertura. Actualiza antes de volver a intentarlo."
+  },
+  "ui.this_reserves_one_offer_slot_and_the_maximum": {
+    "en": "This reserves one offer slot and the maximum price in LigaRadar. It is not an official Futmondo offer until execution.",
+    "es-ES": "Se reserva una plaza de oferta y el importe máximo en LigaRadar. La oferta solo se envía a Futmondo en el momento de la ejecución."
+  },
+  "ui.this_schedules_a_purchase_attempt_success_is_not": {
+    "en": "This schedules a purchase attempt. Success is not guaranteed. The purchase may leave your balance negative.",
+    "es-ES": "Se programará un intento de compra que podría no completarse. Si se ejecuta, tu saldo podría quedar en negativo."
+  },
+  "ui.through": {
+    "en": "Through",
+    "es-ES": "Hasta"
+  },
+  "ui.time_until_kickoff": {
+    "en": "Time until kickoff",
+    "es-ES": "Tiempo hasta el inicio"
+  },
+  "ui.today_s_market": {
+    "en": "Today's market",
+    "es-ES": "Mercado de hoy"
+  },
+  "ui.total_points": {
+    "en": "Total points",
+    "es-ES": "Puntos totales"
+  },
+  "ui.total_pts": {
+    "en": "Total pts",
+    "es-ES": "Pts. totales"
+  },
+  "ui.total_value_of_league_transfers_over_time_each": {
+    "en": "Total value of league transfers over time. Each player transfer counts once, including market and clause transfers.",
+    "es-ES": "Importe total de los traspasos de la liga a lo largo del tiempo. Cada operación se cuenta una vez, incluidas las compras en el mercado y por cláusula."
+  },
+  "ui.trading_profit": {
+    "en": "Trading profit",
+    "es-ES": "Beneficio por compraventas"
+  },
+  "ui.transfers": {
+    "en": "Transfers",
+    "es-ES": "Traspasos"
+  },
+  "ui.trends": {
+    "en": "Trends",
+    "es-ES": "Tendencias"
+  },
+  "ui.unavailable": {
+    "en": "Unavailable",
+    "es-ES": "No disponible"
+  },
+  "ui.undo": {
+    "en": "Undo",
+    "es-ES": "Deshacer"
+  },
+  "ui.use_your_futmondo_league_s_results_transfers_and": {
+    "en": "Use your Futmondo league’s results, transfers and prices to choose your XI, compare players and understand rival budgets.",
+    "es-ES": "Usa los resultados, los traspasos y los precios de tu liga de Futmondo para elegir tu once, comparar jugadores y consultar el presupuesto de tus rivales."
+  },
+  "ui.user_name": {
+    "en": "User name",
+    "es-ES": "Nombre de usuario"
+  },
+  "ui.value_and_points_history": {
+    "en": "Value and points history",
+    "es-ES": "Historial de valor y puntos"
+  },
+  "ui.verify_database_connection": {
+    "en": "Verify database connection",
+    "es-ES": "Comprobar la conexión con la base de datos"
+  },
+  "ui.welcome_to_ligaradar": {
+    "en": "Welcome to LigaRadar",
+    "es-ES": "Te damos la bienvenida a LigaRadar"
+  },
+  "ui.where_changes_are_allowed_the_xi_reopens_at": {
+    "en": "Where changes are allowed, the XI reopens at 10:00 Madrid time on the day of the first remaining match.",
+    "es-ES": "Si se permiten cambios, el once vuelve a abrirse a las 10:00 (hora de Madrid) del día del primer partido pendiente."
+  },
+  "ui.worker_details": {
+    "en": "Worker details",
+    "es-ES": "Detalles de la sincronización"
+  },
+  "ui.yes": {
+    "en": "YES",
+    "es-ES": "SÍ"
+  },
+  "ui.your_active_offer_could_not_be_verified_or": {
+    "en": "Your active offer could not be verified or has changed. Reopen the player before confirming another action.",
+    "es-ES": "Tu oferta activa ha cambiado o no ha podido verificarse. Vuelve a abrir la ficha del jugador antes de confirmar otra operación."
+  },
+  "ui.your_offer_amount_eur": {
+    "en": "Your offer amount (EUR):",
+    "es-ES": "Importe de tu oferta (EUR):"
+  },
+  "ui.your_offer_has_changed_or_could_not_be": {
+    "en": "Your offer has changed or could not be verified. Reopen the player to check it.",
+    "es-ES": "Tu oferta ha cambiado o no ha podido verificarse. Vuelve a abrir la ficha del jugador para comprobarla."
+  },
+  "ui.your_purchase_offer_amount_eur": {
+    "en": "Your purchase offer amount (EUR):",
+    "es-ES": "Importe de tu oferta de compra (EUR):"
+  },
+  "ui.your_round_lineup_is_unavailable": {
+    "en": "Your round lineup is unavailable.",
+    "es-ES": "La alineación de esta jornada no está disponible."
+  },
+  "ui.your_timezone": {
+    "en": "Your timezone",
+    "es-ES": "Tu zona horaria"
+  },
+  "ui.your_timezone_is_detected_automatically_you_can_change": {
+    "en": "Your timezone is detected automatically. You can change it here; your saved choice overrides detection across sessions. Spain (Europe/Madrid) is used if detection is unavailable. Dates use DD/MM/YYYY and a 24-hour clock.",
+    "es-ES": "La zona horaria se detecta automáticamente. Si eliges otra, se guardará para las próximas sesiones. Si no se puede detectar, se usará Europe/Madrid."
+  },
+  "ui.trend": {
+    "en": "× Trend",
+    "es-ES": "× Tendencia"
+  },
+  "feature.scouting_filters.title": {
+    "en": "Find players who fit your squad",
+    "es-ES": "Busca jugadores que encajen en tu plantilla"
+  },
+  "feature.scouting_filters.description": {
+    "en": "Filter by club, fantasy owner, positions, price movement and active clauses in one place.",
+    "es-ES": "Filtra en una sola pantalla por club, equipo propietario, posiciones, evolución del precio y cláusulas activas."
+  },
+  "feature.kickoff_balance.title": {
+    "en": "Check your balance before kickoff",
+    "es-ES": "Comprueba tu saldo antes de la jornada"
+  },
+  "feature.kickoff_balance.description": {
+    "en": "See how much cash your open offers could use, what you would have left and how much your league lets you spend.",
+    "es-ES": "Consulta cuánto comprometen tus ofertas, qué saldo te quedaría y cuánto te permite gastar tu liga."
+  },
+  "feature.clause_transfer_timing.title": {
+    "en": "See who arrives before kickoff",
+    "es-ES": "Consulta qué fichajes llegarán a tiempo"
+  },
+  "feature.clause_transfer_timing.description": {
+    "en": "Check incoming signings and departures against the next round’s kickoff.",
+    "es-ES": "Comprueba qué altas y bajas se harán efectivas antes del inicio de la próxima jornada."
+  },
+  "feature.squad_listings.title": {
+    "en": "Track your listed players",
+    "es-ES": "Sigue a tus jugadores en venta"
+  },
+  "feature.squad_listings.description": {
+    "en": "See listing deadlines in My Team and Market. Home counts your listed players and those with incoming offers.",
+    "es-ES": "Consulta cuándo termina cada venta en Mi equipo y Mercado. En Inicio verás cuántos jugadores tienes en venta y por cuántos has recibido ofertas."
+  },
+  "feature.squad_status.title": {
+    "en": "Check squad availability",
+    "es-ES": "Consulta la disponibilidad de tu plantilla"
+  },
+  "feature.squad_status.description": {
+    "en": "Review reported injuries, doubts, suspensions and other absences together in My Team.",
+    "es-ES": "Revisa en Mi equipo las lesiones, dudas, sanciones y demás bajas comunicadas."
+  },
+  "feature.round_range_standings.title": {
+    "en": "Compare a stretch of rounds",
+    "es-ES": "Compara varias jornadas"
+  },
+  "feature.round_range_standings.description": {
+    "en": "Choose a round range to compare teams’ points and their points, position, Best XI and MVP bonuses.",
+    "es-ES": "Elige un intervalo para comparar los puntos de los equipos y sus primas por puntuación, puesto, once ideal y MVP."
+  },
+  "feature.league_charts.title": {
+    "en": "Follow your league over time",
+    "es-ES": "Sigue la evolución de tu liga"
+  },
+  "feature.league_charts.description": {
+    "en": "Switch between points and ranks over selected rounds, compare squad values, and see which clubs supply your league’s players.",
+    "es-ES": "Alterna entre puntos y puestos por jornada, compara el valor de las plantillas y descubre qué clubes aportan jugadores a tu liga."
+  },
+  "feature.page_refresh.title": {
+    "en": "Refresh the page you’re viewing",
+    "es-ES": "Actualiza la página que estás consultando"
+  },
+  "feature.page_refresh.description": {
+    "en": "Request updated standings, listings or lineup data before the next scheduled check.",
+    "es-ES": "Solicita datos de clasificación, mercado o alineaciones antes de la siguiente comprobación programada."
+  },
+  "feature.local_timezone.title": {
+    "en": "Read deadlines in your timezone",
+    "es-ES": "Consulta los plazos en tu zona horaria"
+  },
+  "feature.local_timezone.description": {
+    "en": "See kickoffs and transfer history in local time or choose a timezone for your account.",
+    "es-ES": "Consulta los horarios de los partidos y el historial de traspasos en hora local o elige una zona horaria para tu cuenta."
+  },
+  "feature.lineup_optimizer.title": {
+    "en": "Compare your best XI and bench",
+    "es-ES": "Compara tu mejor once y tu banquillo"
+  },
+  "feature.lineup_optimizer.description": {
+    "en": "Use 1–20 completed rounds to compare allowed formations. Check bench cover and edit the XI on the pitch to see how its points estimate changes.",
+    "es-ES": "Usa entre 1 y 20 jornadas terminadas para comparar formaciones válidas. Revisa las posiciones cubiertas en el banquillo y cambia el once en el campo para ver cómo varía la estimación de puntos."
+  },
+  "feature.price_efficiency.title": {
+    "en": "Find points for your budget",
+    "es-ES": "Compara los puntos que obtienes por tu presupuesto"
+  },
+  "feature.price_efficiency.description": {
+    "en": "Compare recent points per million of market value or clause price across players.",
+    "es-ES": "Compara los puntos recientes de cada jugador por cada millón de euros de valor de mercado o de cláusula."
+  },
+  "feature.rival_cash.title": {
+    "en": "Trace a rival’s estimated balance",
+    "es-ES": "Consulta cómo se estima el saldo de un rival"
+  },
+  "feature.rival_cash.description": {
+    "en": "Follow opening cash, transfers and league rewards in a running ledger. See where the evidence is incomplete.",
+    "es-ES": "Sigue el saldo inicial, los traspasos y las primas de la liga en un registro acumulado. Comprueba dónde faltan datos."
+  },
+  "feature.live_substitutions.title": {
+    "en": "Review live bench substitutions",
+    "es-ES": "Revisa las sustituciones en directo"
+  },
+  "feature.live_substitutions.description": {
+    "en": "Tap to check your starters against announced La Liga, Premier League or Serie A lineups and see eligible bench replacements before kickoff. Confirm a swap from Lineup or Classification.",
+    "es-ES": "Consulta los onces oficiales de La Liga, la Premier League y la Serie A y comprueba quién puede entrar desde tu banquillo antes del partido. Confirma el cambio desde Alineación o Clasificación."
+  },
+  "feature.match_player_points.title": {
+    "en": "Follow your XI through a match",
+    "es-ES": "Sigue a tu once durante el partido"
+  },
+  "feature.match_player_points.description": {
+    "en": "See your starters and bench in each club’s points table. Sort by league points and open a player’s match statistics.",
+    "es-ES": "Localiza a tus titulares y suplentes en la tabla de puntos de cada club. Ordena por puntos de tu liga y abre las estadísticas del partido de cada jugador."
+  },
+  "feature.scheduled_lineups.title": {
+    "en": "Prepare for confirmed signings",
+    "es-ES": "Prepara la alineación para los próximos fichajes"
+  },
+  "feature.scheduled_lineups.description": {
+    "en": "Include signings due before kickoff in a draft XI and bench. Where enabled, approve a lineup submission timed for an incoming signing.",
+    "es-ES": "Incluye en tu borrador del once y del banquillo los fichajes que llegarán antes del inicio. Si la función está habilitada, puedes autorizar el envío de la alineación cuando se incorpore un fichaje."
+  },
+  "feature.round_award_rankings.title": {
+    "en": "Find repeat Best XI and MVP picks",
+    "es-ES": "Descubre quién repite en el once ideal y como MVP"
+  },
+  "feature.round_award_rankings.description": {
+    "en": "Compare Best XI appearances and MVP awards by player or club across confirmed rounds.",
+    "es-ES": "Compara las apariciones en el once ideal y los premios MVP por jugador o club en las jornadas confirmadas."
+  },
+  "feature.recent_average.title": {
+    "en": "Rank players on recent form",
+    "es-ES": "Ordena a los jugadores por su rendimiento reciente"
+  },
+  "feature.recent_average.description": {
+    "en": "Choose up to 20 recent rounds and sort players by average points across market and squad tables.",
+    "es-ES": "Elige hasta 20 jornadas recientes y ordena por media de puntos las tablas del mercado y de las plantillas."
+  },
+  "feature.squad_value_trend.title": {
+    "en": "Track daily squad value changes",
+    "es-ES": "Sigue los cambios diarios de valor de las plantillas"
+  },
+  "feature.squad_value_trend.description": {
+    "en": "See the net change for your squad or a rival’s and how many players rose or fell.",
+    "es-ES": "Consulta la variación neta de tu plantilla o la de un rival y cuántos jugadores han subido o bajado de valor."
+  },
+  "feature.bulk_listing_preview.title": {
+    "en": "Price your squad for the market",
+    "es-ES": "Fija el precio de venta de tu plantilla"
+  },
+  "feature.bulk_listing_preview.description": {
+    "en": "Set a markup on market value or a locked clause. Preview each eligible player’s asking price and the squad total before you confirm the listings.",
+    "es-ES": "Aplica un recargo al valor de mercado o a la cláusula bloqueada. Revisa el precio de cada jugador que puedes poner en venta y el total antes de confirmar."
+  },
+  "feature.transfer_histogram.title": {
+    "en": "See when your league is spending",
+    "es-ES": "Consulta cuándo se gasta más en tu liga"
+  },
+  "feature.transfer_histogram.description": {
+    "en": "Compare money moved through league transfers by day, week or month.",
+    "es-ES": "Compara el dinero movido en traspasos por día, semana o mes."
+  },
+  "feature.trading_profit.title": {
+    "en": "Compare profit on completed deals",
+    "es-ES": "Compara el beneficio de las operaciones cerradas"
+  },
+  "feature.trading_profit.description": {
+    "en": "Inspect matched purchases, sales and fees alongside league trading profit and estimated wealth gained.",
+    "es-ES": "Consulta las compras, sus ventas y las comisiones, junto con el beneficio por compraventas de la liga y el incremento estimado del patrimonio."
+  },
+  "feature.scheduled_clauses.title": {
+    "en": "Plan a capped clause purchase",
+    "es-ES": "Programa un fichaje por cláusula con precio máximo"
+  },
+  "feature.scheduled_clauses.description": {
+    "en": "Where enabled, approve a one-time attempt for a rival player’s published opening. See scheduled buyouts on Home, review the recorded outcome or cancel a pending attempt.",
+    "es-ES": "Si está habilitado, autoriza un único intento de compra cuando se abra la cláusula del rival. Consulta las compras programadas en Inicio, revisa el resultado o cancela un intento pendiente."
+  },
+  "home.continue_today": {
+    "en": "Continue to Today's market",
+    "es-ES": "Volver a Mercado de hoy"
+  },
+  "home.continue_yourteam": {
+    "en": "Continue to My team",
+    "es-ES": "Volver a Mi equipo"
+  },
+  "home.continue_lineup": {
+    "en": "Continue to Lineup",
+    "es-ES": "Volver a Alineación"
+  },
+  "home.continue_players_in_championship": {
+    "en": "Continue to Players",
+    "es-ES": "Volver a Jugadores"
+  },
+  "home.continue_rivals": {
+    "en": "Continue to Rivals",
+    "es-ES": "Volver a Rivales"
+  },
+  "home.continue_classification": {
+    "en": "Continue to Classification",
+    "es-ES": "Volver a Clasificación"
+  },
+  "home.continue_plots": {
+    "en": "Continue to Trends",
+    "es-ES": "Volver a Tendencias"
+  },
+  "home.continue_round_mvps": {
+    "en": "Continue to Round awards",
+    "es-ES": "Volver a Premios de la jornada"
+  },
+  "home.continue_notifications": {
+    "en": "Continue to Notifications",
+    "es-ES": "Volver a Notificaciones"
+  },
+  "home.continue_admin": {
+    "en": "Continue to Admin",
+    "es-ES": "Volver a Administración"
+  },
+  "login.remembered": {
+    "en": "Signed in. This device is remembered for 7 days.",
+    "es-ES": "Has iniciado sesión. Se recordará este dispositivo durante siete días."
+  },
+  "login.remember_check": {
+    "en": "Signed in. Checking saved access on this device…",
+    "es-ES": "Has iniciado sesión. Comprobando el acceso guardado en este dispositivo…"
+  },
+  "login.cookie_failed": {
+    "en": "Signed in for this session. Your browser did not retain saved access. Allow cookies for this app, then sign in again with Remember me checked.",
+    "es-ES": "Has iniciado sesión, pero el navegador no ha guardado el acceso. Permite las cookies de esta aplicación y vuelve a iniciar sesión con la opción de recordar el dispositivo activada."
+  },
+  "login.remember_failed": {
+    "en": "Signed in for this session. Remembering this device failed; try again after logging in.",
+    "es-ES": "Has iniciado sesión, pero no se ha podido recordar este dispositivo. Vuelve a intentarlo después de iniciar sesión."
+  },
+  "login.revoke_failed": {
+    "en": "Signed out here. Saved access could not be revoked. Retry to revoke it.",
+    "es-ES": "Has cerrado esta sesión, pero no se ha podido revocar el acceso guardado. Vuelve a intentarlo."
+  },
+  "login.rejected": {
+    "en": "LigaRadar rejected saved access. Log in again.",
+    "es-ES": "LigaRadar ha rechazado el acceso guardado. Vuelve a iniciar sesión."
+  },
+  "home.saved_league_failed": {
+    "en": "Your saved league could not be loaded.",
+    "es-ES": "No se ha podido cargar la liga que tenías guardada."
+  },
+  "home.last_page_failed": {
+    "en": "Your last page has not been saved yet.",
+    "es-ES": "Todavía no se ha guardado la última página que visitaste."
+  },
+  "home.timezone_failed": {
+    "en": "Your saved timezone could not be loaded. Temporarily using the detected timezone (Spain if detection is unavailable); retry to restore your saved setting.",
+    "es-ES": "No se ha podido cargar tu zona horaria guardada. De momento se usa la zona detectada o, si no está disponible, la de Madrid. Vuelve a intentarlo para recuperar tu ajuste."
+  },
+  "home.timezone": {
+    "en": "Display timezone: {zone}",
+    "es-ES": "Zona horaria: {zone}"
+  },
+  "home.positive": {
+    "en": "Players with positive trend",
+    "es-ES": "Jugadores que suben de valor"
+  },
+  "home.negative": {
+    "en": "Players with negative trend",
+    "es-ES": "Jugadores que bajan de valor"
+  },
+  "home.rising": {
+    "en": "rising",
+    "es-ES": "al alza"
+  },
+  "home.falling": {
+    "en": "falling",
+    "es-ES": "a la baja"
+  },
+  "home.trend": {
+    "en": "24h squad trend",
+    "es-ES": "Variación de la plantilla en 24 h"
+  },
+  "finance.cash": {
+    "en": "Balance: {amount}",
+    "es-ES": "Saldo: {amount}"
+  },
+  "finance.offers": {
+    "en": "Active offers: {amount}",
+    "es-ES": "Ofertas activas: {amount}"
+  },
+  "finance.offers_count": {
+    "en": "Active offers: {amount} ({count})",
+    "es-ES": "Ofertas activas: {amount} ({count})"
+  },
+  "finance.after": {
+    "en": "After offers: {amount}",
+    "es-ES": "Saldo tras las ofertas: {amount}"
+  },
+  "finance.spend": {
+    "en": "Can spend: {amount}",
+    "es-ES": "Puedes gastar: {amount}"
+  },
+  "finance.restore": {
+    "en": "Restore at least {amount} before kickoff to score points.",
+    "es-ES": "Necesitas ingresar al menos {amount} antes de que empiece la jornada para puntuar."
+  },
+  "finance.restore_unverified": {
+    "en": "Restore at least {amount} before kickoff to score points. Active offers still need verification.",
+    "es-ES": "Necesitas ingresar al menos {amount} antes de que empiece la jornada para puntuar. Aún quedan ofertas activas por verificar."
+  },
+  "finance.loading": {
+    "en": "Loading balance…",
+    "es-ES": "Cargando el saldo…"
+  },
+  "finance.offers_loading": {
+    "en": "Loading active offers…",
+    "es-ES": "Cargando las ofertas activas…"
+  },
+  "finance.load_failed": {
+    "en": "Financial data could not load. Please try again.",
+    "es-ES": "No se han podido cargar los datos financieros. Vuelve a intentarlo."
+  },
+  "finance.no_balance": {
+    "en": "Balance unavailable — cannot verify kickoff balance",
+    "es-ES": "Falta el saldo actual para comprobar el saldo al inicio de la jornada."
+  },
+  "finance.no_offers": {
+    "en": "Active offers unavailable — cannot verify kickoff balance",
+    "es-ES": "Faltan las ofertas activas para comprobar el saldo al inicio de la jornada."
+  },
+  "finance.no_held": {
+    "en": "Held funds unavailable — cannot verify kickoff balance",
+    "es-ES": "Faltan los fondos retenidos para comprobar el saldo al inicio de la jornada."
+  },
+  "finance.no_allowance": {
+    "en": "Spending allowance unavailable",
+    "es-ES": "No se ha podido consultar el límite de gasto."
+  },
+  "filter.position": {
+    "en": "Position",
+    "es-ES": "Posición"
+  },
+  "filter.positions": {
+    "en": "Choose one or more primary or secondary positions. All includes every position.",
+    "es-ES": "Elige una o varias posiciones principales o secundarias. Selecciona «Todas» para incluirlas todas."
+  },
+  "filter.all": {
+    "en": "All",
+    "es-ES": "Todos"
+  },
+  "filter.positions_all": {
+    "en": "All positions",
+    "es-ES": "Todas las posiciones"
+  },
+  "filter.gk": {
+    "en": "Goalkeeper",
+    "es-ES": "Portero"
+  },
+  "filter.def": {
+    "en": "Defender",
+    "es-ES": "Defensa"
+  },
+  "filter.mid": {
+    "en": "Midfielder",
+    "es-ES": "Centrocampista"
+  },
+  "filter.fwd": {
+    "en": "Forward",
+    "es-ES": "Delantero"
+  },
+  "filter.club": {
+    "en": "Clubs",
+    "es-ES": "Clubes"
+  },
+  "filter.owner": {
+    "en": "Team Owner",
+    "es-ES": "Equipo propietario"
+  },
+  "filter.max_value": {
+    "en": "Max Value (M)",
+    "es-ES": "Valor máximo (M€)"
+  },
+  "filter.trend": {
+    "en": "Min Trend (M)",
+    "es-ES": "Subida mínima (M€)"
+  },
+  "filter.clause": {
+    "en": "Max Clause (M)",
+    "es-ES": "Cláusula máxima (M€)"
+  },
+  "filter.mine": {
+    "en": "Include my team",
+    "es-ES": "Incluir mi equipo"
+  },
+  "filter.active_clause": {
+    "en": "Active Clause Only",
+    "es-ES": "Solo cláusulas activas"
+  },
+  "filter.clause_cash": {
+    "en": "Clause within cash balance",
+    "es-ES": "Cláusula dentro de mi saldo"
+  },
+  "filter.affordable": {
+    "en": "Value within available funds",
+    "es-ES": "Valor dentro de mi límite de gasto"
+  },
+  "filter.favorites": {
+    "en": "Favorites",
+    "es-ES": "Favoritos"
+  },
+  "filter.free": {
+    "en": "Free agents",
+    "es-ES": "Jugadores libres"
+  },
+  "filter.my_bids": {
+    "en": "Your Bids Only",
+    "es-ES": "Solo mis pujas"
+  },
+  "filter.with_bids": {
+    "en": "Bidded Only",
+    "es-ES": "Solo jugadores con pujas"
+  },
+  "filter.clear": {
+    "en": "Clear Filters",
+    "es-ES": "Restablecer filtros"
+  },
+  "filter.owner_hint": {
+    "en": "Filter players by current user team owner or free agents",
+    "es-ES": "Filtra por el equipo propietario o selecciona jugadores libres."
+  },
+  "filter.value_hint": {
+    "en": "Caps the Valuation column in millions of euros",
+    "es-ES": "Fija el valor de mercado máximo en millones de euros."
+  },
+  "filter.trend_hint": {
+    "en": "Filter players by minimum 24-hour market trend in millions of EUR",
+    "es-ES": "Filtra por la subida mínima de valor en 24 horas, en millones de euros."
+  },
+  "filter.clause_hint": {
+    "en": "Show only players with a positive release clause at or below this amount",
+    "es-ES": "Muestra jugadores con cláusula superior a cero que no supere este importe."
+  },
+  "filter.mine_hint": {
+    "en": "Include players owned by your current team. All other filters still apply.",
+    "es-ES": "Incluye a los jugadores de tu equipo que cumplan los demás filtros."
+  },
+  "filter.open_hint": {
+    "en": "Show only players whose buyout clause is currently payable (lock period has expired)",
+    "es-ES": "Muestra solo jugadores cuya cláusula ya se puede pagar."
+  },
+  "filter.cash_hint": {
+    "en": "Show clauses priced at or below your current cash balance, excluding borrowing",
+    "es-ES": "Muestra las cláusulas que puedes pagar con tu saldo actual, sin endeudarte."
+  },
+  "filter.spend_hint": {
+    "en": "Show only players whose market value is at or below your current spending capacity (Can spend)",
+    "es-ES": "Muestra los jugadores cuyo valor de mercado no supere el importe indicado en «Puedes gastar»."
+  },
+  "filter.favorites_hint": {
+    "en": "Show only players you have starred as favorite",
+    "es-ES": "Muestra solo tus jugadores favoritos."
+  },
+  "filter.free_hint": {
+    "en": "Show only unowned players without a user team (free agents / market)",
+    "es-ES": "Muestra solo jugadores libres que no pertenezcan a ningún equipo de la liga."
+  },
+  "filter.bids_hint": {
+    "en": "Show only players you have placed an active bid on",
+    "es-ES": "Muestra solo jugadores por los que tienes una puja activa."
+  },
+  "filter.other_bids_hint": {
+    "en": "Show only players with active bids from any league team",
+    "es-ES": "Muestra solo jugadores con pujas activas de cualquier equipo de la liga."
+  },
+  "filter.reset_hint": {
+    "en": "Reset all table filters to default values",
+    "es-ES": "Restablecer todos los filtros de la tabla."
+  },
+  "market.players": {
+    "en": "Players in Market",
+    "es-ES": "Jugadores en el mercado"
+  },
+  "market.current": {
+    "en": "Current market listings",
+    "es-ES": "Jugadores en venta"
+  },
+  "league.players": {
+    "en": "All Players in Championship",
+    "es-ES": "Todos los jugadores de la liga"
+  },
+  "squad.players": {
+    "en": "Players in Team",
+    "es-ES": "Jugadores de la plantilla"
+  },
+  "squad.current": {
+    "en": "Current team",
+    "es-ES": "Equipo actual"
+  },
+  "lineup.no_schedule": {
+    "en": "Round schedule unavailable",
+    "es-ES": "Calendario de jornadas no disponible"
+  },
+  "lineup.loading_schedule": {
+    "en": "Round schedule is unavailable or still loading.",
+    "es-ES": "El calendario de jornadas no está disponible o aún se está cargando."
+  },
+  "lineup.check_coach": {
+    "en": "Checking coach…",
+    "es-ES": "Comprobando el entrenador…"
+  },
+  "lineup.upcoming": {
+    "en": "Upcoming lineup",
+    "es-ES": "Próxima alineación"
+  },
+  "lineup.current": {
+    "en": "Current round",
+    "es-ES": "Jornada actual"
+  },
+  "lineup.loading": {
+    "en": "Loading lineup…",
+    "es-ES": "Cargando la alineación…"
+  },
+  "lineup.matches": {
+    "en": "Next-round matches",
+    "es-ES": "Partidos de la próxima jornada"
+  },
+  "lineup.timezone": {
+    "en": "Home team first · Times in {zone}",
+    "es-ES": "El equipo local aparece primero · Horarios en {zone}"
+  },
+  "lineup.unknown_round": {
+    "en": "The next round has not been confirmed.",
+    "es-ES": "La próxima jornada aún no está confirmada."
+  },
+  "lineup.save": {
+    "en": "Save to LigaRadar",
+    "es-ES": "Guardar en LigaRadar"
+  },
+  "lineup.undo": {
+    "en": "Undo changes",
+    "es-ES": "Deshacer cambios"
+  },
+  "lineup.clear": {
+    "en": "Clear lineup",
+    "es-ES": "Vaciar la alineación"
+  },
+  "lineup.eligible": {
+    "en": "Eligible players",
+    "es-ES": "Jugadores disponibles"
+  },
+  "lineup.refresh": {
+    "en": "Refresh lineup",
+    "es-ES": "Actualizar la alineación"
+  },
+  "lineup.xi": {
+    "en": "Your XI",
+    "es-ES": "Tu once"
+  },
+  "lineup.bench": {
+    "en": "Your bench",
+    "es-ES": "Tu banquillo"
+  },
+  "lineup.stats_missing": {
+    "en": "No individual statistics published for this match yet.",
+    "es-ES": "Todavía no se han publicado estadísticas individuales de este partido."
+  },
+  "classification.general": {
+    "en": "General",
+    "es-ES": "General"
+  },
+  "classification.rounds": {
+    "en": "Round classifications",
+    "es-ES": "Clasificación por jornada"
+  },
+  "rivals.loading": {
+    "en": "Loading rivals…",
+    "es-ES": "Cargando los rivales…"
+  },
+  "plot.cash": {
+    "en": "Cash & transfers",
+    "es-ES": "Saldos y traspasos"
+  },
+  "plot.day": {
+    "en": "Day",
+    "es-ES": "Día"
+  },
+  "plot.week": {
+    "en": "Week",
+    "es-ES": "Semana"
+  },
+  "plot.month": {
+    "en": "Month",
+    "es-ES": "Mes"
+  },
+  "plot.money": {
+    "en": "Money movements",
+    "es-ES": "Movimientos de dinero"
+  },
+  "plot.owned": {
+    "en": "Owned by real team",
+    "es-ES": "Jugadores por club de origen"
+  },
+  "plot.purchases": {
+    "en": "Squad Purchases",
+    "es-ES": "Fichajes de la plantilla"
+  },
+  "plot.values": {
+    "en": "Squad values",
+    "es-ES": "Valor de las plantillas"
+  },
+  "plot.volume": {
+    "en": "Transaction Volume",
+    "es-ES": "Volumen de operaciones"
+  },
+  "plot.estimate": {
+    "en": "Transfer-only balance estimate",
+    "es-ES": "Saldo estimado solo con traspasos"
+  },
+  "plot.rank": {
+    "en": "Cumulative rank",
+    "es-ES": "Puesto acumulado"
+  },
+  "plot.round": {
+    "en": "Round",
+    "es-ES": "Jornada"
+  },
+  "plot.squad_value": {
+    "en": "Squad Valuation (EUR)",
+    "es-ES": "Valor de la plantilla (EUR)"
+  },
+  "plot.liquid_cash": {
+    "en": "Liquid Cash (EUR)",
+    "es-ES": "Saldo en efectivo (EUR)"
+  },
+  "plot.transfer_value": {
+    "en": "Transfer value (EUR)",
+    "es-ES": "Importe de los traspasos (EUR)"
+  },
+  "plot.players_owned": {
+    "en": "Players owned",
+    "es-ES": "Jugadores en plantilla"
+  },
+  "plot.to": {
+    "en": "to",
+    "es-ES": "hasta"
+  },
+  "awards.by_round": {
+    "en": "By round",
+    "es-ES": "Por jornada"
+  },
+  "awards.statistics": {
+    "en": "Statistics",
+    "es-ES": "Estadísticas"
+  },
+  "awards.none": {
+    "en": "No confirmed round awards are available for these rankings.",
+    "es-ES": "Todavía no hay premios de jornada confirmados para estas clasificaciones."
+  },
+  "awards.offline": {
+    "en": "Offline data source is not configured. Saved coverage could not be fully read.",
+    "es-ES": "No se ha configurado el origen de datos sin conexión. No se han podido leer todos los datos guardados."
+  },
+  "notification.unread": {
+    "en": "Unread",
+    "es-ES": "Sin leer"
+  },
+  "notification.updated": {
+    "en": "Updated {date}",
+    "es-ES": "Actualizado el {date}"
+  },
+  "notification.last": {
+    "en": "Showing the last successful refresh. {date}",
+    "es-ES": "Datos de la última actualización correcta, el {date}"
+  },
+  "notification.original": {
+    "en": "Original language: {language}",
+    "es-ES": "Idioma original: {language}"
+  },
+  "offer.open_to": {
+    "en": "Offer to {team}",
+    "es-ES": "Hacer una oferta a {team}"
+  },
+  "offer.buy_clause": {
+    "en": "Buy Clause: {amount}",
+    "es-ES": "Pagar la cláusula: {amount}"
+  },
+  "offer.close_card": {
+    "en": "Close player card",
+    "es-ES": "Cerrar la ficha del jugador"
+  },
+  "detail.dialog": {
+    "en": "Dialog information",
+    "es-ES": "Información del cuadro de diálogo"
+  },
+  "detail.details": {
+    "en": "Details",
+    "es-ES": "Detalles"
+  },
+  "theme.color_light": {
+    "en": "Color theme: Light",
+    "es-ES": "Tema de color: claro"
+  },
+  "theme.color_dark": {
+    "en": "Color theme: Dark",
+    "es-ES": "Tema de color: oscuro"
+  },
+  "format.yes": {
+    "en": "Yes",
+    "es-ES": "Sí"
+  },
+  "format.no": {
+    "en": "No",
+    "es-ES": "No"
+  },
+  "format.value_date": {
+    "en": "{date}",
+    "es-ES": "{date}"
+  },
+  "format.unavailable": {
+    "en": "Unavailable",
+    "es-ES": "No disponible"
+  },
+  "worker.loading": {
+    "en": "Loading saved data…",
+    "es-ES": "Cargando los datos guardados…"
+  },
+  "worker.off": {
+    "en": "Automatic sync is not connected; saved data remains available.",
+    "es-ES": "La sincronización automática está desconectada. Puedes consultar los datos guardados."
+  },
+  "worker.renew": {
+    "en": "Background access needs renewal. Log in again.",
+    "es-ES": "Vuelve a iniciar sesión para renovar el acceso en segundo plano."
+  },
+  "worker.unresponsive": {
+    "en": "Background worker is not responding; saved data remains available.",
+    "es-ES": "El servicio de sincronización no responde. Puedes consultar los datos guardados."
+  },
+  "worker.enabled": {
+    "en": "Background sync is enabled.",
+    "es-ES": "La sincronización en segundo plano está activada."
+  },
+  "worker.misconfigured": {
+    "en": "Automatic sync is not configured on the server; saved data remains available.",
+    "es-ES": "La sincronización automática no está configurada en el servidor. Puedes consultar los datos guardados."
+  },
+  "worker.changed": {
+    "en": "Settings changed elsewhere. Reopen settings and retry.",
+    "es-ES": "Los ajustes se han modificado desde otra sesión. Vuelve a abrirlos antes de intentarlo de nuevo."
+  },
+  "worker.saved": {
+    "en": "Background sync settings saved.",
+    "es-ES": "Se han guardado los ajustes de sincronización en segundo plano."
+  },
+  "worker.save_failed": {
+    "en": "Could not save synchronization settings.",
+    "es-ES": "No se han podido guardar los ajustes de sincronización."
+  },
+  "worker.access_changed": {
+    "en": "Account access changed. Retry disconnecting.",
+    "es-ES": "El acceso de la cuenta ha cambiado. Vuelve a intentar desconectarla."
+  },
+  "worker.revoke_failed": {
+    "en": "Could not revoke synchronization access. Retry disconnecting.",
+    "es-ES": "No se ha podido revocar el acceso de sincronización. Vuelve a intentar desconectar la cuenta."
+  },
+  "worker.queue_failed": {
+    "en": "League sync could not be queued. Check Background sync or try Refresh again.",
+    "es-ES": "No se ha podido programar la sincronización de la liga. Revisa la sincronización en segundo plano o vuelve a actualizar."
+  },
+  "worker.queued": {
+    "en": "Refresh queued. Balances and players will update as new data arrives.",
+    "es-ES": "Se ha solicitado la actualización. Los saldos y las plantillas se actualizarán cuando lleguen nuevos datos."
+  },
+  "worker.rivals_queued": {
+    "en": "Refresh queued. Rival standings will update when the balance calculation finishes.",
+    "es-ES": "Se ha solicitado la actualización. La clasificación de los rivales se actualizará cuando termine el cálculo de los saldos."
+  },
+  "worker.checked": {
+    "en": "Oldest displayed data check: {date}",
+    "es-ES": "Comprobación más antigua de los datos mostrados: {date}"
+  },
+  "clause.incomplete": {
+    "en": "Scheduled purchase response was incomplete. Reservations are unverified.",
+    "es-ES": "La respuesta sobre las compras programadas está incompleta. No se han podido verificar las reservas."
+  },
+  "clause.hold": {
+    "en": "Waiting for the balance snapshot to reflect confirmed clause purchases.",
+    "es-ES": "El saldo guardado aún no refleja las compras por cláusula confirmadas."
+  },
+  "clause.no_reservations": {
+    "en": "Scheduled purchase reservations could not be verified.",
+    "es-ES": "No se han podido verificar las reservas de las compras programadas."
+  },
+  "clause.balance_risk": {
+    "en": "Including held funds and pending actions, the projected balance may be nonpositive at kickoff.",
+    "es-ES": "Con los fondos retenidos y las operaciones pendientes, podrías empezar la jornada con saldo cero o negativo."
+  },
+  "clause.uncertain": {
+    "en": "The purchase response is uncertain. Its reservation remains active; check the source outcome before resubmitting.",
+    "es-ES": "No se ha podido confirmar la compra. La reserva sigue activa. Comprueba el resultado en Futmondo antes de volver a enviarla."
+  },
+  "clause.response_uncertain": {
+    "en": "Purchase response is uncertain. Its reservation remains active; check the source outcome before resubmitting.",
+    "es-ES": "No se ha podido confirmar la compra. La reserva sigue activa. Comprueba el resultado en Futmondo antes de volver a enviarla."
+  },
+  "clause.not_sent": {
+    "en": "The purchase was not sent. Current player facts, offer capacity, funds or database access could not be verified.",
+    "es-ES": "No se ha enviado la compra. No se han podido verificar los datos del jugador, el límite de ofertas, los fondos o el acceso a la base de datos."
+  },
+  "squad.actual": {
+    "en": "Players: {count}",
+    "es-ES": "Jugadores: {count}"
+  },
+  "squad.effective": {
+    "en": "Effective players: {count} / {cap}",
+    "es-ES": "Plazas de plantilla ocupadas: {count} de {cap}"
+  },
+  "squad.remaining": {
+    "en": "Remaining squad slots: {count}",
+    "es-ES": "Plazas libres: {count}"
+  },
+  "squad.buy_one": {
+    "en": "You can buy up to 1 more player.",
+    "es-ES": "Puedes fichar a un jugador más."
+  },
+  "squad.buy_many": {
+    "en": "You can buy up to {count} more players.",
+    "es-ES": "Puedes fichar hasta {count} jugadores más."
+  },
+  "squad.offer_slots": {
+    "en": "Slots used by active offers: {count}",
+    "es-ES": "Plazas ocupadas por ofertas activas: {count}"
+  },
+  "squad.purchase_slots": {
+    "en": "Slots reserved for pending actions: {count}",
+    "es-ES": "Plazas reservadas para operaciones pendientes: {count}"
+  },
+  "squad.incoming": {
+    "en": "Incoming players",
+    "es-ES": "Altas pendientes"
+  },
+  "squad.outgoing": {
+    "en": "Leaving players",
+    "es-ES": "Bajas pendientes"
+  },
+  "squad.arrivals": {
+    "en": "incoming",
+    "es-ES": "altas"
+  },
+  "squad.leaving": {
+    "en": "leaving",
+    "es-ES": "bajas"
+  },
+  "squad.last_trend": {
+    "en": "Last saved trend",
+    "es-ES": "Última variación guardada"
+  },
+  "squad.total_trend": {
+    "en": "Total trend",
+    "es-ES": "Variación total"
+  },
+  "squad.trend_hint": {
+    "en": "24-hour change in squad market value",
+    "es-ES": "Variación del valor de la plantilla en 24 horas"
+  },
+  "squad.positive_change": {
+    "en": "+{amount}",
+    "es-ES": "+{amount}"
+  },
+  "home.saved_page_failed": {
+    "en": "Your saved page could not be loaded.",
+    "es-ES": "No se ha podido cargar tu última página."
+  },
+  "home.saved_league_write": {
+    "en": "Your last league has not been saved yet.",
+    "es-ES": "Todavía no se ha guardado la última liga que visitaste."
+  },
+  "detail.dialog_errors": {
+    "en": "Dialog information (errors)",
+    "es-ES": "Información del cuadro de diálogo (hay errores)"
+  },
+  "info.page_errors": {
+    "en": "Page information (errors)",
+    "es-ES": "Información de la página (hay errores)"
+  },
+  "admin.access": {
+    "en": "App access",
+    "es-ES": "Acceso a la aplicación"
+  },
+  "admin.worker": {
+    "en": "Worker activity",
+    "es-ES": "Actividad de sincronización"
+  },
+  "admin.settings": {
+    "en": "League settings",
+    "es-ES": "Ajustes de la liga"
+  },
+  "admin.database": {
+    "en": "Database administration",
+    "es-ES": "Administración de la base de datos"
+  },
+  "table.previous": {
+    "en": "Previous",
+    "es-ES": "Anterior"
+  },
+  "table.next": {
+    "en": "Next",
+    "es-ES": "Siguiente"
+  },
+  "table.no_rows": {
+    "en": "No rows found",
+    "es-ES": "No se han encontrado filas"
+  },
+  "table.search": {
+    "en": "Search",
+    "es-ES": "Buscar"
+  },
+  "table.search_clubs": {
+    "en": "Search clubs",
+    "es-ES": "Buscar clubes"
+  },
+  "table.search_players": {
+    "en": "Search players",
+    "es-ES": "Buscar jugadores"
+  },
+  "table.search_winners": {
+    "en": "Search award winners",
+    "es-ES": "Buscar jugadores premiados"
+  },
+  "table.search_winning_clubs": {
+    "en": "Search award-winning clubs",
+    "es-ES": "Buscar clubes premiados"
+  },
+  "table.page_size": {
+    "en": "Rows per page",
+    "es-ES": "Filas por página"
+  },
+  "table.page_info": {
+    "en": "{first}–{last} of {total} rows",
+    "es-ES": "Filas {first}–{last} de {total}"
+  },
+  "table.page": {
+    "en": "Page {page} of {pages}",
+    "es-ES": "Página {page} de {pages}"
+  },
+  "table.go_page": {
+    "en": "Go to page {page}",
+    "es-ES": "Ir a la página {page}"
+  },
+  "table.sort": {
+    "en": "Sort {column}",
+    "es-ES": "Ordenar por {column}"
+  },
+  "table.first": {
+    "en": "Go to first page",
+    "es-ES": "Ir a la primera página"
+  },
+  "table.last": {
+    "en": "Go to last page",
+    "es-ES": "Ir a la última página"
+  },
+  "table.next_page": {
+    "en": "Go to next page",
+    "es-ES": "Ir a la página siguiente"
+  },
+  "table.previous_page": {
+    "en": "Go to previous page",
+    "es-ES": "Ir a la página anterior"
+  },
+  "table.select_row": {
+    "en": "Select row",
+    "es-ES": "Seleccionar fila"
+  },
+  "table.name": {
+    "en": "Name",
+    "es-ES": "Nombre"
+  },
+  "table.price": {
+    "en": "Price",
+    "es-ES": "Precio"
+  },
+  "table.buyer": {
+    "en": "Buyer",
+    "es-ES": "Comprador"
+  },
+  "table.seller": {
+    "en": "Seller",
+    "es-ES": "Vendedor"
+  },
+  "table.type": {
+    "en": "Type",
+    "es-ES": "Tipo"
+  },
+  "table.date": {
+    "en": "Date",
+    "es-ES": "Fecha"
+  },
+  "table.role": {
+    "en": "Role",
+    "es-ES": "Posición"
+  },
+  "table.club": {
+    "en": "Team",
+    "es-ES": "Equipo"
+  },
+  "table.owner": {
+    "en": "Owner",
+    "es-ES": "Propietario"
+  },
+  "table.transfers": {
+    "en": "Transfer between teams",
+    "es-ES": "Traspaso entre equipos"
+  },
+  "table.rival_transfer": {
+    "en": "Buy/sell between rivals",
+    "es-ES": "Compraventa entre rivales"
+  },
+  "table.market_buy": {
+    "en": "Bought from LigaRadar",
+    "es-ES": "Comprado a LigaRadar"
+  },
+  "table.market_sale": {
+    "en": "Sold to LigaRadar",
+    "es-ES": "Vendido a LigaRadar"
+  },
+  "table.clause": {
+    "en": "Clause buyout",
+    "es-ES": "Compra por cláusula"
+  },
+  "table.no_transfers": {
+    "en": "No completed transfers available.",
+    "es-ES": "No hay traspasos completados."
+  },
+  "stats.mins_played": {
+    "en": "Minutes played",
+    "es-ES": "Minutos jugados"
+  },
+  "stats.rating": {
+    "en": "Rating",
+    "es-ES": "Valoración"
+  },
+  "stats.goals": {
+    "en": "Goals",
+    "es-ES": "Goles"
+  },
+  "stats.goal_assist": {
+    "en": "Assists",
+    "es-ES": "Asistencias"
+  },
+  "stats.total_scoring_att": {
+    "en": "Shots",
+    "es-ES": "Remates"
+  },
+  "stats.ontarget_scoring_att": {
+    "en": "Shots on target",
+    "es-ES": "Remates a puerta"
+  },
+  "stats.hit_woodwork": {
+    "en": "Woodwork hit",
+    "es-ES": "Remates al palo"
+  },
+  "stats.big_chance_created": {
+    "en": "Big chances created",
+    "es-ES": "Grandes ocasiones creadas"
+  },
+  "stats.big_chance_missed": {
+    "en": "Big chances missed",
+    "es-ES": "Grandes ocasiones falladas"
+  },
+  "stats.total_att_assist": {
+    "en": "Chances created",
+    "es-ES": "Ocasiones creadas"
+  },
+  "stats.total_pass": {
+    "en": "Passes attempted",
+    "es-ES": "Pases intentados"
+  },
+  "stats.accurate_pass": {
+    "en": "Passes completed",
+    "es-ES": "Pases completados"
+  },
+  "stats.pass_percentage": {
+    "en": "Pass accuracy (%)",
+    "es-ES": "Precisión en el pase (%)"
+  },
+  "stats.total_cross": {
+    "en": "Crosses",
+    "es-ES": "Centros"
+  },
+  "stats.accurate_cross": {
+    "en": "Accurate crosses",
+    "es-ES": "Centros precisos"
+  },
+  "stats.total_contest": {
+    "en": "Dribbles attempted",
+    "es-ES": "Regates intentados"
+  },
+  "stats.won_contest": {
+    "en": "Successful dribbles",
+    "es-ES": "Regates completados"
+  },
+  "stats.dispossessed": {
+    "en": "Dispossessed",
+    "es-ES": "Pérdidas de balón"
+  },
+  "stats.total_duels": {
+    "en": "Duels",
+    "es-ES": "Duelos"
+  },
+  "stats.duel_won": {
+    "en": "Duels won",
+    "es-ES": "Duelos ganados"
+  },
+  "stats.aerial_won": {
+    "en": "Aerial duels won",
+    "es-ES": "Duelos aéreos ganados"
+  },
+  "stats.total_tackle": {
+    "en": "Tackles",
+    "es-ES": "Entradas"
+  },
+  "stats.won_tackle": {
+    "en": "Tackles won",
+    "es-ES": "Entradas ganadas"
+  },
+  "stats.interception": {
+    "en": "Interceptions",
+    "es-ES": "Intercepciones"
+  },
+  "stats.effective_clearance": {
+    "en": "Effective clearances",
+    "es-ES": "Despejes efectivos"
+  },
+  "stats.blocked_pass": {
+    "en": "Blocked passes",
+    "es-ES": "Pases bloqueados"
+  },
+  "stats.clearance_off_line": {
+    "en": "Goal-line clearances",
+    "es-ES": "Despejes bajo palos"
+  },
+  "stats.last_man_tackle": {
+    "en": "Last-man tackles",
+    "es-ES": "Entradas como último defensor"
+  },
+  "stats.error_lead_to_goal": {
+    "en": "Errors leading to goals",
+    "es-ES": "Errores que acaban en gol"
+  },
+  "stats.fouls": {
+    "en": "Fouls committed",
+    "es-ES": "Faltas cometidas"
+  },
+  "stats.was_fouled": {
+    "en": "Fouls drawn",
+    "es-ES": "Faltas recibidas"
+  },
+  "stats.total_offside": {
+    "en": "Offsides",
+    "es-ES": "Fueras de juego"
+  },
+  "stats.yellow_card": {
+    "en": "Yellow cards",
+    "es-ES": "Tarjetas amarillas"
+  },
+  "stats.red_card": {
+    "en": "Red cards",
+    "es-ES": "Tarjetas rojas"
+  },
+  "stats.own_goals": {
+    "en": "Own goals",
+    "es-ES": "Goles en propia puerta"
+  },
+  "stats.penalty_won": {
+    "en": "Penalties won",
+    "es-ES": "Penaltis provocados"
+  },
+  "stats.penalty_conceded": {
+    "en": "Penalties conceded",
+    "es-ES": "Penaltis cometidos"
+  },
+  "stats.att_pen_goal": {
+    "en": "Penalties scored",
+    "es-ES": "Goles de penalti"
+  },
+  "stats.att_pen_miss": {
+    "en": "Penalties missed",
+    "es-ES": "Penaltis fallados"
+  },
+  "stats.saves": {
+    "en": "Saves",
+    "es-ES": "Paradas"
+  },
+  "stats.saved_ibox": {
+    "en": "Saves inside the box",
+    "es-ES": "Paradas dentro del área"
+  },
+  "stats.penalty_save": {
+    "en": "Penalties saved",
+    "es-ES": "Penaltis parados"
+  },
+  "stats.punches": {
+    "en": "Punches",
+    "es-ES": "Despejes de puños"
+  },
+  "stats.good_high_claim": {
+    "en": "High claims",
+    "es-ES": "Balones aéreos atrapados"
+  },
+  "stats.goals_conceded": {
+    "en": "Goals conceded",
+    "es-ES": "Goles encajados"
+  },
+  "stats.cleansheet": {
+    "en": "Clean sheet",
+    "es-ES": "Portería a cero"
+  },
+  "table.number": {
+    "en": "Page {page}",
+    "es-ES": "Página {page}"
+  },
+  "table.next_label": {
+    "en": "Next page",
+    "es-ES": "Página siguiente"
+  },
+  "table.prev_label": {
+    "en": "Previous page",
+    "es-ES": "Página anterior"
+  },
+  "table.go": {
+    "en": "Go to page",
+    "es-ES": "Ir a la página"
+  },
+  "table.toggle_group": {
+    "en": "Toggle group",
+    "es-ES": "Mostrar u ocultar el grupo"
+  },
+  "table.toggle_details": {
+    "en": "Toggle details",
+    "es-ES": "Mostrar u ocultar los detalles"
+  },
+  "table.select_all": {
+    "en": "Select all rows",
+    "es-ES": "Seleccionar todas las filas"
+  },
+  "table.deselect": {
+    "en": "Deselect row",
+    "es-ES": "Quitar la selección de la fila"
+  },
+  "table.deselect_all": {
+    "en": "Deselect all rows",
+    "es-ES": "Quitar la selección de todas las filas"
+  },
+  "plot.cumulative_points": {
+    "en": "Cumulative points",
+    "es-ES": "Puntos acumulados"
+  },
+  "admin.group_starting_conditions": {
+    "en": "Starting conditions",
+    "es-ES": "Condiciones iniciales"
+  },
+  "admin.starting_cash": {
+    "en": "Starting cash",
+    "es-ES": "Saldo inicial"
+  },
+  "admin.starting_cash_detail": {
+    "en": "Cash allocated at the start, from the league configuration; this is not the team's current balance.",
+    "es-ES": "Importe asignado al empezar la liga según la configuración. El saldo actual se consulta por separado."
+  },
+  "admin.start_with_an_empty_squad": {
+    "en": "Start with an empty squad",
+    "es-ES": "Empezar con la plantilla vacía"
+  },
+  "admin.start_with_an_empty_squad_detail": {
+    "en": "Whether teams begin without assigned players.",
+    "es-ES": "Indica si los equipos comienzan sin jugadores asignados."
+  },
+  "admin.initial_players": {
+    "en": "Initial players",
+    "es-ES": "Jugadores iniciales"
+  },
+  "admin.initial_players_detail": {
+    "en": "Number of players configured for the initial squad allocation.",
+    "es-ES": "Número de jugadores que se reparten al formar la plantilla inicial."
+  },
+  "admin.group_round_rewards": {
+    "en": "Round rewards",
+    "es-ES": "Primas de jornada"
+  },
+  "admin.per_point": {
+    "en": "Per point",
+    "es-ES": "Por punto"
+  },
+  "admin.per_point_detail": {
+    "en": "Amount per team point in a round. A zero amount disables this reward.",
+    "es-ES": "Importe que se abona por cada punto del equipo en una jornada. Un importe de cero desactiva esta prima."
+  },
+  "admin.ranking_prize_pool": {
+    "en": "Ranking prize pool",
+    "es-ES": "Fondo de premios por puesto"
+  },
+  "admin.ranking_prize_pool_detail": {
+    "en": "Total pool distributed by each round's standings, not the season standings.",
+    "es-ES": "Importe total que se reparte según la clasificación de cada jornada."
+  },
+  "admin.ranking_direction": {
+    "en": "Ranking direction",
+    "es-ES": "Orden de reparto"
+  },
+  "admin.ranking_direction_detail": {
+    "en": "Determines which end of the round standings receives the largest prizes.",
+    "es-ES": "Determina qué puestos de la clasificación de la jornada reciben los premios más altos."
+  },
+  "admin.ranking_recipients": {
+    "en": "Ranking recipients",
+    "es-ES": "Equipos que cobran por puesto"
+  },
+  "admin.per_best_xi_player": {
+    "en": "Per Best XI player",
+    "es-ES": "Por jugador en el once ideal"
+  },
+  "admin.per_best_xi_player_detail": {
+    "en": "Bonus for each eligible owned player selected in the round's Best XI.",
+    "es-ES": "Prima por cada jugador en propiedad que figure en el once ideal de la jornada y cumpla los requisitos."
+  },
+  "admin.mvp_bonus": {
+    "en": "MVP bonus",
+    "es-ES": "Prima por MVP"
+  },
+  "admin.mvp_bonus_detail": {
+    "en": "Additional bonus for the eligible owner of the round MVP, separate from the Best XI bonus.",
+    "es-ES": "Prima adicional para el propietario del MVP de la jornada que cumpla los requisitos. Se calcula por separado de la prima del once ideal."
+  },
+  "admin.auction_duration": {
+    "en": "Auction duration",
+    "es-ES": "Duración de las subastas"
+  },
+  "admin.auction_duration_detail": {
+    "en": "How long LigaRadar market auctions remain open.",
+    "es-ES": "Tiempo durante el que se puede pujar en las subastas del mercado."
+  },
+  "admin.ligaradar_market_players": {
+    "en": "LigaRadar market players",
+    "es-ES": "Jugadores que ofrece el mercado"
+  },
+  "admin.ligaradar_market_players_detail": {
+    "en": "Number of players configured for LigaRadar's market listings.",
+    "es-ES": "Número de jugadores que se ponen en venta en cada mercado según la configuración."
+  },
+  "admin.group_squad_and_league_limits": {
+    "en": "Squad and league limits",
+    "es-ES": "Límites de plantilla y liga"
+  },
+  "admin.maximum_squad_size": {
+    "en": "Maximum squad size",
+    "es-ES": "Tamaño máximo de la plantilla"
+  },
+  "admin.maximum_squad_size_detail": {
+    "en": "Configured limit on players in one team's squad.",
+    "es-ES": "Número máximo de jugadores que puede tener un equipo."
+  },
+  "admin.maximum_league_teams": {
+    "en": "Maximum league teams",
+    "es-ES": "Equipos máximos en la liga"
+  },
+  "admin.maximum_league_teams_detail": {
+    "en": "Configured limit on participating teams.",
+    "es-ES": "Número máximo de equipos participantes."
+  },
+  "admin.full_season": {
+    "en": "Full season",
+    "es-ES": "Temporada completa"
+  },
+  "admin.full_season_detail": {
+    "en": "Whether the championship is configured for the full season.",
+    "es-ES": "Indica si la liga abarca toda la temporada."
+  },
+  "admin.configured_rounds": {
+    "en": "Configured rounds",
+    "es-ES": "Jornadas configuradas"
+  },
+  "admin.configured_rounds_detail": {
+    "en": "Number of rounds configured for this championship.",
+    "es-ES": "Número de jornadas configuradas en esta liga."
+  },
+  "admin.remaining_rounds": {
+    "en": "Remaining rounds",
+    "es-ES": "Jornadas restantes"
+  },
+  "admin.remaining_rounds_detail": {
+    "en": "Remaining rounds reported by the configuration; not inferred from dates.",
+    "es-ES": "Jornadas pendientes según la configuración de la liga."
+  },
+  "admin.group_clauses_and_transfers": {
+    "en": "Clauses and transfers",
+    "es-ES": "Cláusulas y traspasos"
+  },
+  "admin.automatic_release_clauses": {
+    "en": "Automatic release clauses",
+    "es-ES": "Cláusulas de rescisión automáticas"
+  },
+  "admin.automatic_release_clauses_detail": {
+    "en": "Whether LigaRadar's automatic release-clause feature is enabled for the league.",
+    "es-ES": "Indica si la liga tiene activadas las cláusulas automáticas."
+  },
+  "admin.clause_arrival_delay": {
+    "en": "Clause arrival delay",
+    "es-ES": "Plazo de incorporación tras un clausulazo"
+  },
+  "admin.clause_arrival_delay_detail": {
+    "en": "Configured daily transfer runs after paying a release clause; zero means immediate. This is not a fixed number of 24-hour periods. The player's reported transfer date determines its exact arrival.",
+    "es-ES": "Número de ciclos diarios de traspasos que deben pasar tras pagar la cláusula. Con cero, la incorporación es inmediata. Cada ciclo puede durar menos de 24 horas. La fecha de traspaso del jugador indica cuándo llega."
+  },
+  "admin.minimum_holding_period": {
+    "en": "Minimum holding period",
+    "es-ES": "Permanencia mínima"
+  },
+  "admin.minimum_holding_period_detail": {
+    "en": "Days after buying a player before they can be sold.",
+    "es-ES": "Días que deben pasar desde la compra de un jugador hasta que se pueda vender."
+  },
+  "admin.clause_protection_after_signing": {
+    "en": "Clause protection after signing",
+    "es-ES": "Protección de la cláusula tras el fichaje"
+  },
+  "admin.clause_protection_after_signing_detail": {
+    "en": "Days after acquiring a player before their release clause becomes available to rivals.",
+    "es-ES": "Días desde el fichaje hasta que los rivales pueden pagar la cláusula del jugador."
+  },
+  "admin.loans": {
+    "en": "Loans",
+    "es-ES": "Cesiones"
+  },
+  "admin.loans_detail": {
+    "en": "Whether loans are enabled in the league configuration.",
+    "es-ES": "Indica si la liga permite ceder jugadores."
+  },
+  "admin.markets_per_day": {
+    "en": "Markets per day",
+    "es-ES": "Mercados al día"
+  },
+  "admin.markets_per_day_detail": {
+    "en": "Number of LigaRadar market cycles per day.",
+    "es-ES": "Número de ciclos de mercado diarios."
+  },
+  "admin.extra_payment": {
+    "en": "Extra payment",
+    "es-ES": "Pago adicional"
+  },
+  "admin.extra_payment_detail": {
+    "en": "Reported extra-payment setting. Timing and units are not established by this response.",
+    "es-ES": "Valor indicado para el pago adicional. La fuente no especifica cuándo se abona ni en qué unidades."
+  },
+  "admin.coach_mode": {
+    "en": "Coach mode",
+    "es-ES": "Modo de entrenador"
+  },
+  "admin.coach_mode_detail": {
+    "en": "Coach mode reported by LigaRadar for this league. This is separate from this app's login-time hiring preference.",
+    "es-ES": "Modo de entrenador de la liga. La contratación al iniciar sesión se configura por separado en LigaRadar."
+  },
+  "admin.deduct_initial_squad_value": {
+    "en": "Deduct initial squad value",
+    "es-ES": "Descontar el valor de la plantilla inicial"
+  },
+  "admin.deduct_initial_squad_value_detail": {
+    "en": "Whether the initial squad's value is deducted from the starting allocation. Recorded opening cash takes precedence in the ledger.",
+    "es-ES": "Indica si se descuenta el valor de la plantilla del presupuesto inicial. El registro financiero da prioridad al saldo inicial registrado."
+  },
+  "admin.squad_value_available_for_bids": {
+    "en": "Squad value available for bids",
+    "es-ES": "Porcentaje de la plantilla disponible para pujar"
+  },
+  "admin.squad_value_available_for_bids_detail": {
+    "en": "Percentage of squad value added to available cash when LigaRadar calculates the maximum bid. Pending commitments may reduce available cash.",
+    "es-ES": "Porcentaje del valor de la plantilla que se suma al saldo disponible para calcular la puja máxima. Las operaciones pendientes pueden reducir el saldo disponible."
+  },
+  "admin.direct_sale_percentage": {
+    "en": "Direct-sale percentage",
+    "es-ES": "Porcentaje de venta directa"
+  },
+  "admin.direct_sale_percentage_detail": {
+    "en": "Percentage used by LigaRadar for direct-sale offers. The actual quoted offer remains authoritative.",
+    "es-ES": "Porcentaje utilizado para calcular las ofertas de venta directa. Se aplica el importe que figure en la oferta recibida."
+  },
+  "admin.minimum_bid_is_player_value": {
+    "en": "Minimum bid is player value",
+    "es-ES": "Puja mínima según el valor del jugador"
+  },
+  "admin.minimum_bid_is_player_value_detail": {
+    "en": "Whether bids must meet the player's value.",
+    "es-ES": "Indica si las pujas deben alcanzar al menos el valor de mercado del jugador."
+  },
+  "admin.players_offered_for_sale": {
+    "en": "Players offered for sale",
+    "es-ES": "Jugadores en venta"
+  },
+  "admin.players_offered_for_sale_detail": {
+    "en": "Maximum players a team can offer for sale at once; zero means no limit.",
+    "es-ES": "Número máximo de jugadores que un equipo puede poner en venta a la vez. Cero significa que no hay límite."
+  },
+  "admin.visible_offers": {
+    "en": "Visible offers",
+    "es-ES": "Ofertas visibles"
+  },
+  "admin.visible_offers_detail": {
+    "en": "Number of offers LigaRadar displays; -1 means all.",
+    "es-ES": "Número de ofertas que se muestran. El valor −1 indica que se muestran todas."
+  },
+  "admin.show_number_of_bids": {
+    "en": "Show number of bids",
+    "es-ES": "Mostrar el número de pujas"
+  },
+  "admin.show_number_of_bids_detail": {
+    "en": "Whether users can see how many bids a player has received.",
+    "es-ES": "Indica si los usuarios pueden ver cuántas pujas ha recibido un jugador."
+  },
+  "admin.market_type": {
+    "en": "Market type",
+    "es-ES": "Tipo de mercado"
+  },
+  "admin.market_type_detail": {
+    "en": "The league's configured market type.",
+    "es-ES": "Modalidad de mercado configurada en la liga."
+  },
+  "admin.clause_price_range": {
+    "en": "Clause price range",
+    "es-ES": "Intervalo de precios de las cláusulas"
+  },
+  "admin.clause_price_range_detail": {
+    "en": "Price range used by LigaRadar to set release clauses.",
+    "es-ES": "Tramo de precios utilizado para fijar las cláusulas de rescisión."
+  },
+  "admin.daily_clause_transfer_time": {
+    "en": "Daily clause transfer time",
+    "es-ES": "Hora diaria de los traspasos por cláusula"
+  },
+  "admin.daily_clause_transfer_time_detail": {
+    "en": "Time shown by LigaRadar for its daily clause transfer run. The response does not establish a timezone; exact arrivals use the supplied transfer timestamp.",
+    "es-ES": "Hora indicada para los traspasos diarios por cláusula. La fuente no especifica la zona horaria. Para cada fichaje se usa su fecha de incorporación."
+  },
+  "admin.weekly_clauses_against_a_team": {
+    "en": "Weekly clauses against a team",
+    "es-ES": "Clausulazos semanales que puede recibir un equipo"
+  },
+  "admin.weekly_clauses_against_a_team_detail": {
+    "en": "Maximum players rivals can take from one team through clauses each week. LigaRadar's settings UI treats values below one as unlimited.",
+    "es-ES": "Número máximo de jugadores que los rivales pueden llevarse de un equipo por cláusula en una semana. Un valor inferior a uno indica que no hay límite."
+  },
+  "admin.prohibit_clause_blocking": {
+    "en": "Prohibit clause blocking",
+    "es-ES": "Prohibir el bloqueo de cláusulas"
+  },
+  "admin.prohibit_clause_blocking_detail": {
+    "en": "Whether users are prohibited from protecting players by blocking their clauses.",
+    "es-ES": "Indica si se impide a los usuarios proteger a sus jugadores bloqueando sus cláusulas."
+  },
+  "admin.maximum_blocked_players": {
+    "en": "Maximum blocked players",
+    "es-ES": "Máximo de jugadores protegidos"
+  },
+  "admin.maximum_blocked_players_detail": {
+    "en": "Maximum protected players, including protection after signing. Zero means no limit; the prohibition on blocking is a separate setting.",
+    "es-ES": "Número máximo de jugadores protegidos, incluidos los recién fichados. Cero significa que no hay límite. La prohibición de bloquear cláusulas se configura por separado."
+  },
+  "admin.prohibit_clause_renewal": {
+    "en": "Prohibit clause renewal",
+    "es-ES": "Prohibir la renovación de cláusulas"
+  },
+  "admin.prohibit_clause_renewal_detail": {
+    "en": "Whether users are prohibited from increasing release clauses.",
+    "es-ES": "Indica si se impide a los usuarios subir la cláusula de sus jugadores."
+  },
+  "admin.recover_clause_investment": {
+    "en": "Recover clause investment",
+    "es-ES": "Recuperación de la inversión en cláusulas"
+  },
+  "admin.recover_clause_investment_detail": {
+    "en": "Recoverable share of money invested in increasing clauses. LigaRadar displays non-positive settings as no recovery.",
+    "es-ES": "Porcentaje recuperable del dinero invertido al subir las cláusulas. Un valor de cero o inferior indica que no se recupera nada."
+  },
+  "admin.allow_loan_cancellation": {
+    "en": "Allow loan cancellation",
+    "es-ES": "Permitir cancelar cesiones"
+  },
+  "admin.allow_loan_cancellation_detail": {
+    "en": "Whether loans can be cancelled.",
+    "es-ES": "Indica si se pueden cancelar las cesiones."
+  },
+  "admin.captain_enabled": {
+    "en": "Captain enabled",
+    "es-ES": "Capitán habilitado"
+  },
+  "admin.captain_enabled_detail": {
+    "en": "Whether the league permits a captain.",
+    "es-ES": "Indica si la liga permite designar un capitán."
+  },
+  "admin.multiposition_players": {
+    "en": "Multiposition players",
+    "es-ES": "Jugadores con varias posiciones"
+  },
+  "admin.multiposition_players_detail": {
+    "en": "Whether players can use the permitted alternative positions.",
+    "es-ES": "Indica si se pueden utilizar las posiciones alternativas permitidas de cada jugador."
+  },
+  "admin.extra_formations": {
+    "en": "Extra formations",
+    "es-ES": "Formaciones adicionales"
+  },
+  "admin.extra_formations_detail": {
+    "en": "Whether extra formations are enabled.",
+    "es-ES": "Indica si la liga admite formaciones adicionales."
+  },
+  "admin.lock_postponed_match_lineups": {
+    "en": "Lock postponed-match lineups",
+    "es-ES": "Bloquear la alineación en partidos aplazados"
+  },
+  "admin.lock_postponed_match_lineups_detail": {
+    "en": "Whether lineups for postponed matches are locked.",
+    "es-ES": "Indica si se bloquea la alineación en los partidos aplazados."
+  },
+  "admin.not_provided": {
+    "en": "Not provided",
+    "es-ES": "Sin datos"
+  },
+  "admin.high_first": {
+    "en": "Highest scores first",
+    "es-ES": "Primero los equipos con más puntos"
+  },
+  "admin.low_first": {
+    "en": "Lowest scores first",
+    "es-ES": "Primero los equipos con menos puntos"
+  },
+  "admin.no_limit": {
+    "en": "No limit",
+    "es-ES": "Sin límite"
+  },
+  "admin.automatic": {
+    "en": "Automatic",
+    "es-ES": "Automático"
+  },
+  "admin.eligible": {
+    "en": "All eligible teams",
+    "es-ES": "Todos los equipos que cumplan los requisitos"
+  },
+  "admin.auction": {
+    "en": "Auction",
+    "es-ES": "Subasta"
+  },
+  "admin.cheap": {
+    "en": "Cheap",
+    "es-ES": "Bajo"
+  },
+  "admin.medium": {
+    "en": "Intermediate",
+    "es-ES": "Intermedio"
+  },
+  "admin.expensive": {
+    "en": "Expensive",
+    "es-ES": "Alto"
+  },
+  "admin.other": {
+    "en": "Other reported settings ({count})",
+    "es-ES": "Otros ajustes comunicados ({count})"
+  },
+  "admin.unknown": {
+    "en": "Not provided / unrecognized",
+    "es-ES": "Sin datos o valor desconocido"
+  },
+  "sale.list_title": {
+    "en": "List {player} on Market",
+    "es-ES": "Poner a {player} en venta"
+  },
+  "sale.price": {
+    "en": "Asking Listing Price (EUR):",
+    "es-ES": "Precio de venta (EUR):"
+  },
+  "sale.listed": {
+    "en": "{player} listed on the transfer market for {amount}!",
+    "es-ES": "Has puesto a {player} en venta por {amount}."
+  },
+  "sale.failed": {
+    "en": "Failed to list player: {reason}",
+    "es-ES": "No se ha podido poner al jugador en venta. {reason}"
+  },
+  "sale.try_again": {
+    "en": "Listing failed. Please try again.",
+    "es-ES": "La puesta en venta ha fallado. Vuelve a intentarlo."
+  },
+  "sale.direct": {
+    "en": "Sell {player} directly to LigaRadar?",
+    "es-ES": "¿Quieres vender a {player} directamente a LigaRadar?"
+  },
+  "sale.reference": {
+    "en": "Current market value (reference only): {amount}",
+    "es-ES": "Valor de mercado actual (orientativo): {amount}"
+  },
+  "sale.withdraw": {
+    "en": "Remove {player} from Market",
+    "es-ES": "Retirar a {player} del mercado"
+  },
+  "sale.withdrawn": {
+    "en": "{player} removed from the transfer market!",
+    "es-ES": "Has retirado a {player} del mercado."
+  },
+  "sale.withdraw_failed": {
+    "en": "Failed to remove player: {reason}",
+    "es-ES": "No se ha podido retirar al jugador del mercado. {reason}"
+  },
+  "sale.withdraw_again": {
+    "en": "Withdrawal failed. Please try again.",
+    "es-ES": "La retirada del mercado ha fallado. Vuelve a intentarlo."
+  },
+  "sale.checking": {
+    "en": "Checking the offer for {player}",
+    "es-ES": "Comprobando la oferta por {player}"
+  },
+  "sale.verify": {
+    "en": "Waiting for Futmondo to verify the offer and confirm your decision.",
+    "es-ES": "A la espera de que Futmondo verifique la oferta y confirme tu decisión."
+  },
+  "sale.sold": {
+    "en": "{player} sold successfully.",
+    "es-ES": "Has vendido a {player}."
+  },
+  "sale.rejected": {
+    "en": "Offer rejected for {player}",
+    "es-ES": "Has rechazado la oferta por {player}."
+  },
+  "sale.received": {
+    "en": "Received offer: {amount} from {team}",
+    "es-ES": "{team} te ofrece {amount}."
+  },
+  "scheduling.price": {
+    "en": "Maximum price: {amount}",
+    "es-ES": "Precio máximo: {amount}"
+  },
+  "scheduling.opens": {
+    "en": "Published opening: {date} ({zone})",
+    "es-ES": "Apertura publicada: {date} ({zone})"
+  },
+  "scheduling.open_date": {
+    "en": "Opens {date}",
+    "es-ES": "Se abre el {date}"
+  },
+  "scheduling.scheduled": {
+    "en": "Scheduled",
+    "es-ES": "Programada"
+  },
+  "scheduling.preparing": {
+    "en": "Preparing purchase",
+    "es-ES": "Preparando la compra"
+  },
+  "scheduling.dispatched": {
+    "en": "Purchase sent; checking outcome",
+    "es-ES": "Compra enviada. Comprobando el resultado."
+  },
+  "scheduling.uncertain": {
+    "en": "Checking purchase outcome",
+    "es-ES": "Comprobando el resultado de la compra"
+  },
+  "scheduling.accepted": {
+    "en": "Purchase accepted; waiting for financial confirmation",
+    "es-ES": "Compra aceptada. Pendiente de confirmación del saldo."
+  },
+  "scheduling.succeeded": {
+    "en": "Purchase confirmed",
+    "es-ES": "Compra confirmada"
+  },
+  "scheduling.failed": {
+    "en": "Purchase failed",
+    "es-ES": "La compra ha fallado"
+  },
+  "scheduling.cancelled": {
+    "en": "Cancelled",
+    "es-ES": "Cancelada"
+  },
+  "scheduling.expired": {
+    "en": "Execution window expired",
+    "es-ES": "Ha vencido el plazo de ejecución"
+  },
+  "scheduling.held": {
+    "en": "Futmondo accepted these actions. The amounts are held until the saved financial data accounts for them.",
+    "es-ES": "Futmondo ha aceptado estas operaciones. Los importes siguen reservados hasta que se reflejen en los datos financieros guardados."
+  },
+  "scheduling.check": {
+    "en": "LigaRadar is checking the result. The amounts are held until the outcome is verified.",
+    "es-ES": "LigaRadar está comprobando el resultado. Los importes seguirán reservados hasta que se confirme."
+  },
+  "scheduling.accepted_total": {
+    "en": "Accepted offers awaiting balance update: {amount} ({count})",
+    "es-ES": "Ofertas aceptadas pendientes de actualizar el saldo: {amount} ({count})"
+  },
+  "scheduling.pending_total": {
+    "en": "Offers awaiting confirmation: {amount} ({count})",
+    "es-ES": "Ofertas pendientes de confirmación: {amount} ({count})"
+  },
+  "scheduling.pending": {
+    "en": "Scheduled clause buyouts ({count})",
+    "es-ES": "Compras por cláusula programadas ({count})"
+  },
+  "scheduling.total": {
+    "en": "Scheduled clause purchases: {amount} ({count})",
+    "es-ES": "Compras por cláusula programadas: {amount} ({count})"
+  },
+  "scheduling.cancelled_ok": {
+    "en": "Scheduled purchase cancelled.",
+    "es-ES": "Se ha cancelado la compra programada."
+  },
+  "scheduling.too_late": {
+    "en": "Cancellation was too late; the purchase may already have been sent. Check its outcome.",
+    "es-ES": "La cancelación ha llegado tarde. Puede que se haya enviado la compra. Comprueba el resultado."
+  },
+  "scheduling.clause": {
+    "en": "Clause purchase",
+    "es-ES": "Compra por cláusula"
+  },
+  "scheduling.offer": {
+    "en": "Offer",
+    "es-ES": "Oferta"
+  },
+  "finance.last_check": {
+    "en": "Standings last checked {date}",
+    "es-ES": "Última comprobación de la clasificación: {date}"
+  },
+  "finance.net": {
+    "en": "Total income − total expenses = balance: {amount}",
+    "es-ES": "Saldo tras restar los gastos totales de los ingresos totales: {amount}"
+  },
+  "finance.unknown_transfers": {
+    "en": "Transfer type (clause or market) couldn't be verified for {sales} of sales and {buys} of purchases. These amounts are still included in the totals.",
+    "es-ES": "No se ha podido verificar si las ventas por {sales} y las compras por {buys} fueron por cláusula o en el mercado. Ambos importes están incluidos en los totales."
+  },
+  "finance.current": {
+    "en": "Current balance",
+    "es-ES": "Saldo actual"
+  },
+  "notify.bell_zero": {
+    "en": "Notifications (0 unread)",
+    "es-ES": "Notificaciones (ninguna sin leer)"
+  },
+  "notify.bell_one": {
+    "en": "Notifications (1 unread)",
+    "es-ES": "Notificaciones (1 sin leer)"
+  },
+  "notify.bell_many": {
+    "en": "Notifications ({count} unread)",
+    "es-ES": "Notificaciones ({count} sin leer)"
+  },
+  "notify.unread_one": {
+    "en": "1 unread notification",
+    "es-ES": "1 notificación sin leer"
+  },
+  "notify.unread_many": {
+    "en": "{count} unread notifications",
+    "es-ES": "{count} notificaciones sin leer"
+  },
+  "stat.position_missing": {
+    "en": "Position unavailable",
+    "es-ES": "Posición no disponible"
+  },
+  "stat.select_round": {
+    "en": "Select a played round",
+    "es-ES": "Selecciona una jornada disputada"
+  },
+  "stat.published_team": {
+    "en": "Published dream team",
+    "es-ES": "Once ideal publicado"
+  },
+  "stat.official": {
+    "en": "Official Best XI",
+    "es-ES": "Once ideal oficial"
+  },
+  "stat.refresh_history": {
+    "en": "Refresh history",
+    "es-ES": "Actualizar historial"
+  },
+  "stat.add_premium": {
+    "en": "Add to the premium",
+    "es-ES": "Aumentar el recargo"
+  },
+  "stat.ranks": {
+    "en": "Show ranks",
+    "es-ES": "Mostrar puestos"
+  },
+  "stat.subs_locked": {
+    "en": "Substitutions locked",
+    "es-ES": "Sustituciones bloqueadas"
+  },
+  "stat.versus": {
+    "en": "vs",
+    "es-ES": "contra"
+  },
+  "finance.rewards": {
+    "en": "Configured rewards — per point: {point}; ranking pool: {pool}; ranking mode: {mode}; MVP: {mvp}; Best XI player: {xi}.",
+    "es-ES": "Primas configuradas: {point} por punto, {pool} a repartir por puesto (orden: {mode}), {mvp} por el MVP y {xi} por jugador del once ideal."
+  },
+  "lineup.xi_short": {
+    "en": "XI",
+    "es-ES": "Once"
+  },
+  "lineup.subs_short": {
+    "en": "Bench",
+    "es-ES": "Banquillo"
+  },
+  "lineup.avg_rounds": {
+    "en": "Avg ({rounds})",
+    "es-ES": "Media ({rounds})"
+  },
+  "lineup.picker_rounds": {
+    "en": "Select a player to switch. Average uses the last {used} completed rounds (requested {requested}).",
+    "es-ES": "Selecciona el jugador que quieres cambiar. La media se calcula con las últimas {used} jornadas terminadas de las {requested} solicitadas."
+  },
+  "offer.invalid": {
+    "en": "Please enter a valid offer amount.",
+    "es-ES": "Introduce un importe válido para la oferta."
+  },
+  "offer.expired": {
+    "en": "Availability checks expired before they completed. Refresh to verify your current roster, funds and offers.",
+    "es-ES": "Las comprobaciones han caducado. Actualiza para verificar la plantilla, los fondos y las ofertas actuales."
+  },
+  "offer.capacity": {
+    "en": "Roster capacity cannot be verified. Refresh the data before buying another player.",
+    "es-ES": "No se han podido verificar las plazas de la plantilla. Actualiza antes de fichar a otro jugador."
+  },
+  "offer.clause_capacity": {
+    "en": "Your effective roster is at the league maximum. Pending clause arrivals also consume roster capacity. Sell a player first, then refresh before exercising another clause.",
+    "es-ES": "Tu plantilla ha alcanzado el máximo permitido. Los fichajes por cláusula pendientes también ocupan plaza. Vende a un jugador y actualiza antes de pagar otra cláusula."
+  },
+  "offer.context": {
+    "en": "Acquisition verification unavailable: player, login, or championship context missing.",
+    "es-ES": "No se ha podido verificar la compra. Faltan los datos del jugador, de la sesión o de la liga."
+  },
+  "offer.existing": {
+    "en": "Could not verify your existing bid on this player. Please refresh and try again.",
+    "es-ES": "No se ha podido verificar tu puja por este jugador. Actualiza y vuelve a intentarlo."
+  },
+  "offer.no_capacity": {
+    "en": "Roster capacity cannot be verified because pending clause transfers are unavailable. Refresh before buying another player.",
+    "es-ES": "Faltan los traspasos por cláusula pendientes para comprobar las plazas libres. Actualiza antes de comprar otro jugador."
+  },
+  "offer.api_limit": {
+    "en": "API bidding limit is unverified.",
+    "es-ES": "No se ha podido verificar el límite de puja de Futmondo."
+  },
+  "offer.over_limit": {
+    "en": "Amount exceeds the API bidding limit.",
+    "es-ES": "El importe supera el límite de puja de Futmondo."
+  },
+  "offer.verify": {
+    "en": "Acquisition verification unavailable. Please refresh and try again.",
+    "es-ES": "No se ha podido verificar la compra. Actualiza y vuelve a intentarlo."
+  },
+  "sale.confirmed": {
+    "en": "Player sold to LigaRadar / Mercado.",
+    "es-ES": "Has vendido el jugador al mercado."
+  },
+  "sale.uncertain": {
+    "en": "The sale could not be confirmed. Refresh your roster and funds before trying again.",
+    "es-ES": "No se ha podido confirmar la venta. Actualiza la plantilla y el saldo antes de volver a intentarlo."
+  },
+  "table.transfer_partial": {
+    "en": "Some older transfers could not be loaded; the displayed history is incomplete.",
+    "es-ES": "Faltan traspasos antiguos. El historial que se muestra está incompleto."
+  },
+  "table.transfer_order": {
+    "en": "All available league transfers, newest first.",
+    "es-ES": "Traspasos de la liga disponibles, del más reciente al más antiguo."
+  },
+  "table.photo": {
+    "en": "Photo",
+    "es-ES": "Foto"
+  },
+  "table.offers_others": {
+    "en": "Offers by Others",
+    "es-ES": "Ofertas de otros equipos"
+  },
+  "table.market_price": {
+    "en": "Market Price",
+    "es-ES": "Precio de mercado"
+  },
+  "table.effective_price": {
+    "en": "Effective Market Price",
+    "es-ES": "Precio efectivo de mercado"
+  },
+  "table.trend": {
+    "en": "Trend",
+    "es-ES": "Variación"
+  },
+  "table.trend_pct": {
+    "en": "Trend (%)",
+    "es-ES": "Variación (%)"
+  },
+  "table.valuation": {
+    "en": "Valuation",
+    "es-ES": "Valor de mercado"
+  },
+  "table.clause_price": {
+    "en": "Clause Price",
+    "es-ES": "Cláusula"
+  },
+  "table.suggested": {
+    "en": "Suggested Clause",
+    "es-ES": "Cláusula sugerida"
+  },
+  "table.start": {
+    "en": "Availability Start",
+    "es-ES": "Disponible desde"
+  },
+  "table.expires": {
+    "en": "Listing expires",
+    "es-ES": "Fin de la venta"
+  },
+  "table.arrival": {
+    "en": "Clause Transfer Date",
+    "es-ES": "Fecha de incorporación por cláusula"
+  },
+  "table.user": {
+    "en": "User",
+    "es-ES": "Usuario"
+  },
+  "table.in_market": {
+    "en": "In market",
+    "es-ES": "En venta"
+  },
+  "table.latest": {
+    "en": "Latest 5",
+    "es-ES": "Últimas 5 jornadas"
+  },
+  "table.avg": {
+    "en": "Avg Points",
+    "es-ES": "Media de puntos"
+  },
+  "table.home_avg": {
+    "en": "Home Avg",
+    "es-ES": "Media en casa"
+  },
+  "table.away_avg": {
+    "en": "Away Avg",
+    "es-ES": "Media fuera"
+  },
+  "table.last_avg": {
+    "en": "Avg Last 5",
+    "es-ES": "Media de las últimas 5"
+  },
+  "table.played": {
+    "en": "Played",
+    "es-ES": "Partidos jugados"
+  },
+  "table.sum_last": {
+    "en": "Sum last 5",
+    "es-ES": "Total de las últimas 5"
+  },
+  "table.paid": {
+    "en": "Acquisition Price",
+    "es-ES": "Precio de compra"
+  },
+  "table.ratio": {
+    "en": "Clause / market value",
+    "es-ES": "Cláusula / valor de mercado"
+  },
+  "table.selling": {
+    "en": "Selling by",
+    "es-ES": "Precio de venta"
+  },
+  "table.status": {
+    "en": "Status",
+    "es-ES": "Estado"
+  },
+  "table.value": {
+    "en": "Value",
+    "es-ES": "Valor"
+  },
+  "table.team_owner": {
+    "en": "Team owner",
+    "es-ES": "Equipo propietario"
+  },
+  "official.market.clause": {
+    "en": "{buyer} has paid the clause {player} in the championship {community}.",
+    "es-ES": "{buyer} ha pagado la claúsula de {player} en el campeonato {community}."
+  },
+  "official.market.placeBid": {
+    "en": "{buyer} has made you an offer on {player} in the championship {community}.",
+    "es-ES": "{buyer} te ha hecho una oferta sobre {player} en el campeonato {community}."
+  },
+  "official.market.rejectBid": {
+    "en": "{buyer} has rejected your offer {money} with {player} in the championship {community}.",
+    "es-ES": "{buyer} ha rechazado tu oferta de {money} por {player} en el campeonato {community}."
+  },
+  "official.market.acceptBid": {
+    "en": "{seller} has accepted your offer {player} in the championship {community}.",
+    "es-ES": "{seller} ha aceptado tu oferta por {player} en el campeonato {community}."
+  },
+  "official.points.close": {
+    "en": "You can now check your team points of the day {roundNumber} in the championship {championship}",
+    "es-ES": "Ya puedes consultar los puntos de tu equipo de la jornada {roundNumber} en el campeonato {championship}"
+  },
+  "official.championship.newUser": {
+    "en": "{user} has joined the championship {championship} .",
+    "es-ES": "{user} se ha incorporado al campeonato {championship}."
+  },
+  "official.championship.exitUser": {
+    "en": "{user} has left the {championship} championship.",
+    "es-ES": "{user} ha abandonado el campeonato {championship}."
+  },
+  "official.championship.removeUser": {
+    "en": "{user} ha sido expulsado del campeonato {championship}.",
+    "es-ES": "{user} ha sido expulsado del campeonato {championship}."
+  },
+  "official.championship.restart": {
+    "en": "An administrator has restarted {championship} championship.",
+    "es-ES": "Un administrador ha reiniciado el campeonato {championship}."
+  },
+  "official.championship.roundChange": {
+    "en": "Begins the new round of {championship} championship.",
+    "es-ES": "Comienza la nueva ronda del campeonato {championship}."
+  },
+  "official.championship.delete": {
+    "en": "{admin} has deleted the championship {championship}",
+    "es-ES": "{admin} ha eliminado el campeonato {championship}"
+  },
+  "official.championship.userteamRename": {
+    "en": "The team {userTeam} is now called {newName} in the championship {championship}",
+    "es-ES": "El equipo {userTeam} se llama ahora {newName} en el campeonato {championship}"
+  },
+  "official.championship.invite": {
+    "en": "{inviter} has invited you to the championship {championship}",
+    "es-ES": "{inviter} te ha invitado al campeonato {championship}"
+  },
+  "official.championship.bonus": {
+    "en": "{admin} has changed the bonuns in the championship {championship}",
+    "es-ES": "{admin} ha modificado las primas del campeonato {championship}"
+  },
+  "official.championship.configMarket": {
+    "en": "{admin} has changed the market {championship} championship",
+    "es-ES": "{admin} ha modificado el mercado del campeonato {championship}"
+  },
+  "official.championship.start": {
+    "en": "The championship {championship} will begin. Luck.!",
+    "es-ES": "El campeonato {championship} va a comenzar. Suerte!"
+  },
+  "official.championship.finished": {
+    "en": "The championship {championship} has ended and prizes have been distributed",
+    "es-ES": "El campeonato {championship} ha finalizado y se han repartido los premios"
+  },
+  "notification.original_es": {
+    "en": "Original in Spanish",
+    "es-ES": "Original en español"
+  },
+  "notification.source_unknown": {
+    "en": "Original text from Futmondo (language unspecified)",
+    "es-ES": "Texto original de Futmondo (idioma sin especificar)"
+  },
+  "notification.event": {
+    "en": "Futmondo event: {type} ({action})",
+    "es-ES": "Evento de Futmondo: {type} ({action})"
+  },
+  "plot.one_transfer": {
+    "en": "1 transfer",
+    "es-ES": "1 traspaso"
+  },
+  "plot.many_transfers": {
+    "en": "{count} transfers",
+    "es-ES": "{count} traspasos"
+  },
+  "plot.single_owned": {
+    "en": "1 owned player",
+    "es-ES": "1 jugador en plantilla"
+  },
+  "plot.owned_count": {
+    "en": "{count} owned players",
+    "es-ES": "{count} jugadores en plantilla"
+  },
+  "plot.before_round": {
+    "en": "Before round {round}",
+    "es-ES": "Antes de la jornada {round}"
+  },
+  "plot.rank_value": {
+    "en": "Cumulative rank: {value}",
+    "es-ES": "Puesto acumulado: {value}"
+  },
+  "plot.points_value": {
+    "en": "Cumulative points: {value}",
+    "es-ES": "Puntos acumulados: {value}"
+  },
+  "plot.date_range": {
+    "en": "{start} – {end}",
+    "es-ES": "Del {start} al {end}"
+  },
+  "card.avg": {
+    "en": "Avg {average}",
+    "es-ES": "Media: {average}"
+  },
+  "preflight.funds": {
+    "en": "Amount exceeds verified spendable funds ({available} available). Lower the amount or free up funds.",
+    "es-ES": "El importe supera los fondos disponibles ({available}). Reduce la oferta o libera fondos."
+  },
+  "preflight.minimum": {
+    "en": "Your bid must be at least {minimum} (the current market/listing minimum).",
+    "es-ES": "Tu puja debe ser de al menos {minimum}, el mínimo actual del mercado para este jugador."
+  },
+  "preflight.blocked": {
+    "en": "Acquisition blocked.",
+    "es-ES": "No se puede realizar la compra."
+  },
+  "table.clause_expiry": {
+    "en": "Clause Expiration",
+    "es-ES": "Vencimiento de la cláusula"
+  },
+  "table.bids": {
+    "en": "Bids",
+    "es-ES": "Pujas"
+  },
+  "table.my_offer": {
+    "en": "My Offer",
+    "es-ES": "Mi oferta"
+  },
+  "card.change_na": {
+    "en": "Change unavailable",
+    "es-ES": "Variación no disponible"
+  },
+  "card.change_percent": {
+    "en": "{amount} ({percent}%)",
+    "es-ES": "{amount} ({percent} %)"
+  },
+  "card.change_up_percent": {
+    "en": "+{amount} ({percent}%)",
+    "es-ES": "+{amount} ({percent} %)"
+  },
+  "rivals.cash": {
+    "en": "Cash balance",
+    "es-ES": "Saldo en efectivo"
+  },
+  "rivals.value": {
+    "en": "Current squad value",
+    "es-ES": "Valor actual de la plantilla"
+  },
+  "rivals.opening_subtract": {
+    "en": "Starting cash (subtract)",
+    "es-ES": "Saldo inicial (se resta)"
+  },
+  "rivals.sales": {
+    "en": "Completed sales",
+    "es-ES": "Ventas completadas"
+  },
+  "rivals.costs": {
+    "en": "Matched purchase costs (subtract)",
+    "es-ES": "Coste de compra de los jugadores vendidos (se resta)"
+  },
+  "rivals.fees": {
+    "en": "Related fees (subtract)",
+    "es-ES": "Comisiones asociadas (se restan)"
+  },
+  "offer.current_bid_warning": {
+    "en": "Offer is below the current bid.",
+    "es-ES": "La oferta es inferior a la puja actual."
+  },
+  "awards.waiting": {
+    "en": "Waiting for the league competition and season before reading saved awards.",
+    "es-ES": "Se están identificando la competición y la temporada para consultar los premios guardados."
+  },
+  "lineup.calculating": {
+    "en": "Calculating…",
+    "es-ES": "Calculando…"
+  },
+  "awards.unconfirmed": {
+    "en": "Coverage of earlier round awards is unconfirmed.",
+    "es-ES": "Aún no se ha confirmado si están completos los premios de jornadas anteriores."
+  },
+  "lineup.kickoff_passed": {
+    "en": "A selected player has reached kickoff.",
+    "es-ES": "El partido de uno de los jugadores seleccionados ya ha empezado."
+  },
+  "lineup.check_both": {
+    "en": "Checking both players with Futmondo…",
+    "es-ES": "Comprobando los dos jugadores en Futmondo…"
+  },
+  "lineup.sub_rejected": {
+    "en": "Futmondo rejected the substitution.",
+    "es-ES": "Futmondo ha rechazado la sustitución."
+  },
+  "lineup.sub_verified": {
+    "en": "Substitution verified.",
+    "es-ES": "Sustitución verificada."
+  },
+  "lineup.sub_uncertain": {
+    "en": "The result is uncertain. Check the official lineup again.",
+    "es-ES": "No se ha podido confirmar el resultado. Vuelve a comprobar la alineación oficial."
+  },
+  "lineup.saving_schedule": {
+    "en": "A lineup save is in progress. Wait for it to finish before replacing the schedule.",
+    "es-ES": "Se está guardando la alineación. Espera a que termine antes de sustituir la programación."
+  },
+  "lineup.kickoff_needed": {
+    "en": "A published kickoff is needed to optimize this lineup. Your draft is retained.",
+    "es-ES": "Hace falta un horario de inicio publicado para optimizar la alineación. Se conserva tu borrador."
+  },
+  "lineup.verify_scheduled": {
+    "en": "A scheduled save is being verified. Check its status before cancelling.",
+    "es-ES": "Se está verificando un envío programado. Comprueba su estado antes de cancelarlo."
+  },
+  "lineup.arrivals_changed": {
+    "en": "Arrival details changed. Optimize again to review the new times.",
+    "es-ES": "Han cambiado los horarios de incorporación. Vuelve a optimizar para revisarlos."
+  },
+  "lineup.calculate_changed": {
+    "en": "Best XI calculation cancelled because the settings changed. Press Optimize to calculate again.",
+    "es-ES": "Se ha cancelado el cálculo del mejor once porque han cambiado los ajustes. Pulsa «Optimizar» para repetirlo."
+  },
+  "lineup.calculate_failed": {
+    "en": "Best XI calculation failed. Your draft is retained.",
+    "es-ES": "No se ha podido calcular el mejor once. Se conserva tu borrador."
+  },
+  "lineup.wait_calendar": {
+    "en": "Best XI is waiting for the completed-round schedule.",
+    "es-ES": "Para calcular el mejor once falta el calendario de jornadas terminadas."
+  },
+  "lineup.wait_squad": {
+    "en": "Best XI is waiting for the current squad and lineup to load.",
+    "es-ES": "La plantilla y la alineación deben cargarse antes de calcular el mejor once."
+  },
+  "lineup.wait_arrivals": {
+    "en": "Best XI is waiting for verified arrival details.",
+    "es-ES": "Para calcular el mejor once falta verificar las altas pendientes."
+  },
+  "lineup.wait_departures": {
+    "en": "Best XI is waiting for verified clause departure details.",
+    "es-ES": "Para calcular el mejor once falta verificar las bajas por cláusula."
+  },
+  "lineup.calculate": {
+    "en": "Calculating Best XI + bench…",
+    "es-ES": "Calculando el mejor once y el banquillo…"
+  },
+  "lineup.cancel_unknown": {
+    "en": "Cancellation could not be verified.",
+    "es-ES": "No se ha podido verificar la cancelación."
+  },
+  "lineup.undone": {
+    "en": "Changes undone. Restored the latest lineup loaded from or successfully saved to LigaRadar.",
+    "es-ES": "Se han deshecho los cambios. Se ha restaurado la última alineación cargada o guardada en LigaRadar."
+  },
+  "lineup.check_squad": {
+    "en": "Checking the official lineup and current squad…",
+    "es-ES": "Comprobando la alineación oficial y la plantilla actual…"
+  },
+  "lineup.load_failed": {
+    "en": "Could not load current lineup.",
+    "es-ES": "No se ha podido cargar la alineación actual."
+  },
+  "lineup.departures_changed": {
+    "en": "Departure eligibility changed before calculation. Press Optimize to calculate again.",
+    "es-ES": "Ha cambiado la disponibilidad de los jugadores que salen. Pulsa «Optimizar» para repetir el cálculo."
+  },
+  "lineup.bench_disabled": {
+    "en": "Full outfield bench coverage is unavailable because substitutes are disabled in this league. Uncheck the coverage option to optimize. Your draft is retained.",
+    "es-ES": "Tu liga no permite suplentes. Desmarca la opción de cubrir todas las posiciones de campo para optimizar. Se conserva tu borrador."
+  },
+  "lineup.consent_failed": {
+    "en": "Futmondo access could not be secured for scheduling.",
+    "es-ES": "No se ha podido habilitar el acceso a Futmondo para programar la alineación."
+  },
+  "lineup.unconfirmed": {
+    "en": "LigaRadar did not confirm the requested lineup. Your draft is retained; no automatic retry was sent.",
+    "es-ES": "LigaRadar no ha confirmado la alineación. Se conserva tu borrador y el envío no se ha repetido."
+  },
+  "lineup.cleared": {
+    "en": "Lineup cleared. Select players or use Optimize to start over.",
+    "es-ES": "Has vaciado la alineación. Elige jugadores o pulsa «Optimizar» para empezar de nuevo."
+  },
+  "lineup.scheduled": {
+    "en": "Lineup scheduled.",
+    "es-ES": "Alineación programada."
+  },
+  "lineup.no_rounds": {
+    "en": "No completed rounds are available for this calculation.",
+    "es-ES": "No hay jornadas terminadas disponibles para este cálculo."
+  },
+  "lineup.prepare": {
+    "en": "Preparing Best XI + bench…",
+    "es-ES": "Preparando el mejor once y el banquillo…"
+  },
+  "lineup.saved": {
+    "en": "Saved to LigaRadar and verified.",
+    "es-ES": "Alineación guardada en LigaRadar y verificada."
+  },
+  "lineup.saving": {
+    "en": "Saving lineup to LigaRadar…",
+    "es-ES": "Guardando la alineación en LigaRadar…"
+  },
+  "lineup.schedule_unknown": {
+    "en": "Schedule confirmation was lost. Check the scheduled lineup status before trying again.",
+    "es-ES": "No se ha recibido la confirmación. Comprueba el estado de la alineación programada antes de volver a intentarlo."
+  },
+  "lineup.schedule_superseded": {
+    "en": "The existing schedule saved a lineup after this preview was built. Optimize again before replacing it.",
+    "es-ES": "Se ha enviado una alineación programada después de generar esta vista previa. Vuelve a optimizar antes de sustituirla."
+  },
+  "lineup.schedule_failed": {
+    "en": "The lineup could not be scheduled. Check the current league context.",
+    "es-ES": "No se ha podido programar la alineación. Comprueba la liga seleccionada."
+  },
+  "lineup.schedule_changed": {
+    "en": "The lineup inputs changed. Review the current squad and arrival times before scheduling.",
+    "es-ES": "Han cambiado los datos de la alineación. Revisa la plantilla y las horas de llegada antes de programarla."
+  },
+  "lineup.formation_locked": {
+    "en": "This formation is locked or unavailable.",
+    "es-ES": "La formación está bloqueada o no está disponible."
+  },
+  "lineup.dirty": {
+    "en": "Unsaved lineup changes.",
+    "es-ES": "Hay cambios sin guardar en la alineación."
+  },
+  "lineup.verifying": {
+    "en": "Verifying saved lineup…",
+    "es-ES": "Verificando la alineación guardada…"
+  },
+  "lineup.wait_save": {
+    "en": "Wait for the lineup save to finish before calculating Best XI.",
+    "es-ES": "Espera a que se guarde la alineación antes de calcular el mejor once."
+  },
+  "lineup.no_checks": {
+    "en": "No more lineup checks before kickoff",
+    "es-ES": "Ya no quedan comprobaciones de alineación antes del partido"
+  },
+  "lineup.opens_in": {
+    "en": "Lineup check opens in",
+    "es-ES": "Podrás comprobar la alineación dentro de"
+  },
+  "finance.coverage_ownership": {
+    "en": "Some historical Best XI/MVP recipients or their eligibility are unverified. Missing evidence can leave rewards out of the wealth estimate.",
+    "es-ES": "Falta confirmar quién recibió algunos premios al mejor once o al MVP, o si cumplía los requisitos. La estimación del patrimonio puede omitir esos premios."
+  },
+  "finance.coverage_season": {
+    "en": "The retrieved transaction history is not verified as complete for the season.",
+    "es-ES": "Falta confirmar que el historial de operaciones abarque toda la temporada."
+  },
+  "finance.coverage_private": {
+    "en": "Private or manual cash adjustments are not visible in the public transfer history.",
+    "es-ES": "Los ajustes de saldo privados o manuales no aparecen en el historial público de fichajes."
+  },
+  "finance.coverage_eligibility": {
+    "en": "Some historical reward eligibility assumes the team had sufficient starting cash; this is unverified.",
+    "es-ES": "Al calcular algunos premios se ha supuesto que el equipo tenía saldo suficiente al inicio de la jornada. Falta comprobarlo."
+  },
+  "finance.coverage_scores": {
+    "en": "Some historical round scores are missing, so their point rewards cannot be fully reconstructed.",
+    "es-ES": "Faltan puntuaciones de algunas jornadas y no se pueden reconstruir todas las primas por puntos."
+  },
+  "finance.coverage_standings": {
+    "en": "Historical standings or supported position reward rules are missing.",
+    "es-ES": "Faltan clasificaciones históricas o reglas compatibles para calcular las primas por posición."
+  },
+  "finance.coverage_overlap": {
+    "en": "Some recorded reward payments cannot yet be linked to a round; overlapping estimates are excluded.",
+    "es-ES": "Aún hay premios registrados sin una jornada asignada. Se excluyen las estimaciones que podrían duplicarlos."
+  },
+  "finance.coverage_opening": {
+    "en": "Starting or reset cash allocations need reconciliation; unresolved allocations are excluded from cash.",
+    "es-ES": "Quedan por conciliar asignaciones de saldo inicial o de reinicios de liga. El saldo mostrado las excluye hasta que se aclaren."
+  },
+  "finance.coverage_transfers": {
+    "en": "The transfer history source is unavailable; complete cash activity and trading profit cannot be established.",
+    "es-ES": "El historial de fichajes no está disponible. No se pueden determinar todos los movimientos de saldo ni el beneficio por compraventa."
+  },
+  "finance.coverage_awards": {
+    "en": "Some official round awards are still missing.",
+    "es-ES": "Aún faltan algunos premios oficiales de jornada."
+  },
+  "finance.coverage_positions": {
+    "en": "Some position rewards lack historical standings or a confirmed payment.",
+    "es-ES": "Para algunas primas por posición falta la clasificación de la jornada o la confirmación del pago."
+  },
+  "finance.coverage_reconcile": {
+    "en": "Some point rewards await score, eligibility or payment reconciliation.",
+    "es-ES": "En algunas primas por puntos queda por comprobar la puntuación, el derecho a la prima o el pago."
+  },
+  "finance.coverage_dates": {
+    "en": "Some reward dates cannot be established from the saved round publication history.",
+    "es-ES": "El historial guardado de publicación de jornadas no permite determinar la fecha de algunos premios."
+  },
+  "finance.coverage_membership": {
+    "en": "Historical position rewards assume the known league membership also applied to those rounds.",
+    "es-ES": "Al calcular las primas por posición se ha supuesto que en esas jornadas participaban los equipos que constan en la liga."
+  },
+  "finance.coverage_rule": {
+    "en": "The point reward rule is unavailable.",
+    "es-ES": "No se conoce la regla para calcular las primas por puntos."
+  },
+  "finance.coverage_split": {
+    "en": "Recorded Best XI/MVP cash is retained, but its split between the two rewards is unverified.",
+    "es-ES": "El saldo incluye el pago registrado por el mejor once y el MVP. Falta confirmar cuánto corresponde a cada premio."
+  },
+  "finance.coverage_income": {
+    "en": "Some recorded income has an unknown reward type; overlapping estimates are excluded.",
+    "es-ES": "En algunos ingresos registrados se desconoce el tipo de premio. Se excluyen las estimaciones que podrían duplicarlos."
+  },
+  "finance.coverage_recorded": {
+    "en": "Reconstructed cash differs from the recorded balance; no balancing adjustment is invented.",
+    "es-ES": "El saldo reconstruido difiere del registrado. La diferencia se muestra sin aplicar ajustes."
+  },
+  "finance.coverage_rules": {
+    "en": "Historical rewards use the available league rules; past rule changes are unverified.",
+    "es-ES": "Los premios históricos se calculan con las reglas disponibles de la liga. Falta confirmar si antes eran distintas."
+  },
+  "finance.wealth_formula": {
+    "en": "Cash plus squad value minus starting cash",
+    "es-ES": "Saldo más valor de la plantilla menos saldo inicial"
+  },
+  "finance.trading_formula": {
+    "en": "Retrieved completed sales minus their purchase costs and related fees",
+    "es-ES": "Ingresos de las ventas registradas menos el coste de compra de esos jugadores y las comisiones"
+  },
+  "finance.incomplete_income": {
+    "en": "Pending or unresolved bonuses do not replace the known income shown here.",
+    "es-ES": "Los ingresos que se muestran aquí incluyen únicamente las primas confirmadas."
+  },
+  "finance.rank_of": {
+    "en": "{position} of {count}",
+    "es-ES": "Puesto {position} de {count}"
+  },
+  "finance.rank_basis": {
+    "en": "By total points (ties share rank)",
+    "es-ES": "Por puntos totales (los empates comparten puesto)"
+  },
+  "finance.rank_position": {
+    "en": "Rank position",
+    "es-ES": "Puesto en la clasificación"
+  },
+  "finance.cash_unavailable": {
+    "en": "Cash balance is unavailable.",
+    "es-ES": "El saldo no está disponible."
+  },
+  "finance.cash_activity_missing": {
+    "en": "Included cash activity contains missing amounts or has not loaded.",
+    "es-ES": "Faltan importes de los movimientos incluidos o todavía no se han cargado."
+  },
+  "finance.squad_missing": {
+    "en": "Current squad valuation is unavailable.",
+    "es-ES": "El valor actual de la plantilla no está disponible."
+  },
+  "finance.opening_missing": {
+    "en": "Starting cash allocation is unavailable.",
+    "es-ES": "No se conoce la asignación de saldo inicial."
+  },
+  "finance.label_match": {
+    "en": "Balance matches recorded cash",
+    "es-ES": "El saldo coincide con el registrado"
+  },
+  "finance.label_estimated": {
+    "en": "Estimated balance",
+    "es-ES": "Saldo estimado"
+  },
+  "lineup.check_at": {
+    "en": "Lineup check opens at {date}. {home} vs {away}.",
+    "es-ES": "Podrás comprobar la alineación el {date}. {home} contra {away}."
+  },
+  "lineup.check_closed": {
+    "en": "No more lineup checks before kickoff. {home} vs {away}.",
+    "es-ES": "Ya no quedan comprobaciones de alineación antes del partido entre {home} y {away}."
+  },
+  "awards.rounds_one": {
+    "en": "1 round",
+    "es-ES": "1 jornada"
+  },
+  "awards.rounds_many": {
+    "en": "{count} rounds",
+    "es-ES": "{count} jornadas"
+  },
+  "awards.appear_one": {
+    "en": "1 appearance",
+    "es-ES": "1 aparición"
+  },
+  "awards.appear_many": {
+    "en": "{count} appearances",
+    "es-ES": "{count} apariciones"
+  },
+  "awards.tie_club_one": {
+    "en": "1 more club tied at {score}.",
+    "es-ES": "Hay otro club empatado con {score}."
+  },
+  "awards.tie_club_many": {
+    "en": "{count} more clubs tied at {score}.",
+    "es-ES": "Hay otros {count} clubes empatados con {score}."
+  },
+  "awards.tie_player_one": {
+    "en": "1 more player tied at {score}.",
+    "es-ES": "Hay otro jugador empatado con {score}."
+  },
+  "awards.tie_player_many": {
+    "en": "{count} more players tied at {score}.",
+    "es-ES": "Hay otros {count} jugadores empatados con {score}."
+  },
+  "awards.missing_one": {
+    "en": "1 round is missing its award selection.",
+    "es-ES": "Faltan los premiados de una jornada."
+  },
+  "awards.missing_many": {
+    "en": "{count} rounds are missing their award selections.",
+    "es-ES": "Faltan los premiados de {count} jornadas."
+  },
+  "awards.unsaved_one": {
+    "en": "1 selection awaits a confirmed save.",
+    "es-ES": "Falta confirmar que se han guardado los premios de una jornada."
+  },
+  "awards.unsaved_many": {
+    "en": "{count} selections await a confirmed save.",
+    "es-ES": "Falta confirmar que se han guardado los premios de {count} jornadas."
+  },
+  "awards.unconfirmed_one": {
+    "en": "1 selection awaits confirmation.",
+    "es-ES": "Los premios de una jornada están pendientes de confirmación."
+  },
+  "awards.unconfirmed_many": {
+    "en": "{count} selections await confirmation.",
+    "es-ES": "Los premios de {count} jornadas están pendientes de confirmación."
+  },
+  "awards.incomplete_one": {
+    "en": "1 selection is incomplete.",
+    "es-ES": "La lista de premiados de una jornada está incompleta."
+  },
+  "awards.incomplete_many": {
+    "en": "{count} selections are incomplete.",
+    "es-ES": "Las listas de premiados de {count} jornadas están incompletas."
+  },
+  "awards.coverage": {
+    "en": "Coverage of earlier round awards is unconfirmed.",
+    "es-ES": "Falta comprobar si se han recogido todos los premios de jornadas anteriores."
+  },
+  "awards.club_xi_one_mvp_one": {
+    "en": "Club unknown for 1 Best XI appearance (1 MVP win).",
+    "es-ES": "Se desconoce el club de un jugador incluido en el mejor once que también ganó el MVP."
+  },
+  "awards.club_xi_many_mvp_one": {
+    "en": "Club unknown for {xi} Best XI appearances (1 MVP win).",
+    "es-ES": "Se desconoce el club en {xi} apariciones en el mejor once, una de ellas con premio al MVP."
+  },
+  "awards.club_xi_one_mvp_many": {
+    "en": "Club unknown for 1 Best XI appearance ({mvp} MVP wins).",
+    "es-ES": "Se desconoce el club en una aparición en el mejor once (premios al MVP: {mvp})."
+  },
+  "awards.club_xi_many_mvp_many": {
+    "en": "Club unknown for {xi} Best XI appearances ({mvp} MVP wins).",
+    "es-ES": "Se desconoce el club en {xi} apariciones en el mejor once (premios al MVP: {mvp})."
+  },
+  "awards.confirmed": {
+    "en": "Confirmed rounds",
+    "es-ES": "Jornadas confirmadas"
+  },
+  "awards.xi_players": {
+    "en": "Best XI players",
+    "es-ES": "Jugadores del mejor once"
+  },
+  "awards.xi_clubs": {
+    "en": "Best XI clubs",
+    "es-ES": "Clubes del mejor once"
+  },
+  "awards.xi_identified": {
+    "en": "Identified Best XI clubs",
+    "es-ES": "Clubes identificados del mejor once"
+  },
+  "awards.mvp_identified": {
+    "en": "Identified clubs with an MVP",
+    "es-ES": "Clubes identificados con algún MVP"
+  },
+  "awards.mvp_clubs": {
+    "en": "Clubs with an MVP",
+    "es-ES": "Clubes con algún MVP"
+  },
+  "awards.winners": {
+    "en": "MVP winners",
+    "es-ES": "Ganadores del MVP"
+  },
+  "awards.player_share": {
+    "en": "Round share is the percentage of confirmed rounds in which a player made the Best XI. Each MVP win is also a Best XI appearance.",
+    "es-ES": "El porcentaje de jornadas indica en cuántas de las jornadas confirmadas entró el jugador en el mejor once. Cada MVP cuenta también como una aparición en el mejor once."
+  },
+  "awards.club_share": {
+    "en": "Each selected player counts as one Best XI appearance for their club that round. Round share is the percentage of confirmed rounds in which the club had at least one player in the Best XI.",
+    "es-ES": "Cada jugador elegido suma una aparición en el mejor once para su club. El porcentaje indica en cuántas de las jornadas confirmadas tuvo el club al menos un jugador en el mejor once."
+  },
+  "awards.xi_leaders": {
+    "en": "Most Best XI appearances",
+    "es-ES": "Más apariciones en el mejor once"
+  },
+  "awards.mvp_leaders": {
+    "en": "Most MVP wins",
+    "es-ES": "Más premios al MVP"
+  },
+  "awards.all_clubs": {
+    "en": "All award-winning clubs",
+    "es-ES": "Todos los clubes con premios"
+  },
+  "awards.all_players": {
+    "en": "All award winners",
+    "es-ES": "Todos los jugadores premiados"
+  },
+  "card.ownership": {
+    "en": "Ownership: {owner} · {listing}",
+    "es-ES": "Propietario: {owner} · {listing}"
+  },
+  "card.ownership_asking": {
+    "en": "Ownership: {owner} · {listing} · Asking {amount}",
+    "es-ES": "Propietario: {owner} · {listing} · Precio de venta: {amount}"
+  },
+  "card.ownership_missing": {
+    "en": "Current ownership and market status unavailable",
+    "es-ES": "No se conocen el propietario actual ni la situación del jugador en el mercado"
+  },
+  "card.owner_rival": {
+    "en": "{team} (rival)",
+    "es-ES": "{team} (rival)"
+  },
+  "card.owner_free": {
+    "en": "Free Agent",
+    "es-ES": "Sin equipo"
+  },
+  "card.owner_own": {
+    "en": "Your Squad",
+    "es-ES": "Tu equipo"
+  },
+  "card.owner_other": {
+    "en": "Rival Owned",
+    "es-ES": "Equipo rival"
+  },
+  "card.listed": {
+    "en": "Listed on Market",
+    "es-ES": "En venta"
+  },
+  "card.not_listed": {
+    "en": "Not listed on Market",
+    "es-ES": "Fuera del mercado"
+  },
+  "card.active_bid": {
+    "en": "Your active bid: {amount}",
+    "es-ES": "Tu puja activa: {amount}"
+  },
+  "card.submitted_bid": {
+    "en": "Your submitted offer: {amount}",
+    "es-ES": "Tu oferta enviada: {amount}"
+  },
+  "card.recorded_bid": {
+    "en": "Your last recorded bid: {amount}",
+    "es-ES": "Tu última puja registrada: {amount}"
+  },
+  "card.updated_bid": {
+    "en": "Your bid for {player} was updated to {amount}.",
+    "es-ES": "Has actualizado tu puja por {player} a {amount}."
+  },
+  "card.cancelled_bid": {
+    "en": "Your bid on {player} was cancelled.",
+    "es-ES": "Has cancelado tu puja por {player}."
+  },
+  "card.transfer_scheduled": {
+    "en": "Release clause purchased ({amount}). Transfer scheduled for {date}.",
+    "es-ES": "Cláusula pagada ({amount}). El fichaje se hará efectivo el {date}."
+  },
+  "card.clause_purchased": {
+    "en": "Release clause purchased ({amount})",
+    "es-ES": "Cláusula pagada ({amount})"
+  },
+  "card.clause_locked": {
+    "en": "Release clause locked until {date} ({amount})",
+    "es-ES": "Cláusula bloqueada hasta el {date} ({amount})"
+  },
+  "card.clause_unverified": {
+    "en": "Release clause unavailable ({amount}). Transfer status unverified.",
+    "es-ES": "Cláusula no disponible ({amount}). Falta verificar el estado del traspaso."
+  },
+  "card.add_base": {
+    "en": "Add a percentage of the base asking price",
+    "es-ES": "Añadir un porcentaje al precio de venta inicial"
+  },
+  "card.add_bid": {
+    "en": "Add a percentage of the current bid",
+    "es-ES": "Añadir un porcentaje a la puja actual"
+  },
+  "card.profile_value": {
+    "en": "Profile valuation: {amount}",
+    "es-ES": "Valor en la ficha: {amount}"
+  },
+  "card.saved_values_one": {
+    "en": "1 saved value",
+    "es-ES": "1 valoración guardada"
+  },
+  "card.saved_values_many": {
+    "en": "{count} saved values",
+    "es-ES": "{count} valoraciones guardadas"
+  },
+  "card.round_points": {
+    "en": "{points} pts",
+    "es-ES": "{points} ptos."
+  },
+  "card.empty_total": {
+    "en": "Total points: {total}. Completed-round breakdown is unavailable.",
+    "es-ES": "Puntos totales: {total}. No está disponible el desglose por jornadas finalizadas."
+  },
+  "card.current_only": {
+    "en": "Valuation history unavailable. Current value: {amount}",
+    "es-ES": "El historial de valoraciones no está disponible. Valor actual: {amount}"
+  },
+  "card.not_saved": {
+    "en": "Player history has not been saved yet.",
+    "es-ES": "Todavía no se ha guardado el historial del jugador."
+  },
+  "card.stale": {
+    "en": "Showing saved history; awaiting a newer background observation.",
+    "es-ES": "Se muestra el historial guardado a la espera de la próxima actualización."
+  },
+  "card.last_history": {
+    "en": "Showing the last saved history.",
+    "es-ES": "Se muestra el último historial guardado."
+  },
+  "card.saved_history": {
+    "en": "Showing saved history.",
+    "es-ES": "Se muestra el historial guardado."
+  },
+  "card.error_history": {
+    "en": "Player history could not be read.",
+    "es-ES": "No se ha podido leer el historial del jugador."
+  },
+  "plot.rival_valuation": {
+    "en": "Squad value: {amount}",
+    "es-ES": "Valor de la plantilla: {amount}"
+  },
+  "plot.rival_cash": {
+    "en": "Liquid cash: {amount}",
+    "es-ES": "Saldo disponible: {amount}"
+  },
+  "plot.rival_estimate": {
+    "en": "Estimated balance from transfers through the end date: {amount}. Excludes rewards and adjustments.",
+    "es-ES": "Saldo estimado a partir de los fichajes hasta la fecha final: {amount}. No incluye premios ni ajustes."
+  },
+  "plot.rival_purchases": {
+    "en": "Squad purchases in the selected period: {amount}",
+    "es-ES": "Compras de jugadores en el periodo seleccionado: {amount}"
+  },
+  "plot.rival_volume": {
+    "en": "Transaction volume in the selected period: {amount}",
+    "es-ES": "Volumen de operaciones en el periodo seleccionado: {amount}"
+  },
+  "bulk.value_count": {
+    "en": "Market-value pricing applies to {eligible} of {total} players.",
+    "es-ES": "El precio según el valor de mercado se aplica a {eligible} de los {total} jugadores."
+  },
+  "bulk.value_single": {
+    "en": "Market-value pricing applies to {eligible} of 1 player.",
+    "es-ES": "De un jugador en plantilla, {eligible} cumple los requisitos para aplicar el precio según el valor de mercado."
+  },
+  "bulk.clause_count": {
+    "en": "Closed-clause pricing applies to {eligible} of {total} players.",
+    "es-ES": "El precio según la cláusula bloqueada se aplica a {eligible} de los {total} jugadores."
+  },
+  "bulk.clause_single": {
+    "en": "Closed-clause pricing applies to {eligible} of 1 player.",
+    "es-ES": "De un jugador en plantilla, {eligible} cumple los requisitos para aplicar el precio según la cláusula bloqueada."
+  },
+  "bulk.open_one": {
+    "en": "Left out 1 player with an open clause.",
+    "es-ES": "Se ha excluido a un jugador con la cláusula abierta."
+  },
+  "bulk.open_many": {
+    "en": "Left out {count} players with open clauses.",
+    "es-ES": "Se ha excluido a {count} jugadores con la cláusula abierta."
+  },
+  "bulk.transfer_one": {
+    "en": "Left out 1 player with a transfer in progress.",
+    "es-ES": "Se ha excluido a un jugador con un traspaso en curso."
+  },
+  "bulk.transfer_many": {
+    "en": "Left out {count} players with transfers in progress.",
+    "es-ES": "Se ha excluido a {count} jugadores con un traspaso en curso."
+  },
+  "bulk.missing_one": {
+    "en": "Required listing details are unavailable for 1 player.",
+    "es-ES": "Faltan datos para poner en venta a un jugador."
+  },
+  "bulk.missing_many": {
+    "en": "Required listing details are unavailable for {count} players.",
+    "es-ES": "Faltan datos para poner en venta a {count} jugadores."
+  },
+  "bulk.empty": {
+    "en": "No listings to submit.",
+    "es-ES": "No hay jugadores que poner en venta."
+  },
+  "bulk.invalid": {
+    "en": "Enter a premium between 0 and 1000%.",
+    "es-ES": "Introduce un incremento de entre el 0 % y el 1000 %."
+  },
+  "bulk.checking": {
+    "en": "Checking squad eligibility…",
+    "es-ES": "Comprobando qué jugadores se pueden poner en venta…"
+  },
+  "bulk.empty_squad": {
+    "en": "Your squad is empty. No listings to submit.",
+    "es-ES": "Tu plantilla está vacía. No hay jugadores que poner en venta."
+  },
+  "bulk.squad_missing": {
+    "en": "Your full squad is unavailable. Check My Team before listing players.",
+    "es-ES": "No se ha podido consultar la plantilla completa. Revisa Mi equipo antes de poner jugadores en venta."
+  },
+  "bulk.duplicates": {
+    "en": "Your squad contains duplicate player IDs. Check My Team before listing players.",
+    "es-ES": "Hay identificadores de jugador repetidos en tu plantilla. Revisa Mi equipo antes de poner jugadores en venta."
+  },
+  "bulk.base": {
+    "en": "Base: {amount}",
+    "es-ES": "Precio base: {amount}"
+  },
+  "bulk.extra": {
+    "en": "Extra: +{amount}",
+    "es-ES": "Incremento: +{amount}"
+  },
+  "bulk.price": {
+    "en": "Listing: {amount}",
+    "es-ES": "Precio de venta: {amount}"
+  },
+  "bulk.total": {
+    "en": "Total increase: +{amount}",
+    "es-ES": "Incremento total: +{amount}"
+  },
+  "bulk.confirmed_many": {
+    "en": "Futmondo confirmed {confirmed} of {count} requested listings.",
+    "es-ES": "Futmondo ha confirmado {confirmed} de las {count} puestas en venta solicitadas."
+  },
+  "bulk.confirmed_single": {
+    "en": "Futmondo confirmed the requested listing.",
+    "es-ES": "Futmondo ha confirmado la puesta en venta."
+  },
+  "bulk.unconfirmed_single": {
+    "en": "Futmondo has yet to confirm the requested listing.",
+    "es-ES": "Futmondo aún no ha confirmado la puesta en venta."
+  },
+  "bulk.review": {
+    "en": "Unconfirmed for {players}. Check My Team before trying again.",
+    "es-ES": "Pendiente de confirmación: {players}. Revisa Mi equipo antes de volver a intentarlo."
+  },
+  "offer.preset_minimum": {
+    "en": "Add a percentage of the minimum market bid",
+    "es-ES": "Añadir un porcentaje a la puja mínima de mercado"
+  },
+  "offer.preset_saved": {
+    "en": "Add a percentage of the saved minimum market bid",
+    "es-ES": "Añadir un porcentaje a la puja mínima de mercado guardada"
+  },
+  "offer.preset_listed": {
+    "en": "Add a percentage of the listed price",
+    "es-ES": "Añadir un porcentaje al precio de venta"
+  },
+  "squad.next_round": {
+    "en": "Round {round} starts {date}",
+    "es-ES": "La jornada {round} empieza el {date}"
+  },
+  "squad.waiting_round": {
+    "en": "Next round schedule is loading or could not be verified.",
+    "es-ES": "El horario de la próxima jornada está cargándose o no se ha podido confirmar."
+  },
+  "squad.observed": {
+    "en": "Observed: {date}",
+    "es-ES": "Datos observados el {date}"
+  },
+  "squad.left_unconfirmed": {
+    "en": "The scheduled departure time has passed. Futmondo has yet to confirm the departure.",
+    "es-ES": "Ya ha pasado la hora prevista de salida. Futmondo aún no ha confirmado la baja."
+  },
+  "squad.join_unconfirmed": {
+    "en": "The scheduled arrival time has passed. Futmondo has yet to confirm the arrival.",
+    "es-ES": "Ya ha pasado la hora prevista de llegada. Futmondo aún no ha confirmado el alta."
+  },
+  "squad.leaves": {
+    "en": "Leaves: {date}",
+    "es-ES": "Sale el {date}"
+  },
+  "squad.joins": {
+    "en": "Joins: {date}",
+    "es-ES": "Se incorpora el {date}"
+  },
+  "squad.out_count": {
+    "en": "Leaving players ({count})",
+    "es-ES": "Bajas previstas ({count})"
+  },
+  "squad.in_count": {
+    "en": "Incoming players ({count})",
+    "es-ES": "Incorporaciones previstas ({count})"
+  },
+  "squad.out_label": {
+    "en": "Leaving players",
+    "es-ES": "Bajas previstas"
+  },
+  "squad.in_label": {
+    "en": "Incoming players",
+    "es-ES": "Incorporaciones previstas"
+  },
+  "squad.out_none": {
+    "en": "No players leaving through a release clause.",
+    "es-ES": "No hay bajas por pago de cláusula."
+  },
+  "squad.in_none": {
+    "en": "No incoming clause signings.",
+    "es-ES": "No hay incorporaciones por pago de cláusula."
+  },
+  "squad.out_missing": {
+    "en": "Departure time could not be verified",
+    "es-ES": "No se ha podido confirmar la hora de salida"
+  },
+  "squad.in_missing": {
+    "en": "Arrival time could not be verified",
+    "es-ES": "No se ha podido confirmar la hora de llegada"
+  },
+  "squad.early": {
+    "en": "Before round starts",
+    "es-ES": "Antes del inicio de la jornada"
+  },
+  "squad.kickoff": {
+    "en": "At round start",
+    "es-ES": "Al inicio de la jornada"
+  },
+  "squad.later": {
+    "en": "After round starts",
+    "es-ES": "Después del inicio de la jornada"
+  },
+  "squad.unverified": {
+    "en": "Timing unverified",
+    "es-ES": "Horario sin confirmar"
+  },
+  "worker.refresh_page": {
+    "en": "Refresh queued for {page}. Updates appear as the worker publishes them.",
+    "es-ES": "Se ha solicitado la actualización de {page}. Los datos aparecerán a medida que se publiquen."
+  },
+  "source.http": {
+    "en": "Source request unavailable ({ref}). Refresh to retry.",
+    "es-ES": "No se ha podido completar la consulta a la fuente ({ref}). Pulsa Actualizar para volver a intentarlo."
+  },
+  "source.network": {
+    "en": "Connection unavailable ({ref}). Refresh to retry.",
+    "es-ES": "No se ha podido conectar con la fuente ({ref}). Pulsa Actualizar para volver a intentarlo."
+  },
+  "source.parser": {
+    "en": "Source response unavailable ({ref}). Refresh to retry.",
+    "es-ES": "No se ha podido interpretar la respuesta de la fuente ({ref}). Pulsa Actualizar para volver a intentarlo."
+  },
+  "source.schema": {
+    "en": "Source data unavailable ({ref}). Refresh to retry.",
+    "es-ES": "Los datos de origen no están disponibles ({ref}). Pulsa Actualizar para volver a intentarlo."
+  },
+  "source.limit": {
+    "en": "Read limit unavailable ({ref}). Refresh to retry.",
+    "es-ES": "Se ha alcanzado el límite de consultas ({ref}). Pulsa Actualizar para volver a intentarlo."
+  },
+  "source.other": {
+    "en": "Data unavailable ({ref}). Refresh to retry.",
+    "es-ES": "Datos no disponibles ({ref}). Pulsa Actualizar para volver a intentarlo."
+  },
+  "squad.offers": {
+    "en": "Offers for your players ({count})",
+    "es-ES": "Ofertas por tus jugadores ({count})"
+  },
+  "squad.offers_observed_one": {
+    "en": "Offers for your players (1 observed)",
+    "es-ES": "Ofertas por tus jugadores (1 registrada)"
+  },
+  "squad.offers_observed_many": {
+    "en": "Offers for your players ({count} observed)",
+    "es-ES": "Ofertas por tus jugadores ({count} registradas)"
+  },
+  "squad.offers_observed_none": {
+    "en": "Offers for your players (0 observed)",
+    "es-ES": "Ofertas por tus jugadores (ninguna registrada)"
+  },
+  "squad.offers_header": {
+    "en": "Offers for your players",
+    "es-ES": "Ofertas por tus jugadores"
+  },
+  "squad.rival_one": {
+    "en": "1 rival offer",
+    "es-ES": "1 oferta de un rival"
+  },
+  "squad.rival_many": {
+    "en": "{count} rival offers",
+    "es-ES": "{count} ofertas de rivales"
+  },
+  "squad.nonfit": {
+    "en": "Players not fit ({count})",
+    "es-ES": "Jugadores con incidencias ({count})"
+  },
+  "squad.rival_bidder": {
+    "en": "Rival · {team}",
+    "es-ES": "Rival · {team}"
+  },
+  "squad.unknown_bidder": {
+    "en": "Unknown bidder",
+    "es-ES": "Oferente desconocido"
+  },
+  "offer.rejected_old": {
+    "en": "{buyer} rejected your offer for {player} in {league}. The amount was not recorded.",
+    "es-ES": "{buyer} ha rechazado tu oferta por {player} en {league}. No consta el importe."
+  },
+  "calendar.today": {
+    "en": "Today",
+    "es-ES": "Hoy"
+  },
+  "columns.xi_bonus": {
+    "en": "Best XI bonus (€)",
+    "es-ES": "Prima por el mejor once (€)"
+  },
+  "columns.bought": {
+    "en": "Bought Price",
+    "es-ES": "Precio de compra"
+  },
+  "columns.finality": {
+    "en": "Finality",
+    "es-ES": "Confirmación"
+  },
+  "columns.issue": {
+    "en": "Issue",
+    "es-ES": "Incidencia"
+  },
+  "columns.last_fetched": {
+    "en": "Last fetched",
+    "es-ES": "Última consulta"
+  },
+  "columns.mvp_bonus": {
+    "en": "MVP bonus (€)",
+    "es-ES": "Prima por MVP (€)"
+  },
+  "columns.pivot_status": {
+    "en": "Pivot Status",
+    "es-ES": "Estado del desglose"
+  },
+  "columns.points_bonus": {
+    "en": "Points bonus (€)",
+    "es-ES": "Prima por puntos (€)"
+  },
+  "columns.rank_bonus": {
+    "en": "Position bonus (€)",
+    "es-ES": "Prima por posición (€)"
+  },
+  "columns.profit": {
+    "en": "Profit",
+    "es-ES": "Beneficio"
+  },
+  "columns.rank": {
+    "en": "Rank",
+    "es-ES": "Puesto"
+  },
+  "columns.fees": {
+    "en": "Related fees",
+    "es-ES": "Comisiones"
+  },
+  "columns.round_share": {
+    "en": "Round share",
+    "es-ES": "Porcentaje de jornadas"
+  },
+  "columns.saved": {
+    "en": "Saved status",
+    "es-ES": "Estado de guardado"
+  },
+  "columns.selection": {
+    "en": "Selection",
+    "es-ES": "Selección"
+  },
+  "columns.sold": {
+    "en": "Sold Price",
+    "es-ES": "Precio de venta"
+  },
+  "columns.fantasy_team": {
+    "en": "User Team",
+    "es-ES": "Equipo de la liga"
+  },
+  "columns.wait_rounds": {
+    "en": "Round catalog unavailable or still loading.",
+    "es-ES": "La lista de jornadas no está disponible o todavía se está cargando."
+  },
+  "columns.no_rounds": {
+    "en": "No completed rounds yet.",
+    "es-ES": "Todavía no ha finalizado ninguna jornada."
+  },
+  "columns.no_movements": {
+    "en": "No cash movements available.",
+    "es-ES": "No hay movimientos de saldo disponibles."
+  },
+  "columns.no_player_transfers": {
+    "en": "No player transfer entries are available in the shared ledger.",
+    "es-ES": "No hay fichajes disponibles en el registro de movimientos."
+  },
+  "columns.no_transfers": {
+    "en": "No completed transfers available.",
+    "es-ES": "No hay traspasos completados disponibles."
+  },
+  "ledger.description": {
+    "en": "Concept / Description",
+    "es-ES": "Concepto o descripción"
+  },
+  "ledger.income": {
+    "en": "Total income",
+    "es-ES": "Ingresos totales"
+  },
+  "ledger.expenses": {
+    "en": "Total expenses",
+    "es-ES": "Gastos totales"
+  },
+  "ledger.sales": {
+    "en": "Player sales",
+    "es-ES": "Ventas de jugadores"
+  },
+  "ledger.market_sales": {
+    "en": "Ordinary sales (identified)",
+    "es-ES": "Ventas ordinarias identificadas"
+  },
+  "ledger.clause_sales": {
+    "en": "Clause sales (identified)",
+    "es-ES": "Ventas por cláusula identificadas"
+  },
+  "ledger.rank_bonus": {
+    "en": "Position bonuses",
+    "es-ES": "Primas por posición"
+  },
+  "ledger.mvp_bonus": {
+    "en": "MVP bonuses",
+    "es-ES": "Primas por MVP"
+  },
+  "ledger.xi_bonus": {
+    "en": "Best XI bonuses",
+    "es-ES": "Primas por el mejor once"
+  },
+  "ledger.point_bonus": {
+    "en": "Point bonuses",
+    "es-ES": "Primas por puntos"
+  },
+  "ledger.other_bonus": {
+    "en": "Other recorded bonuses",
+    "es-ES": "Otras primas registradas"
+  },
+  "ledger.credits": {
+    "en": "Other credits",
+    "es-ES": "Otros abonos"
+  },
+  "ledger.purchases": {
+    "en": "Player purchases",
+    "es-ES": "Compras de jugadores"
+  },
+  "ledger.market_purchases": {
+    "en": "Ordinary purchases (identified)",
+    "es-ES": "Compras ordinarias identificadas"
+  },
+  "ledger.clause_purchases": {
+    "en": "Clause purchases (identified)",
+    "es-ES": "Compras por cláusula identificadas"
+  },
+  "ledger.debits": {
+    "en": "Other debits",
+    "es-ES": "Otros cargos"
+  },
+  "event.acceptBid": {
+    "en": "Offer accepted",
+    "es-ES": "Oferta aceptada"
+  },
+  "event.rejectBid": {
+    "en": "Offer rejected",
+    "es-ES": "Oferta rechazada"
+  },
+  "event.placeBid": {
+    "en": "Offer received",
+    "es-ES": "Oferta recibida"
+  },
+  "event.clause": {
+    "en": "Release clause paid",
+    "es-ES": "Cláusula pagada"
+  },
+  "event.close": {
+    "en": "Round points published",
+    "es-ES": "Puntos de la jornada publicados"
+  },
+  "event.newUser": {
+    "en": "Team joined",
+    "es-ES": "Alta de un equipo"
+  },
+  "event.exitUser": {
+    "en": "Team left",
+    "es-ES": "Baja de un equipo"
+  },
+  "event.removeUser": {
+    "en": "Team removed",
+    "es-ES": "Expulsión de un equipo"
+  },
+  "event.restart": {
+    "en": "League restarted",
+    "es-ES": "Reinicio de la liga"
+  },
+  "event.roundChange": {
+    "en": "Round changed",
+    "es-ES": "Cambio de jornada"
+  },
+  "event.delete": {
+    "en": "League deleted",
+    "es-ES": "Liga eliminada"
+  },
+  "event.userteamRename": {
+    "en": "Team renamed",
+    "es-ES": "Cambio de nombre de un equipo"
+  },
+  "event.invite": {
+    "en": "League invitation",
+    "es-ES": "Invitación a la liga"
+  },
+  "event.bonus": {
+    "en": "Bonuses changed",
+    "es-ES": "Cambio en las primas"
+  },
+  "event.configMarket": {
+    "en": "Market settings changed",
+    "es-ES": "Cambio en las reglas del mercado"
+  },
+  "event.start": {
+    "en": "League started",
+    "es-ES": "Inicio de la liga"
+  },
+  "event.finished": {
+    "en": "League finished",
+    "es-ES": "Fin de la liga"
+  },
+  "event.other": {
+    "en": "Other event ({code})",
+    "es-ES": "Otro evento ({code})"
+  },
+  "card.score_missing": {
+    "en": "Score unavailable",
+    "es-ES": "Resultado no disponible"
+  },
+  "card.points_missing": {
+    "en": "Points unavailable",
+    "es-ES": "Puntos no disponibles"
+  },
+  "card.no_completed": {
+    "en": "No completed-round points recorded yet",
+    "es-ES": "Todavía no hay puntos registrados de jornadas finalizadas"
+  },
+  "card.match_result": {
+    "en": "{home} {score} {away}",
+    "es-ES": "{home} {score} {away}"
+  },
+  "card.value_detail": {
+    "en": "Valuation: {amount}",
+    "es-ES": "Valor de mercado: {amount}"
+  },
+  "card.score_detail": {
+    "en": "Points: {points}",
+    "es-ES": "Puntos: {points}"
+  },
+  "card.calendar_date": {
+    "en": "Round calendar: {date}",
+    "es-ES": "Fecha de la jornada: {date}"
+  },
+  "card.score_final": {
+    "en": "Final",
+    "es-ES": "Definitiva"
+  },
+  "card.score_provisional": {
+    "en": "Provisional",
+    "es-ES": "Provisional"
+  },
+  "card.score_reported": {
+    "en": "Reported",
+    "es-ES": "Publicada"
+  }
+}

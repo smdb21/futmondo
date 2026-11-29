@@ -63,11 +63,11 @@ players_in_championship_Server <- function(id, is_module_active, login_token, ch
     })
     market_prices_status <- resource_display_source(session,function() {
       state <- market_state()
-      if (identical(state$status,"loading")) return(tags$div(class="text-muted",role="status","Market prices loading…"))
+      if (identical(state$status,"loading")) return(tags$div(class="text-muted",role="status",fm_msg("ui.market_prices_loading")))
       if (is.null(state$data) || !is.null(state$error))
         return(fm_info(paste("Market prices:",resource_failure_message(state$error)),error=TRUE))
-      if (identical(state$freshness,"stale")) return(fm_info("Market prices show the last stored observation.",error=TRUE))
-      fm_info("Market prices apply to listed players. Clause transfer dates apply to pending transfers, which Active Clause Only excludes.")
+      if (identical(state$freshness,"stale")) return(fm_info(fm_msg("ui.market_prices_show_the_last_stored_observation"),error=TRUE))
+      fm_info(fm_msg("ui.market_prices_apply_to_listed_players_clause_transfer"))
     })
     output$market_prices_status <- renderUI(market_prices_status())
 

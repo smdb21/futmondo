@@ -26,7 +26,7 @@ check('plots UI exposes five factual chart tabs and one points/ranks switch', {
   html <- as.character(plots_UI('plots'))
   stopifnot(!grepl('rank_plot|rank_range|Rank progression',html), grepl('data-value="Points"', html, fixed=TRUE))
   pages <- fm_navigation_pages()
-  stopifnot(identical(pages$label[pages$tab == "plots"], "Trends"), grepl("<h2>Trends</h2>", html, fixed=TRUE))
+  stopifnot(identical(pages$label[pages$tab == "plots"], "Trends"), "Trends" %in% trimws(xml2::xml_text(xml2::xml_find_all(xml2::read_html(html), "//h2"))))
   for (id in c('standings_plot','values_plot','cash_plot','transfers_plot','show_ranks','owned_club_plot')) stopifnot(grepl(id, html, fixed=TRUE))
 })
 check('round totals preserve subrounds, revisions, negative and missing points', {

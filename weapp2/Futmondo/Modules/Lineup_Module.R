@@ -15,7 +15,7 @@ lineup_match_event_icons <- function(stats) {
 }
 
 lineup_save_label <- function() {
-  shiny::span('Save',shiny::span(class='fm-lineup-action-extra',' to LigaRadar'))
+  fm_msg("lineup.save")
 }
 
 lineup_UI <- function(id) {
@@ -90,39 +90,39 @@ lineup_UI <- function(id) {
     ")),
     coach_preference_script(),
     shiny::div(class='fm-lineup-editor',
-      shiny::h2('Lineup'),
+      shiny::h2(fm_msg("ui.lineup")),
       shiny::div(class='fm-lineup-view',
-        shiny::radioButtons(ns('view'),shiny::span(class='sr-only','Lineup to view'),
-          choices=c('Upcoming lineup'='upcoming','Current round'='current'),selected='upcoming',inline=TRUE)),
+        shiny::radioButtons(ns('view'),shiny::span(class='sr-only',fm_msg("ui.lineup_to_view")),
+          choiceNames=list(fm_msg('lineup.upcoming'), fm_msg('lineup.current')), choiceValues=c('upcoming','current'),selected='upcoming',inline=TRUE)),
       shiny::conditionalPanel("input.view === 'current'",ns=ns,
         shiny::uiOutput(ns('current_round')),shiny::uiOutput(ns('live-pitch'))),
       shiny::conditionalPanel("input.view !== 'current'",ns=ns,
       shiny::div(class='fm-lineup-round-meta',shiny::uiOutput(ns('heading')),
         shiny::div(class='fm-coach-control',
-          shiny::checkboxInput(ns('automatically_hire_coach'),'Automatically hire coach',value=TRUE),
+          shiny::checkboxInput(ns('automatically_hire_coach'),fm_msg("ui.automatically_hire_coach"),value=TRUE),
           shiny::uiOutput(ns('coach_status')))),
       shiny::div(class='fm-lineup-controls',
         shiny::div(class='fm-lineup-optimize-controls',
-          shiny::actionButton(ns('best'),'Optimize',icon=shiny::icon('wand-magic-sparkles')),
-          shiny::numericInput(ns('recent_n'),'Recent rounds',value=3,min=1,max=20,step=1)),
-        shiny::tags$details(class='fm-lineup-options',shiny::tags$summary('Player options'),
+          shiny::actionButton(ns('best'),fm_msg("ui.optimize"),icon=shiny::icon('wand-magic-sparkles')),
+          shiny::numericInput(ns('recent_n'),fm_msg("ui.recent_rounds"),value=3,min=1,max=20,step=1)),
+        shiny::tags$details(class='fm-lineup-options',shiny::tags$summary(fm_msg("ui.player_options")),
           shiny::div(class='fm-lineup-availability',
             shiny::checkboxInput(ns('include_doubtful'),shiny::span(
               title='Allow doubtful players when optimizing. Injured, suspended and unavailable players are always excluded from the starting XI and bench.',
-              'Include doubtful players'),FALSE,width='100%'),
+              fm_msg("ui.include_doubtful_players")),FALSE,width='100%'),
             shiny::checkboxInput(ns('require_bench_coverage'),shiny::span(
               title='When enabled, Optimize requires separate substitutes covering defender, midfielder and forward. Substitutes cover their primary position only. Goalkeeper cover is not required. The starting XI or formation may change to leave this cover on the bench. If no eligible lineup can provide it, your draft is kept.',
-              'Require full outfield bench coverage'),FALSE,width='100%'),
-            shiny::checkboxInput(ns('include_incoming'),'Include incoming players',TRUE,width='100%')))),
+              fm_msg("ui.require_full_outfield_bench_coverage")),FALSE,width='100%'),
+            shiny::checkboxInput(ns('include_incoming'),fm_msg("ui.include_incoming_players"),TRUE,width='100%')))),
       shiny::div(class='fm-lineup-actions',
         shiny::actionButton(ns('save'),lineup_save_label(),
-          icon=shiny::icon('floppy-disk'),class='btn-primary',disabled=TRUE,`aria-label`='Save to LigaRadar'),
-        shiny::actionButton(ns('clear'),shiny::span('Clear',shiny::span(class='fm-lineup-action-extra',' lineup')),
-          icon=shiny::icon('eraser'),`aria-label`='Clear lineup',title='Clear lineup'),
-        shiny::actionButton(ns('reset'),shiny::span('Undo',shiny::span(class='fm-lineup-action-extra',' changes')),
-          icon=shiny::icon('rotate-left'),`aria-label`='Undo changes',
+          icon=shiny::icon('floppy-disk'),class='btn-primary',disabled=TRUE,`aria-label`='Save to LigaRadar', `data-fm-aria-label` = "lineup.save"),
+        shiny::actionButton(ns('clear'),fm_msg("lineup.clear"),
+          icon=shiny::icon('eraser'),`aria-label`='Clear lineup', `data-fm-aria-label` = "lineup.clear",title='Clear lineup'),
+        shiny::actionButton(ns('reset'),fm_msg("lineup.undo"),
+          icon=shiny::icon('rotate-left'),`aria-label`='Undo changes', `data-fm-aria-label` = "lineup.undo",
           title='Restore the latest lineup loaded from or successfully saved to LigaRadar'),
-        shiny::actionButton(ns('reload'),label=NULL,icon=shiny::icon('rotate'),`aria-label`='Refresh lineup',
+        shiny::actionButton(ns('reload'),label=NULL,icon=shiny::icon('rotate'),`aria-label`='Refresh lineup', `data-fm-aria-label` = "lineup.refresh",
           title='Reload the official lineup, squad and rules from LigaRadar; keep your unsaved changes')),
       shiny::uiOutput(ns('status')),shiny::uiOutput(ns('schedule_status')),
       shiny::uiOutput(ns('save_control')),
@@ -143,10 +143,10 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     live_rounds <- shiny::reactive({shiny::req(live_active()); live_sub_rounds(round_catalog())})
     output$current_round <- shiny::renderUI({
       rounds <- live_rounds()
-      if(!nrow(rounds))return(fm_info("No round is confirmed in progress."))
+      if(!nrow(rounds))return(fm_info(fm_msg("ui.no_round_is_confirmed_in_progress")))
       if(nrow(rounds)==1L)return(shiny::h3(paste("Round",rounds$round_number[1L])))
       previous <- shiny::isolate(input$live_round)
-      shiny::selectInput(session$ns("live_round"),"Round in progress",
+      shiny::selectInput(session$ns("live_round"),fm_msg("ui.round_in_progress"),
         setNames(rounds$round_id,paste("Round",rounds$round_number)),
         selected=if(isTRUE(previous %in% rounds$round_id))previous else rounds$round_id[1L])
     })
@@ -498,7 +498,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     })
     shiny::observe({
       busy<-!is.null(best_request())
-      shiny::updateActionButton(session,'best',label=if(busy)'Calculating…'else'Optimize',
+      shiny::updateActionButton(session,'best',label=fm_msg(if(busy)'lineup.calculating' else 'ui.optimize'),
         icon=shiny::icon(if(busy)'spinner'else'wand-magic-sparkles',class=if(busy)'fa-spin'))
     })
     # One click waits for complete history, then calculates once. Changing the
@@ -616,7 +616,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         shiny::uiOutput(session$ns('picker_error')),shiny::uiOutput(session$ns('picker_players')),
         footer=shiny::tagList(
           if(nzchar(old))shiny::tags$button(type='button',class='btn btn-warning fm-lineup-remove',
-            onclick=picker_click('',pick),'Remove player'),shiny::modalButton('Cancel')),
+            onclick=picker_click('',pick),fm_msg("ui.remove_player")),shiny::modalButton(fm_msg("ui.cancel"))),
         easyClose=TRUE,fade=FALSE)
       shiny::showModal(dialog)
     }
@@ -637,14 +637,13 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       marker<-function(icon,label)shiny::span(class='fm-lineup-choice-membership',
         title=label,role='img',`aria-label`=label,shiny::icon(icon))
       shiny::tagList(
-        fm_info(paste0('Select a player to switch. Average uses the last ',length(attr(score,'rounds')),
-          ' completed rounds (requested ',n_rounds(),').')),
+        fm_info(fm_msg('lineup.picker_rounds', used = length(attr(score,'rounds')), requested = n_rounds())),
         shiny::div(class='fm-lineup-note fm-lineup-picker-membership-note',
-          marker('circle-check','Starting XI'),' XI · ',marker('chair','Bench'),' Bench · ',
-          marker('crosshairs','Current slot'),' Current · including unsaved changes'),
-        shiny::div(class='fm-lineup-picker-heading',`aria-hidden`='true',shiny::span(),shiny::span('Player'),shiny::span('Total pts'),shiny::span(paste0('Avg (',n_rounds(),')'))),
-        shiny::div(class='fm-lineup-picker-list',role='group',`aria-label`='Eligible players',
-          if(!nrow(rows))shiny::div(class='fm-lineup-note','No squad players can play in this position.'),
+          marker('circle-check','Starting XI'),fm_msg('lineup.xi_short'),' · ',marker('chair','Bench'),fm_msg('lineup.subs_short'),' · ',
+          marker('crosshairs','Current slot'),fm_msg("ui.current_including_unsaved_changes")),
+        shiny::div(class='fm-lineup-picker-heading',`aria-hidden`='true',shiny::span(),shiny::span(fm_msg("ui.player")),shiny::span(fm_msg("ui.total_pts")),shiny::span(fm_msg('lineup.avg_rounds', rounds = n_rounds()))),
+        shiny::div(class='fm-lineup-picker-list',role='group',`aria-label`='Eligible players', `data-fm-aria-label` = "lineup.eligible",
+          if(!nrow(rows))shiny::div(class='fm-lineup-note',fm_msg("ui.no_squad_players_can_play_in_this_position")),
           lapply(seq_len(nrow(rows)),function(i){
             row<-rows[i,,drop=FALSE];url<-crest_url(row);unavailable<-analytics_known_unavailable(row)
             starter_slot<-match(row$id,value$starters);bench_slot<-match(row$id,value$bench)
@@ -664,7 +663,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
                     paste0(if(identical(row$id,old))'Current slot · 'else'',membership_label))),
                 shiny::tags$small(paste0(paste(positions[[i]],collapse='/'),if(unavailable)' · injured/suspended'else'',
                   if(row$id%in%leaving)' · leaves by round start'else''))),
-              shiny::span(class='fm-lineup-choice-total',`aria-label`='Total points',number(row$points)),
+              shiny::span(class='fm-lineup-choice-total',`aria-label`='Total points', `data-fm-aria-label` = "ui.total_points",number(row$points)),
               shiny::span(class='fm-lineup-choice-average',`aria-label`=paste('Average points over',n_rounds(),'completed rounds'),number(averages[i])))
           })))
     })
@@ -694,7 +693,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     output$formation_control<-shiny::renderUI({
       allowed<-if(is.null(source()))character()else unlist(source()$rules$allowed)
       strategy<-if(is.null(displayed()))'4-4-2'else displayed()$strategy
-      shiny::div(class='form-group shiny-input-container',shiny::tags$label(`for`=session$ns('formation'),'Formation'),
+      shiny::div(class='form-group shiny-input-container',shiny::tags$label(`for`=session$ns('formation'),fm_msg("ui.formation")),
         shiny::tags$select(id=session$ns('formation'),class='form-control',lapply(lineup_formations(),function(value)
           shiny::tags$option(value=value,selected=if(identical(value,strategy))'selected',
             disabled=if(!value%in%allowed)'disabled',paste0(value,if(!value%in%allowed)' (locked)')))))
@@ -703,15 +702,15 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(is_module_active());next_round<-target()
       shiny::div(class='fm-lineup-note',if(is.null(next_round)){
         planned<-draft_round()
-        if(is.null(planned))fm_info('Next-round schedule unavailable; saving is disabled.',error=TRUE,pending=loading())
+        if(is.null(planned))fm_info(fm_msg("ui.next_round_schedule_unavailable_saving_is_disabled"),error=TRUE,pending=loading())
         else paste0('Draft for round ',planned$number,' · First scheduled kickoff ',fm_format_datetime(planned$starts_at))
       }else
         paste0(if(isTRUE(next_round$reopened))'Reopened round 'else 'Next scheduled round ',next_round$number,
           ' · Lineup deadline ',fm_format_datetime(next_round$starts_at)),
         if(isTRUE(next_round$reopened) && isTRUE(lineup_laliga_j23(identity()$competition,next_round)))
-          shiny::p('Where changes are allowed, the XI reopens at 10:00 Madrid time on the day of the first remaining match. ',
-            'A newly selected player whose club has already played earns 0 points. Players kept in the XI retain their points.'),
-        if(dirty())shiny::strong(' · Unsaved changes'))
+          shiny::p(fm_msg("ui.where_changes_are_allowed_the_xi_reopens_at"),
+            fm_msg("ui.a_newly_selected_player_whose_club_has_already")),
+        if(dirty())shiny::strong(fm_msg("ui.unsaved_changes")))
     })
     history_choices<-resource_display_source(session,function(){
       shiny::req(is_module_active())
@@ -726,7 +725,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     })
     output$fixture_history_control<-shiny::renderUI({
       choices<-history_choices()
-      if(length(choices))shiny::selectInput(session$ns('results_round'),'Match results',
+      if(length(choices))shiny::selectInput(session$ns('results_round'),fm_msg("ui.match_results"),
         c('Latest started round'='',choices),selectize=FALSE)
     })
     fixture_views<-shiny::reactive({
@@ -760,15 +759,15 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         ref<-entry$ref;view<-entry$view
         split <- !is.null(ref$group) && nrow(view$rows)>0L
         shiny::tags$section(class='fm-lineup-fixtures',`aria-label`=label,
-          shiny::h3(if(is.null(ref))label else paste0(label,' · Round ',ref$number)),
+          shiny::h3(if(is.null(ref))fm_known_message(label) else paste0(label,' · Round ',ref$number)),
           if(split)shiny::p(class='fm-lineup-fixtures-note',
             paste0('Fixture group ',ref$group,' of ',ref$groups,'. '),
             if(ref$group==1L)paste0('Select a full XI for the round, including players whose clubs play later. ',
               'Leagues that lock postponed lineups keep that XI for the remaining fixtures. '),
             if(length(ref$later_start))paste('Next group currently listed for',fm_format_datetime(ref$later_start,date_only=TRUE)),
             if(ref$group>1L)'Lineup changes depend on Futmondo reopening the round for your league.'),
-          shiny::p(class='fm-lineup-fixtures-note','Home team first · Times in ',fm_display_timezone()),
-          if(nzchar(view$message))shiny::p(class='fm-lineup-fixtures-note',role='status',view$message),
+          shiny::p(class='fm-lineup-fixtures-note',fm_msg('lineup.timezone', zone = fm_display_timezone())),
+          if(nzchar(view$message))shiny::p(class='fm-lineup-fixtures-note',role='status',fm_known_message(view$message)),
           if(nrow(view$rows))shiny::tags$ul(class='fm-lineup-fixtures-list',lapply(seq_len(nrow(view$rows)),function(i){
             row<-view$rows[i,,drop=FALSE]
             home<-if(nzchar(row$home_name))row$home_name else 'Home team unconfirmed'
@@ -826,7 +825,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         shiny::uiOutput(session$ns('match_header')),shiny::uiOutput(session$ns('match_mode_control')),
         shiny::uiOutput(session$ns('match_players')),
         footer=shiny::div(class='fm-match-footer',shiny::uiOutput(session$ns('match_update_control')),
-          shiny::actionButton(session$ns('match_close'),'Close')),size='l')
+          shiny::actionButton(session$ns('match_close'),fm_msg("ui.close"))),size='l')
       shiny::showModal(htmltools::tagAppendAttributes(dialog,role='dialog',`aria-modal`='true',`aria-labelledby`=title_id))
     })
     close_match<-function(){
@@ -931,7 +930,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
             shiny::span(class='fm-match-board-status',phase)),team(row$away_name,row$away_logo)),
         shiny::div(class='fm-match-meta',shiny::span(paste('Kickoff',fm_format_datetime(row$kickoff,missing='unconfirmed'))),
           if(!is.null(score))shiny::span(paste('Score updated',fm_format_datetime(score$observed_at)))),
-        if(!value$upcoming)shiny::h4(class='fm-match-points-heading','Player points'),
+        if(!value$upcoming)shiny::h4(class='fm-match-points-heading',fm_msg("ui.player_points")),
         if(length(feedback))shiny::p(class='fm-match-feedback',role='status',feedback))
     })
     match_modes<-shiny::reactive({
@@ -1002,9 +1001,9 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         points<-vapply(players,lineup_match_points,numeric(1),mode=mode,custom=spec$custom)
         index<-switch(sort_by,high=order(-points,position),low=order(points,position),order(position))
         shiny::div(shiny::h4(label),
-          if(!length(players))shiny::p('No player points published yet.')else
+          if(!length(players))shiny::p(fm_msg("ui.no_player_points_published_yet"))else
             shiny::tags$table(class='table table-sm',
-              shiny::tags$thead(shiny::tags$tr(shiny::tags$th(scope='col','Player'),shiny::tags$th(scope='col','Points'))),
+              shiny::tags$thead(shiny::tags$tr(shiny::tags$th(scope='col',fm_msg("ui.player")),shiny::tags$th(scope='col',fm_msg("ui.points")))),
               shiny::tags$tbody(lapply(index,function(i){
                 player<-players[[i]]
                 role<-if(player$id%in%view$xi)'Your XI' else if(player$id%in%view$bench)'Your bench'
@@ -1013,12 +1012,12 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
                 shiny::tags$tr(class=if(length(role))if(role=='Your XI')'fm-match-own-xi' else 'fm-match-own-bench',
                   shiny::tags$td(shiny::tags$details(class='fm-match-player',`data-statistics`=as.character(jsonlite::toJSON(stats,auto_unbox=TRUE)),
                     shiny::tags$summary(if(nzchar(crest))shiny::tags$img(src=crest,width=18,height=18,alt='',loading='lazy',onerror="this.hidden=true"),
-                      shiny::span(player$name),if(player$participation=='bc')shiny::tags$small(' · Sub'),
-                      if(length(role))shiny::span(class='fm-match-role',role),lineup_match_event_icons(player$statistics)))),
+                      shiny::span(player$name),if(player$participation=='bc')shiny::tags$small(fm_msg("ui.sub")),
+                      if(length(role))shiny::span(class='fm-match-role',fm_known_message(role)),lineup_match_event_icons(player$statistics)))),
                   shiny::tags$td(if(is.finite(points[i]))format(round(points[i],1),trim=TRUE)else '—'))
               }))))
       }
-      shiny::tagList(if(!view$lineup_known)shiny::p(class='fm-match-feedback','Your round lineup is unavailable.'),
+      shiny::tagList(if(!view$lineup_known)shiny::p(class='fm-match-feedback',fm_msg("ui.your_round_lineup_is_unavailable")),
         shiny::div(class='fm-match-clubs',club_table(view$clubs$home_name,view$clubs$home_logo,view$teams$home),
           club_table(view$clubs$away_name,view$clubs$away_logo,view$teams$away)))
     })
@@ -1036,7 +1035,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(nzchar(best_note()))shiny::div(class='fm-lineup-note fm-lineup-best-note',best_note()),
         shiny::div(role='status',`aria-live`='polite',`aria-busy`=if(!is.null(best_request()))'true'else'false',
           if(nzchar(notice()))if(notice_error())fm_info(notice(),error=TRUE,inline=TRUE)else
-            shiny::div(class='fm-lineup-note fm-lineup-message',notice())),
+            shiny::div(class='fm-lineup-note fm-lineup-message',fm_known_message(notice()))),
         if(length(changed))fm_info(error=TRUE,class='fm-lineup-best-warning',
           paste0('Optimization inputs changed: ',paste(changed,collapse=', '),'. Optimize to update this lineup.')),
         if(!isTRUE(departure$complete))fm_info(error=!is.null(departure$error),pending=loading()||identical(departure$status,"loading"),
@@ -1073,7 +1072,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
           if(nzchar(crest))shiny::tags$img(class='fm-lineup-crest',src=crest,alt=row$club,title=row$club,
             width=11,height=11,loading='lazy',decoding='async',onerror="this.style.display='none'"),
           shiny::span(class='fm-lineup-label',title=if(occupied)row$name else 'Empty position',if(occupied)lineup_player_label(row$name)else'Empty position')),
-        if(occupied&&!is.null(plan)&&identical(id,plan$stages[[1]]$lineup$captain))shiny::span('Captain'),
+        if(occupied&&!is.null(plan)&&identical(id,plan$stages[[1]]$lineup$captain))shiny::span(fm_msg("ui.captain")),
         if(incoming)shiny::span(class='fm-lineup-incoming-label',paste('Incoming ·',arrival)))
       classes<-paste('fm-lineup-player',if(!occupied)'fm-lineup-empty',if(incoming)'fm-lineup-incoming')
       shiny::tags$button(id=session$ns(paste0(if(bench)'bench_'else'starter_',index)),type='button',onclick=onclick,
@@ -1094,7 +1093,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
             shiny::div(class=lineup_pitch_row_class(role,length(indices)),`data-position`=role,
               style=paste0('--lineup-count:',length(indices)),lapply(indices,function(i)tile(value$starters[i],role,i,plan=plan)))
           })),
-        if(source()$rules$bench_enabled)shiny::div(class='fm-lineup-bench',shiny::h4('Substitutes · best to worst'),
+        if(source()$rules$bench_enabled)shiny::div(class='fm-lineup-bench',shiny::h4(fm_msg("ui.substitutes_best_to_worst")),
           shiny::div(class='fm-lineup-bench-row',lapply(seq_len(4L),function(i)tile(value$bench[i],'Substitute',i,TRUE,plan))),
           shiny::div(class='fm-lineup-coverage',lapply(c('DEF','MID','FWD'),function(role){
             shiny::span(class=if(!role%in%covered)'fm-lineup-warning',paste(role,if(role%in%covered)'✓'else'—'))})))))
@@ -1102,7 +1101,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     output$captain_control<-shiny::renderUI({
       shiny::req(is_module_active(),draft(),source());if(!source()$rules$captain_enabled)return(NULL)
       ids<-displayed()$starters[nzchar(displayed()$starters)];rows<-editor_rows()
-      shiny::selectInput(session$ns('captain'),'Captain',choices=c('Select captain'='',setNames(ids,rows$name[match(ids,rows$id)])),selected=displayed()$captain)
+      shiny::selectInput(session$ns('captain'),fm_msg("ui.captain"),choices=c('Select captain'='',setNames(ids,rows$name[match(ids,rows$id)])),selected=displayed()$captain)
     })
     output$arrival_status<-shiny::renderUI({
       shiny::req(is_module_active(),source())
@@ -1169,7 +1168,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     refresh_schedule<-function()schedule_change(shiny::isolate(schedule_change())+1L)
     output$schedule_status<-shiny::renderUI({
       shiny::req(is_module_active(),lineup_schedule_enabled())
-      if(schedule_error())return(fm_info('Scheduled lineup status could not be loaded.',error=TRUE))
+      if(schedule_error())return(fm_info(fm_msg("ui.scheduled_lineup_status_could_not_be_loaded"),error=TRUE))
       job<-schedule_status()
       if(is.null(job))return(NULL)
       ctx<-lineup_schedule_scope(context())
@@ -1188,7 +1187,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(!is.null(schedule_status_code(job$code)))shiny::div(schedule_status_code(job$code)),
         if(multiple)shiny::tags$ol(submissions)else submissions,
         if(isTRUE(job$state%in%c('queued','preparing')))
-          shiny::actionButton(session$ns('cancel_plan'),'Cancel scheduled saves',disabled=schedule_busy()))
+          shiny::actionButton(session$ns('cancel_plan'),fm_msg("ui.cancel_scheduled_saves"),disabled=schedule_busy()))
     })
     shiny::observe({
       job<-schedule_status()
@@ -1220,12 +1219,12 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     })
     confirm_schedule_change<-function(pending,replacement=FALSE){
       pending_save(pending)
-      shiny::showModal(shiny::modalDialog(title='Cancel scheduled lineup saves?',
+      shiny::showModal(shiny::modalDialog(title=fm_msg("ui.cancel_scheduled_lineup_saves"),
         if(replacement)'Saving this new schedule will cancel all remaining saves in the existing schedule.'
         else 'Saving this lineup will cancel all remaining scheduled saves for this team.',
-        footer=shiny::tagList(shiny::modalButton('Keep schedule'),
-          if(replacement)shiny::actionButton(session$ns('confirm_replace_plan'),'Cancel schedule and replace')
-          else shiny::actionButton(session$ns('confirm_manual_save'),'Cancel schedule and save')),
+        footer=shiny::tagList(shiny::modalButton(fm_msg("ui.keep_schedule")),
+          if(replacement)shiny::actionButton(session$ns('confirm_replace_plan'),fm_msg("ui.cancel_schedule_and_replace"))
+          else shiny::actionButton(session$ns('confirm_manual_save'),fm_msg("ui.cancel_schedule_and_save"))),
         easyClose=TRUE))
     }
     save_schedule<-function(confirmed=NULL){
@@ -1390,10 +1389,10 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(!save_state()$disabled)
       shiny::req(!isTRUE(plan$confirmed),lineup_schedule_enabled(),is_module_active(),!schedule_busy(),!saving(),!loading())
       pending_save(list(action='schedule',plan_id=plan$id,key=loaded_key))
-      shiny::showModal(shiny::modalDialog(title='Schedule this lineup?',
+      shiny::showModal(shiny::modalDialog(title=fm_msg("ui.schedule_this_lineup"),
         paste0('Your lineup will be scheduled for ',incoming_clause_time(plan$stages[[1]]$due_at),'.'),
-        footer=shiny::tagList(shiny::actionButton(session$ns('cancel_schedule_dialog'),'Cancel'),
-          shiny::actionButton(session$ns('schedule_confirm'),'Schedule lineup'))))
+        footer=shiny::tagList(shiny::actionButton(session$ns('cancel_schedule_dialog'),fm_msg("ui.cancel")),
+          shiny::actionButton(session$ns('schedule_confirm'),fm_msg("ui.schedule_lineup")))))
     })
     shiny::observeEvent(input$confirm_manual_save,{
       pending<-pending_save();pending_save(NULL);shiny::removeModal()

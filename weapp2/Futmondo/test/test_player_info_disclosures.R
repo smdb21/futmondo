@@ -43,7 +43,7 @@ check('chart diagnostics preserve missing-data evidence without adding a fabrica
   info<-player_trend_information(list(status='empty',points=data.frame(),valuation=data.frame()),data.frame(points=37,value=1234567))
   html<-as.character(info)
   stopifnot(!nzchar(visible_text(info)),grepl('Total points: 37',html,fixed=TRUE),
-    grepl('1.234.567',html,fixed=TRUE),grepl('fm-info-error',html,fixed=TRUE))
+    grepl('1,234,567',html,fixed=TRUE),grepl('fm-info-error',html,fixed=TRUE))
 })
 check('loading diagnostics have no icons and rendering performs no source or database reads',{
   reads<-0L

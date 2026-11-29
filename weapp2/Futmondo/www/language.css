@@ -1,0 +1,4 @@
+.fm-language-control { display: inline-flex; align-items: center; margin: .4rem; max-width: 100%; }
+.fm-language { max-width: 100%; min-height: 36px; padding: .25em .4em; color: var(--fm-text); background: var(--fm-surface); border: 1px solid var(--fm-border); border-radius: 5px; font: inherit; }
+.fm-language-row { display: flex; justify-content: flex-end; }
+.modal-header .fm-language-control, dialog .fm-language-control { display: flex; width: max-content; margin-inline-start: auto; }

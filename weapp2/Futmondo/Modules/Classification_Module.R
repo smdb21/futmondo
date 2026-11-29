@@ -10,31 +10,31 @@ classification_UI <- function(id) {
   ns <- NS(id)
   tagList(
     fluidRow(box(
-      width = 12, title = "Matchday results", status = "primary", solidHeader = TRUE,
+      width = 12, title = fm_msg("ui.matchday_results"), status = "primary", solidHeader = TRUE,
       tabsetPanel(
         id = ns("classification_view"), selected = "rounds",
         tabPanel("Round classifications",
           value = "rounds",
           div(
-            class = "fm-classification-rounds", role = "group", `aria-label` = "Select a played round",
+            class = "fm-classification-rounds", role = "group", `aria-label` = "Select a played round", `data-fm-aria-label` = "stat.select_round",
             uiOutput(ns("round_buttons"), inline = TRUE)
           )
         ),
         tabPanel("General",
           value = "partial",
-          p("Change slider to see partial classifications."),
+          p(fm_msg("ui.change_slider_to_see_partial_classifications")),
           div(
             class = "fm-classification-range",
-            sliderInput(ns("round_range_slider"), "Points between rounds", min = 1, max = 38, value = c(1, 38))
+            sliderInput(ns("round_range_slider"), fm_msg("ui.points_between_rounds"), min = 1, max = 38, value = c(1, 38))
           )
         )
       )
     )),
-    fluidRow(box(width = 12, title = "Standings", uiOutput(ns("classification_status")), reactableOutput(ns("classification_table")))),
+    fluidRow(box(width = 12, title = fm_msg("ui.standings"), uiOutput(ns("classification_status")), reactableOutput(ns("classification_table")))),
     conditionalPanel(
       condition = "input.classification_view !== 'partial'", ns = ns,
       fluidRow(box(
-        width = 12, title = "Dream team and configured rewards",
+        width = 12, title = fm_msg("ui.dream_team_and_configured_rewards"),
         uiOutput(ns("configured_rewards_ui")), uiOutput(ns("dreamteam_box_ui"))
       ))
     )
@@ -368,11 +368,11 @@ classification_dreamteam_rows <- function(answer) {
 classification_dreamteam_table <- function(players) {
   positions <- analytics_player_positions(players)
   position_classes <- c(GK = "badge-gk", DEF = "badge-df", MID = "badge-md", FWD = "badge-fw")
-  tags$table(class = "round-best-xi-table fm-classification-dreamteam", `aria-label` = "Published dream team",
+  tags$table(class = "round-best-xi-table fm-classification-dreamteam", `aria-label` = "Published dream team", `data-fm-aria-label` = "stat.published_team",
     tags$thead(tags$tr(
-      tags$th(scope = "col", "Pos."),
-      tags$th(scope = "col", "Player"),
-      tags$th(scope = "col", "Points", `aria-sort` = "descending")
+      tags$th(scope = "col", fm_msg("ui.pos")),
+      tags$th(scope = "col", fm_msg("ui.player")),
+      tags$th(scope = "col", fm_msg("ui.points"), `aria-sort` = "descending")
     )),
     tags$tbody(lapply(seq_len(nrow(players)), function(i) {
       position <- positions[[i]]
@@ -383,7 +383,7 @@ classification_dreamteam_table <- function(players) {
         } else if (nzchar(players$role[i])) {
           players$role[i]
         } else {
-          tags$span(title = "Position unavailable", `aria-label` = "Position unavailable", "—")
+          tags$span(title = "Position unavailable", `aria-label` = "Position unavailable", `data-fm-aria-label` = "stat.position_missing", "—")
         }),
         tags$td(
           tags$span(class = "fm-team-label",
@@ -392,7 +392,7 @@ classification_dreamteam_table <- function(players) {
               loading = "lazy", decoding = "async"),
             award_player_button(players$player_id[i], players$player[i])
           ),
-          if (players$mvp[i]) tagList(" ", tags$span(class = "round-mvp-badge", "MVP"))
+          if (players$mvp[i]) tagList(" ", tags$span(class = "round-mvp-badge", fm_msg("ui.mvp")))
         ),
         tags$td(if (is.finite(players$points[i])) format(players$points[i], trim = TRUE) else "Unavailable")
       )
@@ -623,7 +623,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
     output$round_buttons <- renderUI({
       numbers <- ordered_rounds_RV()
       if (!length(numbers)) {
-        return(fm_info("Loading played rounds…",pending=TRUE))
+        return(fm_info(fm_msg("ui.loading_played_rounds"),pending=TRUE))
       }
       tagList(lapply(numbers, function(number) {
         selected <- identical(as.numeric(number), as.numeric(selected_round_RV()))
@@ -741,7 +741,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
           }
         },
         if (bonus_loading && missing_bonus) {
-          p("Bonus totals are loading; available standings remain visible.")
+          p(fm_msg("ui.bonus_totals_are_loading_available_standings_remain_visible"))
         } else if (missing_bonus && length(attr(rows, "bonus_completed_rounds"))) {
           p(paste0("Some bonus totals lack complete historical evidence",
             if (length(gap_labels)) paste0(": ", paste(gap_labels, collapse = "; ")) else "", "."))
@@ -756,7 +756,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
           p(resource_failure_message(failures[[1]]))
         },
         if (isTRUE(history$loading)) {
-          p("Historical round scores are loading; available live scores are shown.")
+          p(fm_msg("ui.historical_round_scores_are_loading_available_live_scores"))
         },
         if (stale) {
           p(if (any(vapply(ranking$results, function(value) !is.null(attr(value, "fetch_error")), logical(1)))) {
@@ -818,9 +818,9 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       ))
       showModal(modalDialog(
         title = paste(rows$team_name[i], "· Round", single_round_RV()),
-        div(class = "player-card-close-shortcut fm-lineup-close-shortcut", modalButton("Close lineup")),
+        div(class = "player-card-close-shortcut fm-lineup-close-shortcut", modalButton(fm_msg("ui.close_lineup"))),
         uiOutput(session$ns("round_lineup_ui")), size = "l", easyClose = TRUE,
-        footer = modalButton("Close")
+        footer = modalButton(fm_msg("ui.close"))
       ), session = session)
     })
     live_round <- reactive({
@@ -849,7 +849,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       }
       tagList(
         if (identical(attr(result$data, "fetch_status"), "stale")) {
-          fm_info("Showing the saved lineup while the latest source is being checked or is unavailable.", error = !is.null(result$error))
+          fm_info(fm_msg("ui.showing_the_saved_lineup_while_the_latest_source"), error = !is.null(result$error))
         },
         round_lineup_pitch_ui(result$data$answer)
       )
@@ -884,7 +884,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       }
       remaining <- rows$players_left
       rows <- rows[, intersect(c("rank", "team_name", "points", "rounds", "points_bonus", "mvp_bonus", "best_xi_bonus", "position_bonus"), names(rows)), drop = FALSE]
-      reactable(rows,
+      fm_reactable(rows,
         compact = TRUE, striped = TRUE, highlight = single_round_RV() != "all", onClick = click, defaultSorted = "rank", defaultColDef = colDef(na = "Unavailable", sortNALast = TRUE, vAlign = "center", headerVAlign = "center"),
         rowClass = function(index) {
           if (nzchar(own_id) && ids[index] %in% own_id) {
@@ -994,18 +994,12 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       }
       rules <- normalize_league_rules(info)
       tagList(
-        p(
-          "Configured rewards — points: ", ui_financial_amount(rules$money_per_point),
-          "; ranking pool: ", ui_financial_amount(rules$ranking_pool),
-          "; ranking mode: ", if (length(rules$ranking_mode) && !is.na(rules$ranking_mode)) {
-            rules$ranking_mode
-          } else {
-            "Unavailable"
-          },
-          "; MVP: ", ui_financial_amount(rules$mvp_reward), "; dream-team player: ", ui_financial_amount(rules$dreamteam_reward)
-        ),
+        p(fm_msg("finance.rewards", point = fm_money_arg(rules$money_per_point),
+          pool = fm_money_arg(rules$ranking_pool), mode = fm_message_arg(switch(fm_scalar(rules$ranking_mode, ""),
+            top = "Highest scores first", flop = "Lowest scores first", fm_scalar(rules$ranking_mode, "Unavailable"))),
+          mvp = fm_money_arg(rules$mvp_reward), xi = fm_money_arg(rules$dreamteam_reward))),
         if (isTRUE(snapshot$stale)) {
-          fm_info("Showing saved league settings while the latest configuration is unavailable.", error = !is.null(snapshot$error))
+          fm_info(fm_msg("ui.showing_saved_league_settings_while_the_latest_configuration"), error = !is.null(snapshot$error))
         }
       )
     })
@@ -1036,11 +1030,11 @@ classification_Server <- function(id, is_module_active, login_token, championshi
     output$dreamteam_box_ui <- renderUI({
       req(is_module_active() == TRUE, login_token(), championship_id())
       if (is.null(single_round_RV()) || single_round_RV() == "all") {
-        return(p("Select one round to see its published dream team and MVP."))
+        return(p(fm_msg("ui.select_one_round_to_see_its_published_dream")))
       }
       dreamteam <- dreamteam_state()
       if (is.null(dreamteam)) {
-        return(fm_info("Round identity unavailable.", error = TRUE))
+        return(fm_info(fm_msg("ui.round_identity_unavailable"), error = TRUE))
       }
       if (is.null(dreamteam$data)) {
         return(fm_info(if (isTRUE(dreamteam$loading)) {
@@ -1051,7 +1045,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       }
       players <- dreamteam_players()
       if (!nrow(players)) {
-        return(fm_info("The dream team has not been published or is unavailable."))
+        return(fm_info(fm_msg("ui.the_dream_team_has_not_been_published_or")))
       }
       card_links(classification_dreamteam_table(players))
     })

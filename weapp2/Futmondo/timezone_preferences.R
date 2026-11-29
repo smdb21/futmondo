@@ -124,14 +124,14 @@ fm_timezone_preferences <- function(session, login, store=fm_timezone_store) {
   })
   session$output$timezone_preference_status <- shiny::renderUI({
     if(is.null(issue())) return(NULL)
-    fm_info(error=TRUE,shiny::span(issue()),shiny::actionButton("retry_timezone_preference","Retry timezone"))
+    fm_info(error=TRUE,shiny::span(fm_known_message(issue())),shiny::actionButton("retry_timezone_preference",fm_msg("ui.retry_timezone")))
   })
   session$output$timezone_settings <- shiny::renderUI({
     shiny::req(valid_login(login()))
-    shiny::tags$details(shiny::tags$summary(paste("Display timezone:",zone())),
-      shiny::p("Your timezone is detected automatically. You can change it here; your saved choice overrides detection across sessions. Spain (Europe/Madrid) is used if detection is unavailable. Dates use DD/MM/YYYY and a 24-hour clock."),
-      shiny::selectizeInput("display_timezone","Your timezone",choices=fm_timezones(),selected=zone(),width="100%"),
-      shiny::actionButton("save_timezone","Save timezone",disabled=!ready()||busy()))
+    shiny::tags$details(shiny::tags$summary(fm_msg("home.timezone", zone = zone())),
+      shiny::p(fm_msg("ui.your_timezone_is_detected_automatically_you_can_change")),
+      shiny::selectizeInput("display_timezone",fm_msg("ui.your_timezone"),choices=fm_timezones(),selected=zone(),width="100%"),
+      shiny::actionButton("save_timezone",fm_msg("ui.save_timezone"),disabled=!ready()||busy()))
   })
   session$onSessionEnded(function(){closed <<- TRUE;generation <<- generation+1L})
   invisible(zone)

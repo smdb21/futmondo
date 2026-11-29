@@ -60,7 +60,7 @@ const { chromium } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/fu
       assert.equal(await card.getByText(/Ownership: Free Agent/).evaluate(el =>
         el.tagName === 'P' && getComputedStyle(el).borderTopStyle === 'none'), true);
       assert.deepEqual(await stats.locator('dt').allTextContents(), ['Total points', 'Last 5 matches', 'Market value']);
-      assert.match(await stats.innerText(), /1\.852\.568 €[\s\S]*-43\.038 € \(-2\.32%\)/);
+      assert.match(await stats.innerText(), /€1,852,568[\s\S]*-€43,038 \(-2\.32%\)/);
       const [total, recent, value] = await stats.locator('dt').evaluateAll(nodes =>
         nodes.map(el => el.getBoundingClientRect().top));
       assert.equal(total, recent);

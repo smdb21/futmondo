@@ -2,7 +2,7 @@ library(reactable)
 
 # Decorative icons supplement the visible, accessible input labels.
 players_table_filter_label <- function(text, icon_name) {
-  tagList(text, " ", icon(icon_name, `aria-hidden` = "true"))
+  tagList(fm_known_message(text), " ", icon(icon_name, `aria-hidden` = "true"))
 }
 
 # Keep All exclusive in the browser, before the selection reaches Shiny.
@@ -104,7 +104,7 @@ players_table_UI <- function(id, box_title = NULL,
   filter_panel <- if (show_filters) {
     tags$details(
       id = ns("filters"), class = "player-filter-disclosure",
-      tags$summary("Filters", tags$svg(
+      tags$summary(fm_msg("ui.filters"), tags$svg(
         class = "player-filter-arrow", `aria-hidden` = "true", focusable = "false",
         viewBox = "0 0 16 16", width = "12", height = "12",
         tags$path(d = "M6 4l4 4-4 4", fill = "none", stroke = "currentColor",
@@ -183,7 +183,7 @@ players_table_UI <- function(id, box_title = NULL,
       width = 12,
       solidHeader = solidHeader,
       status = status,
-      title = box_title,
+      title = fm_known_message(box_title),
       if (show_position_breakdown) {
         fluidRow(
           if (show_filters) column(width = 7, filter_panel),
@@ -196,7 +196,7 @@ players_table_UI <- function(id, box_title = NULL,
       fluidRow(
         class = "player-average-control",
         column(width=12,
-          numericInput(ns("recent_games_n"),"Average points: latest rounds",
+          numericInput(ns("recent_games_n"),fm_msg("ui.average_points_latest_rounds"),
             min=1,max=20,value=5,step=1,width="180px"),
           uiOutput(ns("recent_points_status"),class="player-round-progress")
         )
@@ -372,7 +372,7 @@ players_table_recent_average_column <- function(n=5L) {
   reactable::colDef(name=paste0("Avg Last ",max(1L,min(20L,n))),align="center",sortNALast=TRUE,
     minWidth=84, resizable=TRUE, sticky="left", class="fm-player-average",
     headerClass="fm-metric-header fm-player-average",
-    header=htmltools::span("Avg",htmltools::tags$br(),paste("last",max(1L,min(20L,n)))),
+    header=htmltools::span(fm_msg("ui.avg"),htmltools::tags$br(),paste("last",max(1L,min(20L,n)))),
     style=players_table_metric_style(), cell=players_table_metric_cell(1L,"recent_points_details")
   )
 }
@@ -502,7 +502,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
             player = selected_player_snapshot_RV(), team = if (is.function(user_team_id)) user_team_id() else user_team_id),
           tags$script(HTML(paste0("$(document).off(\"hidden.bs.modal.fm",gsub("[^a-zA-Z0-9]","",ns("")),"\",\"#shiny-modal\").on(\"hidden.bs.modal.fm",gsub("[^a-zA-Z0-9]","",ns("")),"\",\"#shiny-modal\",function(){Shiny.setInputValue(\"",ns("card_closed"),"\",Math.random(),{priority:\"event\"});});"))),
           footer = div(style = "text-align: center; width: 100%;",
-                       modalButton("Close")),
+                       modalButton(fm_msg("ui.close"))),
           easyClose = TRUE,
           size = "l"
         ))
@@ -621,7 +621,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     maximum_clause <- reactive(players_table_clause_cap(input$max_clause_value_filter))
     output$max_clause_value_feedback <- renderUI({
       req(is_module_active(), is.na(maximum_clause()))
-      tags$span(class = "text-danger", "Enter a non-negative amount in millions.")
+      tags$span(class = "text-danger", fm_msg("ui.enter_a_non_negative_amount_in_millions"))
     })
 
     available_cash <- reactive({
@@ -630,7 +630,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     })
     output$clause_cash_status <- renderUI({
       req(is_module_active(), isTRUE(input$clause_under_available_funds_filter), !is.finite(available_cash()))
-      tags$span(class = "text-muted", "Current cash balance is unavailable.")
+      tags$span(class = "text-muted", fm_msg("ui.current_cash_balance_is_unavailable"))
     })
 
     ## players_table_filtered_RV ----
@@ -736,7 +736,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     output$recent_points_status <- renderUI({
       req(is_module_active(),optional_ready())
       status <- tryCatch(recent_points$status(),error=function(e)NULL)
-      if(is.null(status))return(fm_info("Loading round history…",pending=TRUE))
+      if(is.null(status))return(fm_info(fm_msg("ui.loading_round_history"),pending=TRUE))
       messages <- character()
       if(status$remaining+status$pending>0L)messages <- c(messages,paste0("Loading round history: ",
         status$completed %||% (status$total-status$remaining-status$pending),"/",status$total," players."))
@@ -843,9 +843,9 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
       if(!is.null(points_ratio_basis))table_columns[["recent_points_trend"]]<-reactable::colDef(
         name=paste0("Avg Last ",recent_n," × Trend (€M)"),
         align="center",sortNALast=TRUE,minWidth=104,headerClass="fm-metric-header",
-        header=htmltools::span(paste0("Avg ",recent_n),htmltools::tags$br(),"× Trend",htmltools::tags$br(),"(€M)"),
+        header=htmltools::span(paste0("Avg ",recent_n),htmltools::tags$br(),fm_msg("ui.trend"),htmltools::tags$br(),fm_msg("ui.m")),
         style=players_table_metric_style(),cell=players_table_metric_cell(3L,divisor=1e6,fixed=TRUE))
-      reactable(players_table,
+      fm_reactable(players_table,
                 class = "fm-player-table",
                 columns = table_columns,
                 meta = rendered_meta,
@@ -894,7 +894,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
       div(
         class = "squad-breakdown-card",
         div(class = "squad-breakdown-title",style="flex-wrap:wrap;gap:8px;",
-            span(icon("users"), " Squad Position Breakdown"),
+            span(icon("users"), fm_msg("ui.squad_position_breakdown")),
             div(style="display:flex;flex-wrap:wrap;gap:6px;",
               span(class = "badge", style = "background-color: var(--fm-surface); color: var(--fm-text); font-size: 11px; padding: 3px 8px;", paste0("Total: ", total_squad, " Players")),
             if(is.list(effective))span(class="badge squad-effective-count",title=effective$detail,

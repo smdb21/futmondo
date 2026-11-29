@@ -213,7 +213,7 @@ check("selected rival card distinguishes trading profit from total wealth gain",
       stopifnot(grepl("Trading profit", html, fixed = TRUE),
         grepl("Overall wealth gained", html, fixed = TRUE),
         grepl("Cash plus squad value minus starting cash", html, fixed = TRUE),
-        grepl(ui_financial_amount(711915666), html, fixed = TRUE),
+        grepl("€711,915,666", html, fixed = TRUE),
         !grepl("Net Gain (estimate)", html, fixed = TRUE))
     })
   })

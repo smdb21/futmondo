@@ -840,6 +840,15 @@ clause_expiration_column <- function(values, now = Sys.time(), timezone = fm_dis
 }
 
 # Vectorized Currency Formatter in Euros
+# Reactable passes the original numeric cell value. Format only mounted rows.
+fm_table_money_cell <- htmlwidgets::JS("function(cell) {
+  if (cell.value == null || cell.value === '' || !Number.isFinite(Number(cell.value))) return '';
+  const value = Number(cell.value);
+  const label = window.fmLanguage ? fmLanguage.argument({type: 'money', value: value}) :
+    new Intl.NumberFormat('en-GB', {style:'currency', currency:'EUR', minimumFractionDigits:0}).format(value);
+  return React.createElement('span', {'data-fm-money': value}, label);
+}")
+
 format_table_currency <- function(value) {
   if (is.null(value)) return("")
   if (!is.numeric(value)) {
@@ -951,7 +960,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   }
   if ("logo" %in% names(table)) columns[["logo"]] <- colDef(show=FALSE)
   if ("team" %in% names(table)) columns[["team"]] <- if(isTRUE(separate_crest)) colDef(
-    name="Club", header=shiny::tags$span(class="sr-only","Club"),
+    name="Club", header=shiny::tags$span(class="sr-only",fm_msg("ui.club")),
     width=36, resizable=FALSE, sortable=FALSE, filterable=FALSE,
     sticky="left", class="fm-player-crest", headerClass="fm-player-crest", cell=crest_cell
   ) else colDef(show=FALSE)
@@ -1067,9 +1076,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
     columns[["price"]] <- colDef(
       name = "Market Price",
       align = "right",
-      cell = function(value) {
-        format_table_currency(value)
-      }
+      cell = fm_table_money_cell
     )
   }
 
@@ -1077,9 +1084,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
     columns[["market_price"]] <- colDef(
       name = "Market Price",
       align = "right",
-      cell = function(value) {
-        format_table_currency(value)
-      }
+      cell = fm_table_money_cell
     )
   }
 
@@ -1129,9 +1134,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
       name = "Valuation",
       align = "right",
       width = 120,
-      cell = function(value) {
-        format_table_currency(value)
-      }
+      cell = fm_table_money_cell
     )
   }
 
@@ -1140,9 +1143,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
     columns[["clause_price"]] <- colDef(
       name = "Clause Price",
       align = "right",
-      cell = function(value) {
-        format_table_currency(value)
-      }
+      cell = fm_table_money_cell
     )
   }
 
@@ -1150,9 +1151,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
     columns[["clause_suggestedClause"]] <- colDef(
       name = "Suggested Clause",
       align = "right",
-      cell = function(value) {
-        format_table_currency(value)
-      }
+      cell = fm_table_money_cell
     )
   }
 
@@ -1278,7 +1277,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
         if (!is.na(asking_price) && asking_price > 0) {
           shiny::tags$span(class = "badge-market-listed", format_table_currency(asking_price))
         } else {
-          shiny::tags$span(class = "badge-market-listed", "YES")
+          shiny::tags$span(class = "badge-market-listed", fm_msg("ui.yes"))
         }
       }
     )
@@ -1362,9 +1361,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
     columns[["buyPrice"]] <- colDef(
       name = "Acquisition Price",
       align = "right",
-      cell = function(value) {
-        format_table_currency(value)
-      }
+      cell = fm_table_money_cell
     )
   }
 
@@ -2369,6 +2366,7 @@ evaluate_acquisition_preflight <- function(capacity, mode, amount = NULL, existi
     if (!is.null(amount) && (!is.numeric(amount) || length(amount) != 1L ||
         !is.finite(amount) || amount < minimum_bid)) {
       return(list(ok = FALSE, reason = "minimum_bid",
+        message_key = "preflight.minimum", message_args = list(minimum = fm_money_arg(minimum_bid)),
         message = paste0("Your bid must be at least ", format(minimum_bid, scientific = FALSE, trim = TRUE),
                          " EUR (the current market/listing minimum).")))
     }
@@ -2411,10 +2409,9 @@ evaluate_acquisition_preflight <- function(capacity, mode, amount = NULL, existi
     }
     if (required_spend > 0 && !is.na(spendable) && is.finite(spendable) &&
         required_spend > spendable) {
-      return(funds_fail(paste0(
-        "Amount exceeds verified spendable funds (", round(spendable),
-        " EUR available). Lower the amount or free up funds."
-      )))
+      return(c(funds_fail(paste0("Amount exceeds verified spendable funds (", round(spendable),
+        " EUR available). Lower the amount or free up funds.")),
+        list(message_key = "preflight.funds", message_args = list(available = fm_money_arg(round(spendable))))))
     }
   }
 
@@ -3901,7 +3898,8 @@ normalize_notifications <- function(items) {
   empty <- data.frame(id = character(), created_at = character(), updated_at = character(),
     type = character(), action = character(), is_read = logical(), player_id = character(),
     player_name = character(), subject = character(), championship_id = character(),
-    league_name = character(), source = character(), message = character(), stringsAsFactors = FALSE)
+    league_name = character(), source = character(), message = character(),
+    notification_money = numeric(), stringsAsFactors = FALSE)
   if (is.null(items) || !length(items)) return(empty)
   dplyr::bind_rows(c(list(empty), lapply(items, function(n) {
     action <- fm_scalar(n$action, "unknown")
@@ -3912,7 +3910,7 @@ normalize_notifications <- function(items) {
       action = action, is_read = isTRUE(n$readed), player_id = fm_scalar(n$directObject$id, ""),
       player_name = fm_scalar(n$directObject$name, ""), subject = fm_scalar(n$subject$name, ""),
       championship_id = fm_scalar(n$context$id, ""), league_name = fm_scalar(n$context$name, ""),
-      source = "Futmondo", message = text, stringsAsFactors = FALSE)
+      source = "Futmondo", message = text, notification_money = fm_number(if (is.list(n$extra)) n$extra$money), stringsAsFactors = FALSE)
   }))) %>% dplyr::distinct(id, .keep_all = TRUE)
 }
 

@@ -60,9 +60,9 @@ check('invalid premiums and unavailable values never become a substituted price'
 check('preview uses the plan exactly, escapes names and discloses skipped players', {
   plan <- bulk_market_listing_plan(roster, 'value', premium_pct = 10)
   html <- htmltools::renderTags(bulk_market_listing_preview(plan, roster))$html
-  stopifnot(grepl('Total increase: +200.031 €', html, fixed = TRUE),
-    grepl('Base: 2.000.301 €', html, fixed = TRUE), grepl('Listing: 2.200.332 €', html, fixed = TRUE),
-    grepl('Extra: +10 €', html, fixed = TRUE), grepl('Listing: 110 €', html, fixed = TRUE),
+  stopifnot(grepl('Total increase: +€200,031', html, fixed = TRUE),
+    grepl('Base: €2,000,301', html, fixed = TRUE), grepl('Listing: €2,200,332', html, fixed = TRUE),
+    grepl('Extra: +€10', html, fixed = TRUE), grepl('Listing: €110', html, fixed = TRUE),
     grepl('&lt;Player&gt;', html, fixed = TRUE), !grepl('<Player>', html, fixed = TRUE),
     grepl('Market-value pricing applies to 3 of 4 players.', html, fixed = TRUE))
   invalid <- bulk_market_listing_plan(roster, premium_pct = NULL)

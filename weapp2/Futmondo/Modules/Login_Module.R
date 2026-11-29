@@ -1,58 +1,37 @@
 # The public inventory is compared with official workflows in docs/feature_comparison.md.
 login_feature_tiers <- function() {
-  feature <- function(id, title, description) list(id = id, title = title, description = description)
+  feature <- function(id) list(id = id, title = fm_message_text(paste0("feature.", id, ".title")),
+    description = fm_message_text(paste0("feature.", id, ".description")))
   list(
-    list(id = "essentials", title = "Essentials", icon = "compass",
-      summary = "Find players, check your budget and see what changes before kickoff.",
+    list(id = "essentials", title = fm_message_text("login.essentials"), icon = "compass",
+      summary = fm_message_text("login.essentials_summary"),
       features = list(
-        feature("scouting_filters", "Find players who fit your squad",
-          "Filter by club, fantasy owner, positions, price movement and active clauses in one place."),
-        feature("kickoff_balance", "Check your balance before kickoff",
-          "See how much cash your open offers could use, what you would have left and how much your league lets you spend."),
-        feature("clause_transfer_timing", "See who arrives before kickoff",
-          "Check incoming signings and departures against the next round’s kickoff."),
-        feature("squad_listings", "Track your listed players",
-          "See listing deadlines in My Team and Market. Home counts your listed players and those with incoming offers."),
-        feature("squad_status", "Check squad availability",
-          "Review reported injuries, doubts, suspensions and other absences together in My Team."),
-        feature("round_range_standings", "Compare a stretch of rounds",
-          "Choose a round range to compare teams’ points and their points, position, Best XI and MVP bonuses."),
-        feature("league_charts", "Follow your league over time",
-          "Switch between points and ranks over selected rounds, compare squad values, and see which clubs supply your league’s players."),
-        feature("page_refresh", "Refresh the page you’re viewing",
-          "Request updated standings, listings or lineup data before the next scheduled check."),
-        feature("local_timezone", "Read deadlines in your timezone",
-          "See kickoffs and transfer history in local time or choose a timezone for your account.")
+        feature("scouting_filters"),
+        feature("kickoff_balance"),
+        feature("clause_transfer_timing"),
+        feature("squad_listings"),
+        feature("squad_status"),
+        feature("round_range_standings"),
+        feature("league_charts"),
+        feature("page_refresh"),
+        feature("local_timezone")
       )),
-    list(id = "advanced", title = "Advanced", icon = "chart-line",
-      summary = "Compare lineups, measure player value and understand your rivals’ finances.",
+    list(id = "advanced", title = fm_message_text("login.advanced"), icon = "chart-line",
+      summary = fm_message_text("login.advanced_summary"),
       features = list(
-        feature("lineup_optimizer", "Compare your best XI and bench",
-          "Use 1–20 completed rounds to compare allowed formations. Check bench cover and edit the XI on the pitch to see how its points estimate changes."),
-        feature("price_efficiency", "Find points for your budget",
-          "Compare recent points per million of market value or clause price across players."),
-        feature("rival_cash", "Trace a rival’s estimated balance",
-          "Follow opening cash, transfers and league rewards in a running ledger. See where the evidence is incomplete."),
-        feature("live_substitutions", "Review live bench substitutions",
-          "Tap to check your starters against announced La Liga, Premier League or Serie A lineups and see eligible bench replacements before kickoff. Confirm a swap from Lineup or Classification."),
-        feature("match_player_points", "Follow your XI through a match",
-          "See your starters and bench in each club’s points table. Sort by league points and open a player’s match statistics."),
-        feature("scheduled_lineups", "Prepare for confirmed signings",
-          "Include signings due before kickoff in a draft XI and bench. Where enabled, approve a lineup submission timed for an incoming signing."),
-        feature("round_award_rankings", "Find repeat Best XI and MVP picks",
-          "Compare Best XI appearances and MVP awards by player or club across confirmed rounds."),
-        feature("recent_average", "Rank players on recent form",
-          "Choose up to 20 recent rounds and sort players by average points across market and squad tables."),
-        feature("squad_value_trend", "Track daily squad value changes",
-          "See the net change for your squad or a rival’s and how many players rose or fell."),
-        feature("bulk_listing_preview", "Price your squad for the market",
-          "Set a markup on market value or a locked clause. Preview each eligible player’s asking price and the squad total before you confirm the listings."),
-        feature("transfer_histogram", "See when your league is spending",
-          "Compare money moved through league transfers by day, week or month."),
-        feature("trading_profit", "Compare profit on completed deals",
-          "Inspect matched purchases, sales and fees alongside league trading profit and estimated wealth gained."),
-        feature("scheduled_clauses", "Plan a capped clause purchase",
-          "Where enabled, approve a one-time attempt for a rival player’s published opening. See scheduled buyouts on Home, review the recorded outcome or cancel a pending attempt.")
+        feature("lineup_optimizer"),
+        feature("price_efficiency"),
+        feature("rival_cash"),
+        feature("live_substitutions"),
+        feature("match_player_points"),
+        feature("scheduled_lineups"),
+        feature("round_award_rankings"),
+        feature("recent_average"),
+        feature("squad_value_trend"),
+        feature("bulk_listing_preview"),
+        feature("transfer_histogram"),
+        feature("trading_profit"),
+        feature("scheduled_clauses")
       ))
   )
 }
@@ -60,17 +39,18 @@ login_feature_tiers <- function() {
 login_features_UI <- function(id) {
   ns <- NS(id)
   feature_row <- function(item) tags$li(`data-feature` = item$id,
-    tags$h4(item$title), tags$p(item$description))
-  tags$section(class = "fm-welcome-tiers", `aria-label` = "LigaRadar features",
+    tags$h4(fm_msg(paste0("feature.", item$id, ".title"))),
+    tags$p(fm_msg(paste0("feature.", item$id, ".description"))))
+  tags$section(class = "fm-welcome-tiers", `aria-label` = "LigaRadar features", `data-fm-aria-label` = "login.features",
     lapply(login_feature_tiers(), function(tier) {
       tags$section(class = paste("fm-welcome-tier", paste0("fm-welcome-tier-", tier$id)),
         `aria-labelledby` = ns(paste0("features_", tier$id)),
         div(class = "fm-welcome-tier-heading", icon(tier$icon),
-          tags$h2(id = ns(paste0("features_", tier$id)), tier$title)),
-        tags$p(class = "fm-welcome-tier-summary", tier$summary),
+          tags$h2(id = ns(paste0("features_", tier$id)), fm_msg(paste0("login.", tier$id)))),
+        tags$p(class = "fm-welcome-tier-summary", fm_msg(paste0("login.", tier$id, "_summary"))),
         tags$ul(lapply(head(tier$features, 3L), feature_row)),
         tags$details(class = "fm-welcome-more",
-          tags$summary(paste("More", tier$title, "features"), icon("chevron-down")),
+          tags$summary(fm_msg(paste0("login.", tier$id, "_more")), icon("chevron-down")),
           tags$ul(lapply(tail(tier$features, -3L), feature_row)))
       )
     })
@@ -78,12 +58,12 @@ login_features_UI <- function(id) {
 }
 
 login_account_UI <- function(id) {
-  actionButton(NS(id, "logout_button"), "Log out", icon = icon("right-from-bracket"))
+  actionButton(NS(id, "logout_button"), fm_msg("ui.log_out"), icon = icon("right-from-bracket"))
 }
 
 login_UI <- function(id) {
   ns <- NS(id)
-  remember <- checkboxInput(ns("remember_login"), "Remember me on this device for 7 days", value = FALSE)
+  remember <- checkboxInput(ns("remember_login"), fm_msg("ui.remember_me_on_this_device_for_7_days"), value = FALSE)
   if (!exists("remember_login_enabled", mode = "function") || !remember_login_enabled())
     remember <- htmltools::tagQuery(remember)$find("input")$addAttrs(disabled = "disabled")$allTags()
   tags$div(class = "fm-welcome", `data-fm-welcome` = ns(""),
@@ -96,16 +76,16 @@ login_UI <- function(id) {
           div(class = "fm-welcome-art",
             fm_loading_visual(ns("welcome_visual")),
             tags$button(id = ns("toggle_motion"), type = "button", class = "fm-motion-toggle",
-              `aria-label` = "Pause animation", title = "Pause animation",
+              `aria-label` = "Pause animation", `data-fm-aria-label` = "login.pause", title = "Pause animation",
               icon("pause"), icon("play"))),
-          tags$h1(id = ns("public_title"), "Welcome to LigaRadar"),
+          tags$h1(id = ns("public_title"), fm_msg("ui.welcome_to_ligaradar")),
           tags$p(class = "fm-welcome-intro",
-            "Use your Futmondo league’s results, transfers and prices to choose your XI, compare players and understand rival budgets."),
+            fm_msg("ui.use_your_futmondo_league_s_results_transfers_and")),
           conditionalPanel(condition = "output.login_form_visible === 'TRUE'", ns = ns,
             tags$button(id = ns("open_login"), type = "button", class = "btn fm-welcome-cta",
               disabled = "disabled", `aria-haspopup` = "dialog", `aria-controls` = ns("login_dialog"),
-              "Log in with Futmondo", icon("arrow-right"))),
-          uiOutput(ns("database_status"), inline = FALSE, container = div, div(role = "status", `aria-live` = "polite", "Checking database connection…")),
+              fm_msg("ui.log_in_with_futmondo"), icon("arrow-right"))),
+          uiOutput(ns("database_status"), inline = FALSE, container = div, div(role = "status", `aria-live` = "polite", fm_msg("ui.checking_database_connection"))),
           uiOutput(ns("access_notice"))
         ),
         login_features_UI(id)
@@ -113,17 +93,17 @@ login_UI <- function(id) {
     ),
     tags$dialog(id = ns("login_dialog"), class = "fm-login-dialog", `aria-labelledby` = ns("dialog_title"),
       tags$header(
-        tags$h2(id = ns("dialog_title"), "Log in to LigaRadar"),
+        tags$h2(id = ns("dialog_title"), fm_msg("ui.log_in_to_ligaradar")),
         tags$button(id = ns("close_login"), type = "button", class = "fm-dialog-close",
-          `aria-label` = "Close login", title = "Close login", icon("xmark"))),
-      tags$p("Log in with your Futmondo account to authenticate directly with the official Futmondo server."),
-      textInput(ns("user_name"), "User name", placeholder = "User name"),
-      passwordInput(ns("password"), "Password"),
+          `aria-label` = "Close login", `data-fm-aria-label` = "login.close", title = "Close login", icon("xmark"))),
+      tags$p(fm_msg("ui.log_in_with_your_futmondo_account_to_authenticate")),
+      textInput(ns("user_name"), fm_msg("ui.user_name"), placeholder = "User name"),
+      passwordInput(ns("password"), fm_msg("ui.password")),
       remember, uiOutput(ns("remember_availability")),
-      tags$p(class = "fm-login-sync-notice", "Signing in starts automatic data synchronization, including after logout. Access is encrypted and your password is never saved. Use Disconnect account to stop synchronization."),
-      actionButton(ns("login_button"), "Log in", class = "fm-welcome-cta", disabled = TRUE),
+      tags$p(class = "fm-login-sync-notice", fm_msg("ui.signing_in_starts_automatic_data_synchronization_including_after")),
+      actionButton(ns("login_button"), fm_msg("ui.log_in"), class = "fm-welcome-cta", disabled = TRUE),
       div(id = ns("login_progress"), class = "login-feedback", hidden = "hidden",
-        role = "status", `aria-live` = "polite", icon("spinner", class = "fa-spin"), span("Connecting to LigaRadar…")),
+        role = "status", `aria-live` = "polite", icon("spinner", class = "fa-spin"), span(fm_msg("ui.connecting_to_ligaradar"))),
       uiOutput(ns("login_feedback"))
     )
   )
@@ -154,15 +134,15 @@ login_Server <- function(id, user = NULL, password = NULL, database_probe = fm_d
       state <- database_state()
       if (identical(state, "ready")) {
         if (restore_checking() && !valid_login(login_token_RV()))
-          return(div(role = "status", `aria-live` = "polite", "Checking saved login…"))
+          return(div(role = "status", `aria-live` = "polite", fm_msg("ui.checking_saved_login")))
         return(NULL)
       }
       if (identical(state, "checking")) return(div(role="status", `aria-live`="polite",
-        icon("spinner", class="fa-spin"), " Checking database connection…"))
+        icon("spinner", class="fa-spin"), fm_msg("ui.checking_database_connection")))
       div(class="alert alert-danger", role="alert",
-        tags$strong("Database unavailable"),
-        p("LigaRadar could not connect to its database. Login is disabled. Retry the connection; if it still fails, contact the app administrator."),
-        actionButton(session$ns("database_retry"), "Retry connection"))
+        tags$strong(fm_msg("ui.database_unavailable")),
+        p(fm_msg("ui.ligaradar_could_not_connect_to_its_database_login")),
+        actionButton(session$ns("database_retry"), fm_msg("ui.retry_connection")))
     })
     outputOptions(output, "database_status", suspendWhenHidden=FALSE)
     # Authentication feedback is intentionally independent from the token.
@@ -171,7 +151,7 @@ login_Server <- function(id, user = NULL, password = NULL, database_probe = fm_d
     output$login_feedback <- renderUI({
       feedback <- login_feedback_RV()
       if (is.null(feedback) || !identical(feedback$kind, "error")) return(NULL)
-      fm_info(feedback$message, error = TRUE, inline = TRUE,
+      fm_info(fm_known_message(feedback$message), error = TRUE, inline = TRUE,
         class=paste("login-feedback", paste0("login-feedback-", feedback$kind)))
     })
     outputOptions(output, "login_feedback", suspendWhenHidden = FALSE)
@@ -179,20 +159,20 @@ login_Server <- function(id, user = NULL, password = NULL, database_probe = fm_d
     access_notice <- reactiveVal(NULL)
     output$access_notice <- renderUI({
       message <- access_notice()
-      if (!is.null(message)) fm_info(message, error = TRUE, inline = TRUE)
+      if (!is.null(message)) fm_info(fm_known_message(message), error = TRUE, inline = TRUE)
     })
     remember_retry <- reactiveVal(NULL)
     remember_feedback <- reactiveVal(NULL)
     remembered <- NULL
     output$remember_availability <- renderUI({
       available <- exists("remember_login_enabled",mode="function") && remember_login_enabled()
-      if (!available) tags$p(class = "fm-login-note", "Remembered login is unavailable on this deployment.")
+      if (!available) tags$p(class = "fm-login-note", fm_msg("ui.remembered_login_is_unavailable_on_this_deployment"))
     })
     outputOptions(output, "remember_availability", suspendWhenHidden = FALSE)
     output$remember_feedback <- renderUI({
       feedback<-remember_feedback();if(is.null(feedback))return(NULL)
-      fm_info(feedback$message,
-        if(!is.null(remember_retry()))actionButton(session$ns("remember_retry"),"Retry saved access"),
+      fm_info(fm_known_message(feedback$message),
+        if(!is.null(remember_retry()))actionButton(session$ns("remember_retry"),fm_msg("ui.retry_saved_access")),
         error=feedback$kind %in% c("error","warning"),
         class=paste("login-feedback",paste0("login-feedback-",feedback$kind)))
     })

@@ -394,8 +394,8 @@ rivals_cash_history_rows <- function(ledger,undated=NULL,timezone=fm_display_tim
 }
 rivals_cash_history_widget <- function(ledger,undated=NULL,timezone=fm_display_timezone()) {
   display<-rivals_cash_history_rows(ledger,undated,timezone)
-  if(!nrow(display))return(reactable::reactable(data.frame(Status="No cash movements available."),compact=TRUE))
-  reactable::reactable(display,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
+  if(!nrow(display))return(fm_reactable(data.frame(Status="No cash movements available."),compact=TRUE))
+  fm_reactable(display,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
     details=function(index){text<-display$calculation[index];if(!is.na(text)&&nzchar(text))tags$p(style="white-space:normal;overflow-wrap:anywhere",text)else NULL},
     defaultSorted=list(ledger_order=if(isTRUE(undated))"asc"else"desc"),columns=list(
       date=colDef(name="Date",show=!isTRUE(undated),align="left",width=112,
@@ -532,12 +532,11 @@ rivals_calculation_details <- function(summary,ledger,metric=c("wealth","trading
   }
   notes<-unique(notes[!is.na(notes)&nzchar(notes)])
   fm_info(class="rivals-calculation-details", error=length(notes)>0L,
-    tags$p(if(metric=="wealth") "Cash plus squad value minus starting cash" else
-      "Retrieved completed sales minus their purchase costs and related fees"),
-    if(metric=="wealth" && isTRUE(summary$wealth_gain_estimated))tags$p("Estimate based on reconstructed cash"),
+    tags$p(fm_msg(if(metric=="wealth") "finance.wealth_formula" else "finance.trading_formula")),
+    if(metric=="wealth" && isTRUE(summary$wealth_gain_estimated))tags$p(fm_msg("ui.estimate_based_on_reconstructed_cash")),
     tags$dl(class="rivals-calculation-breakdown",lapply(seq_along(labels),function(i)
-      tagList(tags$dt(labels[i]),tags$dd(ui_financial_amount(values[i]))))),
-    if(length(notes))tags$ul(class="rivals-calculation-notes",lapply(notes,tags$li)))
+      tagList(tags$dt(fm_known_message(labels[i])),tags$dd(fm_msg("number.value", value = fm_money_arg(values[i])))))),
+    if(length(notes))tags$ul(class="rivals-calculation-notes",lapply(notes,function(note) tags$li(fm_known_message(note)))))
 }
 
 # Keep observed team fields selectable even if financial audit details fail.
@@ -581,8 +580,8 @@ rivals_finance_table_widget <- function(finances_data,on_error=function(error)NU
       }),
       `Squad Value`=colDef(cell=currency,align="right",minWidth=125),
       `Player transactions`=colDef(align="right",minWidth=145,na="Unavailable",format=colFormat(separators=TRUE,digits=0),
-        header=tags$span("Player transactions",title="Recorded player purchases and sales, including clauses. Bonuses and fees excluded; covers retrieved history.")),
-      `Last Access`=colDef(header=tags$span("Last Access"),
+        header=tags$span(fm_msg("ui.player_transactions"),title="Recorded player purchases and sales, including clauses. Bonuses and fees excluded; covers retrieved history.")),
+      `Last Access`=colDef(header=tags$span(fm_msg("ui.last_access")),
         minWidth=165,cell=function(value)rivals_last_access_cell(value,timezone),headerClass="fm-metric-header"),
       Points=colDef(align="center",minWidth=90,cell=function(value,index)pills[[index]]))
   }
@@ -594,7 +593,7 @@ rivals_finance_table_widget <- function(finances_data,on_error=function(error)NU
     rows$`Trading profit`<-rep(NA_real_,nrow(rows))
     rows$`Player transactions`<-transaction_counts[match(directory$teamid,as.character(df$teamid))]
     rows$team_id_hidden<-directory$teamid
-    reactable::reactable(rows,class="rivals-standings",compact=TRUE,striped=TRUE,highlight=TRUE,selection="single",
+    fm_reactable(rows,class="rivals-standings",compact=TRUE,striped=TRUE,highlight=TRUE,selection="single",
       onClick=click,defaultSelected=selected_row(rows$team_id_hidden),defaultPageSize=10,
       defaultColDef=colDef(sortNALast=TRUE),columns=public_columns(rows))
   }
@@ -608,7 +607,7 @@ rivals_finance_table_widget <- function(finances_data,on_error=function(error)NU
     if(!all(c("teamname","estimated_cash","as_of","team_value","last_access","points")%in%names(df)))stop("Financial directory is incomplete")
     df_display$team_id_hidden<-as.character(df$teamid)
     df_display$`Last Access`<-as.numeric(fm_time(df_display$`Last Access`))
-    reactable::reactable(df_display,class="rivals-standings",compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
+    fm_reactable(df_display,class="rivals-standings",compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
       selection="single",onClick=click,defaultSelected=selected_row(df_display$team_id_hidden),defaultPageSize=10,defaultSorted=list(`Balance`="desc"),
       defaultColDef=colDef(sortNALast=TRUE),
       columns=c(public_columns(df_display),list(
@@ -719,8 +718,8 @@ rivals_status_message <- function(message, loading=FALSE, error=FALSE, details=N
 rivals_update_details <- function(rows, timezone=fm_display_timezone(), checked_at=NULL) {
   if(!is.data.frame(rows)||!nrow(rows)||!all(c("teamname","as_of")%in%names(rows)))return(NULL)
   checked <- fm_time(checked_at)
-  tags$div(if(length(checked)==1L&&!is.na(checked))tags$p("Standings last checked ",fm_format_datetime(checked,timezone)),
-    tags$strong("Latest balance evidence"), tags$ul(lapply(seq_len(nrow(rows)),function(i){
+  tags$div(if(length(checked)==1L&&!is.na(checked))tags$p(fm_msg("finance.last_check", date = fm_date_arg(checked, timezone))),
+    tags$strong(fm_msg("ui.latest_balance_evidence")), tags$ul(lapply(seq_len(nrow(rows)),function(i){
     stamp<-fm_time(mvp_text(rows$as_of[i]))
     tags$li(rows$teamname[i], ": ", if(length(stamp)==1L&&!is.na(stamp))
       fm_format_datetime(stamp,timezone)else"Update time unavailable")
@@ -734,14 +733,14 @@ tagList(
     fluidRow(
       column(width = 12,
              box(
-               title = "League Financial Standings & Scouting Target Selection",
+               title = fm_msg("ui.league_financial_standings_scouting_target_selection"),
                width = 12,
                status = "primary",
                solidHeader = TRUE,
                collapsible = TRUE,
                collapsed = FALSE,
                p(style = "color: var(--fm-muted); font-size: 13px; font-weight: 500; margin-bottom: 12px;",
-                 icon("hand-pointer"), " Select a user team from the table below to scout their squad and financial details."),
+                 icon("hand-pointer"), fm_msg("ui.select_a_user_team_from_the_table_below")),
                tags$div(id=ns("league_finances_status"),class="shiny-html-output",
                  rivals_status_message("Loading rivals…",loading=TRUE)),
                reactable::reactableOutput(ns("league_finances_table"))
@@ -975,44 +974,43 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
       metric_color <- function(value) if(!is.finite(value)||value==0)"var(--fm-muted)"else if(value>0)"var(--fm-text)"else"var(--fm-danger)"
       ledger<-league_finances_RV()$cash_ledgers[[rival_id]]
       metric_details<-function(metric)rivals_calculation_details(summary,ledger,metric)
-      cash <- ui_financial_amount(summary$cash)
-      money_out_fmt <- ui_financial_amount(money_out)
-      money_in_fmt <- ui_financial_amount(money_in)
-      val_sum <- ui_financial_amount(squad_val)
-      profit_fmt <- ui_financial_amount(trading_profit)
-      wealth_fmt <- ui_financial_amount(summary$wealth_gained)
+      cash <- fm_msg("number.value", value = fm_money_arg(summary$cash))
+      money_out_fmt <- fm_msg("number.value", value = fm_money_arg(money_out))
+      money_in_fmt <- fm_msg("number.value", value = fm_money_arg(money_in))
+      val_sum <- fm_msg("number.value", value = fm_money_arg(squad_val))
+      profit_fmt <- fm_msg("number.value", value = fm_money_arg(trading_profit))
+      wealth_fmt <- fm_msg("number.value", value = fm_money_arg(summary$wealth_gained))
 
-      pos <- if (is.finite(summary$position)) get_ordinal_position(summary$position) else "Unavailable"
       total_teams <- if (!is.null(user_teams_RV())) nrow(user_teams_RV()) else 0
-      rank_text <- paste0(pos, " of ", total_teams)
+      rank_text <- fm_msg("finance.rank_of", position = fm_number_arg(summary$position), count = fm_number_arg(total_teams))
 
       tagList(
         div(class="rivals-summary-grid",
           column(width = 2,
                  box(
-                   title = "Standings Position",
+                   title = fm_msg("ui.standings_position"),
                    width = 12,
                    status = "primary",
                    solidHeader = TRUE,
                    div(style = "text-align: center; padding: 10px;",
                        h3(style = "font-weight: 700; color: var(--fm-text); margin: 0; font-size: 20px;", rank_text),
-                       p(style = "color: var(--fm-muted); font-size: 11px; text-transform: uppercase; margin-top: 5px;", summary$rank_label))
+                       p(style = "color: var(--fm-muted); font-size: 11px; text-transform: uppercase; margin-top: 5px;", fm_known_message(summary$rank_label)))
                  )
           ),
           column(width = 2,
                  box(
-                   title = "Money Left (Budget)",
+                   title = fm_msg("ui.money_left_budget"),
                    width = 12,
                    status = "success",
                    solidHeader = TRUE,
                    div(style = "text-align: center; padding: 10px;",
                        h3(style = "font-weight: 700; color: var(--fm-text); margin: 0; font-size: 20px;", cash),
-                       fm_info(summary$label, error=!is.finite(summary$cash)))
+                       fm_info(fm_known_message(summary$label), error=!is.finite(summary$cash)))
                  )
           ),
           column(width = 2,
                  box(
-                   title = "Trading profit",
+                   title = fm_msg("ui.trading_profit"),
                    width = 12,
                    status = if (is.finite(trading_profit) && trading_profit >= 0) "success" else "warning",
                    solidHeader = TRUE,
@@ -1023,7 +1021,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
           ),
           column(width = 2,
                  box(
-                   title = "Squad Investment",
+                   title = fm_msg("ui.squad_investment"),
                    width = 12,
                    status = "warning",
                    solidHeader = TRUE,
@@ -1038,18 +1036,18 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
           ),
           column(width = 2,
                  box(
-                   title = "Squad valuation",
+                   title = fm_msg("ui.squad_valuation"),
                    width = 12,
                    status = "primary",
                    solidHeader = TRUE,
                    div(style = "text-align: center; padding: 10px;",
                        h3(style = "font-weight: 700; color: var(--fm-text); margin: 0; font-size: 20px;", val_sum),
-                       p(style = "color: var(--fm-muted); font-size: 11px; margin-top: 5px;", "Current value of players still owned"))
+                       p(style = "color: var(--fm-muted); font-size: 11px; margin-top: 5px;", fm_msg("ui.current_value_of_players_still_owned")))
                  )
           ),
           column(width = 2,
                  box(
-                   title = "Overall wealth gained",
+                   title = fm_msg("ui.overall_wealth_gained"),
                    width = 12,
                    status = if(is.finite(summary$wealth_gained)&&summary$wealth_gained>=0)"success"else"warning",
                    solidHeader = TRUE,
@@ -1092,6 +1090,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
       # Format dates
       history_df$display_date <- fm_format_datetime(history_df$recorded_at)
       history_df$date <- fm_plot_datetime(history_df$recorded_at)
+      history_df$timestamp <- as.numeric(fm_time(history_df$recorded_at)) * 1000
 
       history_df <- history_df %>% dplyr::arrange(date)
 
@@ -1099,7 +1098,8 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
       plotly::plot_ly(data = history_df, x = ~date, y = ~team_value, color = ~teamname, colors = "Set3", type = "scatter", mode = "lines+markers",
                       line = list(width = 2, shape = "spline"),
                       marker = list(size = 5),
-                      hoverinfo = "text",
+                      hoverinfo = "text", customdata = ~timestamp,
+                      meta = list(fm_hover = "rival_value", zone = display_timezone()),
                       text = ~paste0("Team: ", teamname, "<br>Date: ", display_date, "<br>Valuation: ", format_table_currency(team_value))) %>%
         fm_plot_layout(
           paper_bgcolor = "rgba(0,0,0,0)",
@@ -1164,7 +1164,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
           type = "bar",
           orientation = "h",
           marker = list(color = colors, line = list(color = line_colors, width = 1)),
-          hoverinfo = "text",
+          hoverinfo = "text", meta = list(fm_hover = "rival_liquid"),
           text = ~paste0("<b>", team, "</b><br>Liquid Cash: ", format_table_currency(value))
         ) %>%
           fm_plot_layout(
@@ -1215,7 +1215,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
         type = "bar",
         orientation = "h",
         marker = list(color = colors, line = list(color = line_colors, width = 1)),
-        hoverinfo = "text",
+        hoverinfo = "text", meta = list(fm_hover = paste0("rival_", metric)),
         text = ~paste0("<b>", team, "</b><br>", tooltip_label, ": ", format_table_currency(value), "<br><i>", range_label, "</i>")
       ) %>%
         fm_plot_layout(
@@ -1236,10 +1236,10 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
         div(
           style = "text-align: center; padding: 40px 20px; background: var(--fm-surface); border: 2px dashed #cbd5e1; border-radius: 12px; margin-top: 20px; margin-bottom: 25px;",
           shiny::tags$i(class = "fa-solid fa-user-ninja", style = "font-size: 36px; color: var(--fm-muted); margin-bottom: 12px;"),
-          h4(style = "font-weight: 700; color: var(--fm-text); margin: 0 0 6px 0;", "No User Team Selected"),
+          h4(style = "font-weight: 700; color: var(--fm-text); margin: 0 0 6px 0;", fm_msg("ui.no_user_team_selected")),
           p(style = "color: var(--fm-muted); font-size: 14px; margin: 0;",
             icon("hand-pointer", style = "color: var(--fm-text); margin-right: 4px;"),
-            "Click on any user row in the table above to scout their squad roster and financial details."
+            fm_msg("ui.click_on_any_user_row_in_the_table")
           )
         )
       } else {
@@ -1249,14 +1249,14 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
           uiOutput(ns("rival_financial_summary_box")),
           tabsetPanel(id = ns("rival_tabs"), type = "pills", selected = "history",
             tabPanel(title = "Transaction & Financial History", value = "history", icon = icon("receipt"),
-              checkboxInput(ns("tx_pivot_by_player"), "Pivot by Player (Buy/Sell Ledger)",
+              checkboxInput(ns("tx_pivot_by_player"), fm_msg("ui.pivot_by_player_buy_sell_ledger"),
                 value = isTRUE(isolate(input$tx_pivot_by_player))),
-              h4("Financial history"),
+              h4(fm_msg("ui.financial_history")),
               reactable::reactableOutput(ns("rival_transactions_table")),
               div(class = "rivals-history-totals",
                 uiOutput(ns("rival_transactions_tab_ui")),
                 tags$details(
-                  tags$summary("Income and expense breakdown"),
+                  tags$summary(fm_msg("ui.income_and_expense_breakdown")),
                   uiOutput(ns("rival_history_breakdown"))
                 )
               )
@@ -1296,7 +1296,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
       )
     })
 
-    history_amount_row <- function(label, value) div(tags$dt(label), tags$dd(ui_financial_amount(value)))
+    history_amount_row <- function(label, value) div(tags$dt(fm_known_message(label)), tags$dd(fm_msg("number.value", value = fm_money_arg(value))))
 
     output$rival_transactions_tab_ui <- renderUI({
       totals <- rival_history_totals_RV()
@@ -1307,7 +1307,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
           history_amount_row("Total expenses", totals$outflow$total)
         ),
         if (totals$missing_amounts)
-          p("Some movement amounts are missing. Balances show the known-amount estimate and exclude those unknown amounts.")
+          p(fm_msg("ui.some_movement_amounts_are_missing_balances_show_the"))
       )
     })
 
@@ -1317,10 +1317,10 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
       outflow <- totals$outflow
       other_bonuses <- inflow$bonuses - inflow$points - inflow$ranking - inflow$mvp - inflow$dreamteam
       tagList(
-        p("Balance includes starting cash, transfers and paid bonuses."),
+        p(fm_msg("ui.balance_includes_starting_cash_transfers_and_paid_bonuses")),
         fluidRow(
           column(6,
-            h5("Income"),
+            h5(fm_msg("ui.income")),
             tags$dl(class = "rivals-history-breakdown",
               history_amount_row("Starting cash", inflow$opening),
               history_amount_row("Player sales", inflow$sales),
@@ -1333,24 +1333,23 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
               if (is.finite(other_bonuses) && other_bonuses != 0) history_amount_row("Other recorded bonuses", other_bonuses),
               if (is.finite(inflow$other) && inflow$other != 0) history_amount_row("Other credits", inflow$other)
             ),
-            p("Income includes starting cash, player sales and paid bonuses.",
-              if (isTRUE(inflow$incomplete)) "Pending or unresolved bonuses do not replace the known income shown here.")
+            p(fm_msg("ui.income_includes_starting_cash_player_sales_and_paid"),
+              if (isTRUE(inflow$incomplete)) fm_msg("finance.incomplete_income"))
           ),
           column(6,
-            h5("Expenses"),
+            h5(fm_msg("ui.expenses")),
             tags$dl(class = "rivals-history-breakdown",
               history_amount_row("Player purchases", outflow$purchases),
               history_amount_row("Ordinary purchases (identified)", outflow$market),
               history_amount_row("Clause purchases (identified)", outflow$clauses),
               if (is.finite(outflow$other) && outflow$other != 0) history_amount_row("Other debits", outflow$other)
             ),
-            if (isTRUE(outflow$incomplete)) p("Some amounts are missing. Only known expenses are included.")
+            if (isTRUE(outflow$incomplete)) p(fm_msg("ui.some_amounts_are_missing_only_known_expenses_are"))
           )
         ),
         if (is.finite(inflow$unknown) && is.finite(outflow$unknown) && (inflow$unknown + outflow$unknown) > 0)
-          p(paste0("Transfer type (clause or market) couldn't be verified for ", format_table_currency(inflow$unknown),
-            " of sales and ", format_table_currency(outflow$unknown), " of purchases. These amounts are still included in the totals.")),
-        p(strong("Total income − total expenses = balance: "), ui_financial_amount(inflow$total - outflow$total))
+          p(fm_msg("finance.unknown_transfers", sales = fm_money_arg(inflow$unknown), buys = fm_money_arg(outflow$unknown))),
+        p(strong(fm_msg("finance.net", amount = fm_money_arg(inflow$total - outflow$total))))
       )
     })
 
@@ -1363,7 +1362,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
         if (!is.null(ledger) && nrow(ledger) > 0) {
           player_cells <- ledger$PlayerCell
           ledger$PlayerCell <- NULL
-          return(reactable::reactable(
+          return(fm_reactable(
             ledger,
             compact = TRUE,
             striped = TRUE,
@@ -1431,7 +1430,7 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
         }
 
         # No paired-ledger projection is available yet.
-        return(reactable::reactable(
+        return(fm_reactable(
           data.frame(Status = "No player transfer entries are available in the shared ledger."),
           columns = list(Status = colDef(name = "Pivot Status", align = "center")),
           compact = TRUE,

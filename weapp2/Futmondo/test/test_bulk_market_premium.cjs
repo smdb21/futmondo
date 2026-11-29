@@ -1,9 +1,9 @@
 // Start Rscript test/test_browser_app.R --bulk-market first; uses synthetic, HTTP-blocked data.
 const assert = require('node:assert/strict');
-const { chromium } = require((process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futmondo-review-tools/node_modules') + '/playwright');
-const money = value => `${value.toLocaleString('de-DE')} €`;
+const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || (process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futmondo-review-tools/node_modules') + '/playwright');
+const money = value => `€${value.toLocaleString('en-GB')}`;
 (async () => {
-  const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.FUTMONDO_TEST_CHROMIUM || undefined,args:['--no-sandbox']});
   try {
     for (const width of [320,390,1440]) {
       const page = await browser.newPage({viewport:{width,height:1000}});
@@ -31,7 +31,7 @@ const money = value => `${value.toLocaleString('de-DE')} €`;
       const clause = modal.getByRole('radio', {name:'Closed clause value',exact:true});
       await field.waitFor();
       assert.equal(await field.inputValue(), '0');
-      await preview.getByText('Total increase: +0 €', {exact:true}).waitFor();
+      await preview.getByText('Total increase: +€0', {exact:true}).waitFor();
       assert.equal(await confirm.isEnabled(), true);
       for (const theme of ['dark', 'light']) {
         await page.emulateMedia({colorScheme: theme});
@@ -64,20 +64,20 @@ const money = value => `${value.toLocaleString('de-DE')} €`;
       }
       await field.fill('1.25');
       await field.dispatchEvent('change');
-      await preview.getByText('Total increase: +425.000 €', {exact:true}).waitFor();
+      await preview.getByText('Total increase: +€425,000', {exact:true}).waitFor();
       await modal.getByRole('button', {name:'+1%',exact:true}).click();
       assert.equal(await field.inputValue(), '2.25');
       await clause.check();
       await preview.getByText('Closed-clause pricing applies to 2 of 17 players.', {exact:true}).waitFor();
       await preview.getByText('Left out 15 players with open clauses.', {exact:true}).waitFor();
-      await preview.getByText('Total increase: +180.000 €', {exact:true}).waitFor();
-      assert.equal(await preview.getByText('Listing: 4.090.000 €', {exact:true}).count(), 2);
+      await preview.getByText('Total increase: +€180,000', {exact:true}).waitFor();
+      assert.equal(await preview.getByText('Listing: €4,090,000', {exact:true}).count(), 2);
       assert.equal(await preview.getByText('Player 3', {exact:true}).count(), 0);
       assert.equal(await confirm.isEnabled(), true);
       assert.equal(await field.inputValue(), '2.25');
       await value.check();
       await preview.getByText('Market-value pricing applies to 17 of 17 players.', {exact:true}).waitFor();
-      await preview.getByText('Total increase: +765.000 €', {exact:true}).waitFor();
+      await preview.getByText('Total increase: +€765,000', {exact:true}).waitFor();
       for (const invalid of ['-1','1001','']) {
         await field.fill(invalid);
         await field.dispatchEvent('change');
@@ -87,12 +87,12 @@ const money = value => `${value.toLocaleString('de-DE')} €`;
         if (invalid === '1001') {
           await field.fill('1');
           await field.dispatchEvent('change');
-          await preview.getByText('Total increase: +340.000 €', {exact:true}).waitFor();
+          await preview.getByText('Total increase: +€340,000', {exact:true}).waitFor();
           assert.equal(await confirm.isEnabled(), true);
         }
       }
       await modal.getByRole('button', {name:'+4%',exact:true}).click();
-      await preview.getByText('Total increase: +1.360.000 €', {exact:true}).waitFor();
+      await preview.getByText('Total increase: +€1,360,000', {exact:true}).waitFor();
       assert.equal(await field.inputValue(), '4');
       assert.equal(await modal.evaluate(el => el.scrollWidth>el.clientWidth+2),false,`${width}px modal does not overflow`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth>innerWidth+2),false,`${width}px page does not overflow`);
@@ -108,15 +108,15 @@ const money = value => `${value.toLocaleString('de-DE')} €`;
       await open.click();
       await field.waitFor();
       assert.equal(await field.inputValue(),'0');
-      await preview.getByText('Total increase: +0 €', {exact:true}).waitFor();
+      await preview.getByText('Total increase: +€0', {exact:true}).waitFor();
       assert.equal(await confirm.isEnabled(), true);
       await clause.check();
       await preview.getByText('Closed-clause pricing applies to 2 of 17 players.', {exact:true}).waitFor();
-      await preview.getByText('Total increase: +0 €', {exact:true}).waitFor();
-      assert.equal(await preview.getByText('Listing: 4.000.000 €', {exact:true}).count(), 2);
+      await preview.getByText('Total increase: +€0', {exact:true}).waitFor();
+      assert.equal(await preview.getByText('Listing: €4,000,000', {exact:true}).count(), 2);
       await field.fill('1.25');
       await field.dispatchEvent('change');
-      await preview.getByText('Total increase: +100.000 €', {exact:true}).waitFor();
+      await preview.getByText('Total increase: +€100,000', {exact:true}).waitFor();
       await confirm.click();
       await modal.waitFor({state:'hidden'});
       const notification = page.locator('.shiny-notification').filter({hasText:'Futmondo confirmed 2 of 2 requested listings.'});

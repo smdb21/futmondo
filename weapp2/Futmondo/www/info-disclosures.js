@@ -33,7 +33,8 @@
         heading = document.createElement('div');
         heading.className = 'fm-dialog-information-heading';
         const title = document.createElement('h2');
-        title.textContent = root.querySelector('.player-card-close-shortcut') ? 'Player details' : 'Details';
+        const name = root.querySelector('.player-card-close-shortcut') ? 'Player details' : 'Details';
+        if (window.fmLanguage) fmLanguage.setKnown(title, name); else title.textContent = name;
         heading.appendChild(title);
         const body = root.querySelector(':scope > .modal-body') || root;
         body.prepend(heading);
@@ -128,7 +129,10 @@
       if (panel.hidden !== !ready.length) panel.hidden = !ready.length;
       const summary = panel.querySelector(':scope > summary');
       const name = root.matches('.modal-content') ? 'Dialog information' : 'Page information';
-      const accessible = failed ? name + ' (errors)' : name;
+      const english = failed ? name + ' (errors)' : name;
+      const key = window.fmLanguage?.key(english);
+      if (key) summary.dataset.fmAriaLabel = key;
+      const accessible = key ? fmLanguage.message(key) : english;
       if (summary.getAttribute('aria-label') !== accessible) summary.setAttribute('aria-label', accessible);
     }
   }

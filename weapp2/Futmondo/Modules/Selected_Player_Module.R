@@ -241,12 +241,12 @@ player_card_offer_button <- function(player, team, ns) {
   if (is.null(player) || !nzchar(fm_scalar(team, "")) || player_card_is_own_player(player, team) ||
       nzchar(fm_scalar(player$my_bid_id, ""))) return(NULL)
   if (isTRUE(player$market_inMarket) && is.finite(market_bid_minimum(player, FALSE))) {
-    return(actionButton(ns("btn_bid_market"), tagList(icon("hand-holding-dollar"), " Make Market Offer"),
+    return(actionButton(ns("btn_bid_market"), tagList(icon("hand-holding-dollar"), fm_msg("ui.make_market_offer")),
       class = "btn btn-buy-market", `data-offer-editor` = "true"))
   }
   if (!isTRUE(player$market_inMarket) && player_card_has_rival_owner(player, team)) {
     owner <- fm_scalar(player$userTeam, fm_scalar(player$teamname, "Owner"))
-    return(actionButton(ns("btn_offer_owner"), tagList(icon("hand-holding-dollar"), paste0(" Offer to ", owner)),
+    return(actionButton(ns("btn_offer_owner"), tagList(icon("hand-holding-dollar"), fm_msg("offer.open_to", team = owner)),
       class = "btn btn-offer-money", `data-offer-editor` = "true"))
   }
   NULL
@@ -300,7 +300,7 @@ award_player_cards <- function(session, is_active, login, championship, team, re
       tags$script(HTML(sprintf(
         "$(document).one('hidden.bs.modal', '#shiny-modal', function(){Shiny.setInputValue('%s', %d, {priority:'event'});});",
         session$ns("award_closed"), generation))),
-      size = "l", easyClose = TRUE, footer = modalButton("Close")), session = session)
+      size = "l", easyClose = TRUE, footer = modalButton(fm_msg("ui.close"))), session = session)
   })
   observeEvent(session$input$award_closed, {
     if (isTRUE(session$input$award_closed == generation)) selection(NULL)
@@ -344,10 +344,10 @@ selected_player_UI <- function(id, player = NULL, team = NULL) {
     ))),
     tags$section(id = ns("selected_player_box"), class = "player-card",
       div(class = "player-card-toolbar",
-        h2("Player details"),
+        h2(fm_msg("ui.player_details")),
         div(class = "player-card-close-shortcut",
           tags$button(type = "button", class = "btn btn-default",
-            `data-dismiss` = "modal", `aria-label` = "Close player card", title = "Close player card",
+            `data-dismiss` = "modal", `aria-label` = "Close player card", `data-fm-aria-label` = "offer.close_card", title = "Close player card",
             icon("times")))
       ),
       uiOutput(ns("player_identity_summary")),
@@ -361,9 +361,9 @@ selected_player_UI <- function(id, player = NULL, team = NULL) {
       uiOutput(ns("recent_round_points")),
       div(class = "player-card-section",
         div(class = "player-chart-heading",
-          h3("Value and points history"),
+          h3(fm_msg("ui.value_and_points_history")),
           actionButton(ns("refresh_history"), NULL, icon = icon("rotate"),
-            title = "Refresh history", `aria-label` = "Refresh history")
+            title = "Refresh history", `aria-label` = "Refresh history", `data-fm-aria-label` = "stat.refresh_history")
         ),
         uiOutput(ns("player_chart_info")),
         uiOutput(ns("player_chart_container"))
@@ -505,7 +505,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           own_bid_valid_until=acquisition_source_deadline(rows,20)),sp$id)
       }
       if (is.null(bid) || (!is.null(expected) && !identical(bid,expected))) {
-        shiny::showNotification("Your active offer could not be verified or has changed. Reopen the player before confirming another action.",
+        shiny::showNotification(fm_msg("ui.your_active_offer_could_not_be_verified_or"),
           type="warning",duration=6)
         return(NULL)
       }
@@ -576,17 +576,17 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     # verification from capacity/funds rejections.
     show_preflight_failure <- function(res) {
       msg <- if (!is.null(res$message) && nzchar(as.character(res$message))) as.character(res$message) else "Acquisition blocked."
-      shiny::showNotification(msg, type = "error", duration = 6)
+      shiny::showNotification(if (!is.null(res$message_key)) do.call(fm_msg, c(list(res$message_key), res$message_args)) else fm_known_message(msg), type = "error", duration = 6)
     }
 
     # ---- Live price preview helper ----
     render_input_price_preview <- function(val) {
       if (is.null(val) || is.na(val) || !is.numeric(val) || val <= 0) {
-        fm_info("Please enter a valid numerical price greater than 0 €.",error=TRUE,inline=TRUE)
+        fm_info(fm_msg("ui.please_enter_a_valid_numerical_price_greater_than"),error=TRUE,inline=TRUE)
       } else {
         div(
           style = "margin-top: 6px; color: var(--fm-text); font-size: 14px; font-weight: 700;",
-          player_card_money(val)
+          fm_msg("number.value", value = fm_money_arg(val))
         )
       }
     }
@@ -605,7 +605,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     output$player_identity_summary <- renderUI({
       sp <- display_player()
       if (is.null(sp)) {
-        return(fm_info("Loading player details…",class="player-card-loading",pending=TRUE))
+        return(fm_info(fm_msg("ui.loading_player_details"),class="player-card-loading",pending=TRUE))
       }
       player_name <- if ("name" %in% names(sp) && !is.na(sp$name)) as.character(sp$name) else "Player"
       role <- if ("role" %in% names(sp) && !is.na(sp$role)) as.character(sp$role) else "Position unavailable"
@@ -628,7 +628,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           div(class = "player-card-identity-name", player_name),
           div(class = "player-card-identity-meta",
             team_logo,
-            span(paste(role, "·", team)))
+            span(fm_known_message(role), " · ", team))
         )
       )
     })
@@ -701,26 +701,26 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           if (is_listed_on_market) {
             btn_update_sale <- actionButton(
               ns("btn_put_on_market"),
-              label = tagList(icon("pen-to-square"), " Update Listing Price"),
+              label = tagList(icon("pen-to-square"), fm_msg("ui.update_listing_price")),
               class = "btn btn-offer-money"
             )
             btn_cancel_sell <- actionButton(
               ns("btn_cancel_sell"),
-              label = tagList(icon("tag"), " Remove from Market"),
+              label = tagList(icon("tag"), fm_msg("ui.remove_from_market")),
               class = "btn btn-cancel-bid"
             )
             action_buttons <- tagList(btn_update_sale, btn_cancel_sell)
           } else {
             btn_put_on_market <- actionButton(
               ns("btn_put_on_market"),
-              label = tagList(icon("tags"), " Put on Market for Sale"),
+              label = tagList(icon("tags"), fm_msg("ui.put_on_market_for_sale")),
               class = "btn btn-offer-money"
             )
             action_buttons <- btn_put_on_market
           }
 
           action_buttons <- tagList(action_buttons, actionButton(ns("btn_direct_sell"),
-            label=tagList(icon("money-bill-transfer")," Sell directly to LigaRadar"),
+            label=tagList(icon("money-bill-transfer"),fm_msg("ui.sell_directly_to_ligaradar")),
             class="btn btn-danger", disabled=isTRUE(is_listed_on_market),
             title=if(is_listed_on_market) "Remove the existing listing first." else "Sell to LigaRadar without waiting for an offer."))
 
@@ -737,16 +737,16 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           if (has_received_offer) {
             offer_banner <- div(
               class = "player-card-note",
-              tagList(icon("hand-holding-dollar"), paste0(" Received Offer: ", player_card_money(rec_offer_price), " from ", rec_offer_bidder))
+              tagList(icon("hand-holding-dollar"), fm_msg("sale.received", amount = fm_money_arg(rec_offer_price), team = rec_offer_bidder))
             )
             btn_accept_offer <- actionButton(
               ns("btn_accept_offer"),
-              label = tagList(icon("circle-check"), " Accept Offer"),
+              label = tagList(icon("circle-check"), fm_msg("ui.accept_offer")),
               class = "btn btn-offer-money"
             )
             btn_reject_offer <- actionButton(
               ns("btn_reject_offer"),
-              label = tagList(icon("circle-xmark"), " Reject Offer"),
+              label = tagList(icon("circle-xmark"), fm_msg("ui.reject_offer")),
               class = "btn btn-cancel-bid"
             )
             action_buttons <- tagList(action_buttons, offer_banner, btn_accept_offer, btn_reject_offer)
@@ -756,16 +756,17 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           bid_info <- active_bid_info_RV()
           banner <- div(
             class = "player-card-note",
-            tagList(icon("hand-holding-dollar"), paste0(" ", offer$label %||% "Your Active Bid: ", player_card_money(bid_info$price)))
+            tagList(icon("hand-holding-dollar"), fm_msg(switch(offer$label %||% "", "Your submitted offer: " = "card.submitted_bid",
+              "Your last recorded bid: " = "card.recorded_bid", "card.active_bid"), amount = fm_money_arg(bid_info$price)))
           )
           btn_modify <- if (!is.null(bid_info$id)) actionButton(
             ns("btn_modify_bid"),
-            label = tagList(icon("pen-to-square"), " Update Bid"),
+            label = tagList(icon("pen-to-square"), fm_msg("ui.update_bid")),
             class = "btn btn-buy-market"
           )
           btn_cancel <- actionButton(
             ns("btn_cancel_bid"),
-            label = tagList(icon("trash-can"), " Cancel Bid"),
+            label = tagList(icon("trash-can"), fm_msg("ui.cancel_bid")),
             class = "btn btn-cancel-bid"
           )
           action_buttons <- tagList(banner, btn_modify, btn_cancel)
@@ -778,11 +779,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
           # Check clause date lock against current time
           is_clause_date_locked <- FALSE
-          clause_date_formatted <- ""
           if ("clause_date" %in% colnames(sp) && !is.na(sp$clause_date) && sp$clause_date != "") {
             clause_time <- fm_time(sp$clause_date)
             if (!is.na(clause_time)) {
-              clause_date_formatted <- fm_format_datetime(clause_time)
               if (clause_time > Sys.time()) {
                 is_clause_date_locked <- TRUE
               }
@@ -799,7 +798,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           # Option 3: rival-owned release clause
           has_rival_owner <- player_card_has_rival_owner(sp, current_user_team)
           if (player_card_can_buy_clause(sp,current_user_team,is_clause_open)) {
-            clause_label <- paste0(" Buy Clause: ", player_card_money(clause_price_val))
+            clause_label <- fm_msg("offer.buy_clause", amount = fm_money_arg(clause_price_val))
             action_buttons <- tagList(
               action_buttons,
               actionButton(
@@ -812,18 +811,18 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
             clause_label <- if (is_clause_transferred) {
               transfer_time <- fm_time(sp$clause_transferDate %||% NA_character_)
               if (length(transfer_time) == 1L && !is.na(transfer_time) && transfer_time > Sys.time()) {
-                paste("Release clause purchased · Transfer scheduled for", fm_format_datetime(transfer_time))
+                fm_msg("card.transfer_scheduled", amount = fm_money_arg(clause_price_val), date = fm_date_arg(transfer_time))
               } else {
-                "Release clause purchased"
+                fm_msg("card.clause_purchased", amount = fm_money_arg(clause_price_val))
               }
             } else if (is_clause_date_locked) {
-              paste("Release Clause Locked until", clause_date_formatted)
+              fm_msg("card.clause_locked", amount = fm_money_arg(clause_price_val), date = fm_date_arg(clause_time))
             } else {
-              "Release clause unavailable · transfer status unverified"
+              fm_msg("card.clause_unverified", amount = fm_money_arg(clause_price_val))
             }
             clause_note <- div(
               class = "player-card-note",
-              tagList(icon("lock"), paste0(" ", clause_label, " (", player_card_money(clause_price_val), ")"))
+              tagList(icon("lock"), clause_label)
             )
             action_buttons <- tagList(action_buttons, clause_note)
           }
@@ -874,9 +873,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           if (needs_listing || needs_summary) {
             status <- if (needs_listing) card_states$listings()$status else summary_state$status
             recovery <- if (identical(status, "loading")) {
-              p(class = "player-card-status", role = "status", "Checking availability…")
+              p(class = "player-card-status", role = "status", fm_msg("ui.checking_availability"))
             } else {
-              actionButton(ns("btn_verify_availability"), "Retry availability", class = "btn btn-default")
+              actionButton(ns("btn_verify_availability"), fm_msg("ui.retry_availability"), class = "btn btn-default")
             }
             action_buttons <- tagList(action_buttons, recovery)
           }
@@ -885,10 +884,18 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         display_row <- sp
         if (is_own_player) display_row$market_inMarket <- is_listed_on_market
         location <- if (isTRUE(attr(sp, "award_identity_only")) && !isTRUE(attr(sp, "availability_complete"))) {
-          "Current ownership and market status unavailable"
-        } else player_card_location_label(display_row, current_user_team)
-        if (is_own_player && is_listed_on_market && is.finite(current_asking_price))
-          location <- paste0(location, " · Asking ", player_card_money(current_asking_price))
+          fm_msg("card.ownership_missing")
+        } else {
+          status <- player_card_location_status(display_row, current_user_team)
+          owner <- if (endsWith(status$ownership, " (rival)")) {
+            list(type = "message", key = "card.owner_rival",
+              args = list(team = substr(status$ownership, 1L, nchar(status$ownership) - nchar(" (rival)"))))
+          } else fm_message_arg(status$ownership)
+          listing <- fm_message_arg(status$market)
+          if (is_own_player && is_listed_on_market && is.finite(current_asking_price))
+            fm_msg("card.ownership_asking", owner = owner, listing = listing, amount = fm_money_arg(current_asking_price))
+          else fm_msg("card.ownership", owner = owner, listing = listing)
+        }
         action_buttons <- tagList(p(class = "player-card-status", location), action_buttons)
         output$action_buttons <- renderUI(action_buttons)
         if(!timed_availability&&!identical(readiness$status,"loading")){timed_availability<<-TRUE;resource_timing("availability_actions",isolate(card_started()))}
@@ -904,6 +911,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         numericInput(id, label, value = amount, min = min, step = step),
         div(class = "fm-offer-presets", role = "group",
           `aria-label` = paste("Add a percentage of the", base_label),
+          `data-fm-aria-label` = switch(base_label, "minimum market bid" = "offer.preset_minimum",
+            "saved minimum market bid" = "offer.preset_saved", "offer.preset_listed"),
           lapply(c(1, 2, 4, 5, 10), function(pct) tags$button(
             type = "button", class = "btn btn-default", `data-fm-offer-premium` = pct,
             paste0("+", pct, "%")))),
@@ -941,16 +950,16 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       remember_bid("modify",bid_info)
       modify_modal_opened_RV(TRUE)
       showModal(modalDialog(
-        title = tagList(icon("pen-to-square"), " Update Your Active Bid"),
+        title = tagList(icon("pen-to-square"), fm_msg("ui.update_your_active_bid")),
         p(strong(sp$name)),
-        p("Current Active Bid: ", strong(player_card_money(bid_info$price))),
-        p("Minimum market bid: ", strong(player_card_money(pf$minimum_bid))),
-        market_bid_editor(ns("new_bid_amount"), "New Bid Amount (EUR):",
+        p(fm_msg("ui.current_active_bid"), strong(fm_msg("number.value", value = fm_money_arg(bid_info$price)))),
+        p(fm_msg("ui.minimum_market_bid"), strong(fm_msg("number.value", value = fm_money_arg(pf$minimum_bid)))),
+        market_bid_editor(ns("new_bid_amount"), fm_msg("ui.new_bid_amount_eur"),
           max(bid_info$price, pf$minimum_bid), pf$minimum_bid, "minimum market bid",
           fm_number(sp$value), min = pf$minimum_bid, step = 1),
         footer = div(style = "text-align: center; width: 100%; display: flex; justify-content: center; gap: 10px;",
-                     modalButton("Cancel"),
-                     actionButton(ns("submit_modify_bid"), "Submit Updated Bid", class = "btn btn-buy-market")),
+                     modalButton(fm_msg("ui.cancel")),
+                     actionButton(ns("submit_modify_bid"), fm_msg("ui.submit_updated_bid"), class = "btn btn-buy-market")),
         easyClose = TRUE,
         size = "s"
       ))
@@ -976,7 +985,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
       new_price <- input$new_bid_amount
       if (is.null(new_price) || is.na(new_price) || !is.numeric(new_price) || new_price <= 0) {
-        shiny::showNotification("Please enter a valid numerical price greater than 0 €.", type = "error")
+        shiny::showNotification(fm_msg("ui.please_enter_a_valid_numerical_price_greater_than"), type = "error")
         return()
       }
 
@@ -1015,7 +1024,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           )
         }, error = function(e) NULL)
         shiny::showNotification(
-          paste0("Active bid updated to ", player_card_money(new_price), " for ", sp$name, "!"),
+          fm_msg("card.updated_bid", player = sp$name, amount = fm_money_arg(new_price)),
           type = "message",
           duration = 5
         )
@@ -1066,13 +1075,13 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         if (!current()) return(NULL)
         if (is.null(bid) || !identical(bid$price, expected$price) ||
             (!is.null(expected$id) && !identical(bid$id, expected$id))) {
-          showNotification("Your offer has changed or could not be verified. Reopen the player to check it.", type = "warning")
+          showNotification(fm_msg("ui.your_offer_has_changed_or_could_not_be"), type = "warning")
           return(NULL)
         }
         callback(bid, context, login, current)
       })
       promises::finally(promises::catch(result, function(error) {
-        if (current()) showNotification("Futmondo could not confirm the offer status. Check your active offers before acting again.", type = "warning")
+        if (current()) showNotification(fm_msg("ui.futmondo_could_not_confirm_the_offer_status_check"), type = "warning")
       }), function() cancel_pending <<- FALSE)
       invisible(NULL)
     }
@@ -1086,11 +1095,11 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           remember_bid("cancel", bid)
         })
         showModal(modalDialog(
-          title = tagList(icon("trash-can"), " Cancel Active Bid"),
+          title = tagList(icon("trash-can"), fm_msg("ui.cancel_active_bid")),
           p(strong(sp$name)),
-          p("Withdraw your offer of ", strong(player_card_money(bid$price)), " from the transfer market?"),
-          footer = tagList(modalButton("Keep Bid"),
-            actionButton(ns("submit_cancel_bid"), "Confirm Cancel Bid", class = "btn btn-cancel-bid")),
+          p(fm_msg("offer.withdraw", amount = fm_money_arg(bid$price))),
+          footer = tagList(modalButton(fm_msg("ui.keep_bid")),
+            actionButton(ns("submit_cancel_bid"), fm_msg("ui.confirm_cancel_bid"), class = "btn btn-cancel-bid")),
           easyClose = TRUE, size = "s"))
       })
     })
@@ -1111,8 +1120,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           if (isTRUE(success)) {
             if (is.function(on_bid_updated)) isolate(on_bid_updated(action_type = "bid_cancelled",
               player_id = context$player, new_bid_price = NA_real_, is_cancel = TRUE))
-            showNotification(paste("Your bid on", sp$name, "was cancelled."), type = "message")
-          } else showNotification("Futmondo did not confirm the cancellation. Check your active offers before acting again.", type = "warning")
+            showNotification(fm_msg("card.cancelled_bid", player = sp$name), type = "message")
+          } else showNotification(fm_msg("ui.futmondo_did_not_confirm_the_cancellation_check_your"), type = "warning")
           NULL
         })
       })
@@ -1145,25 +1154,24 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         `data-closed-input` = ns("market_offer_closed"), `data-amount-id` = amount_id,
         `data-submit-id` = submit_id,
         p(strong(sp$name)),
-        if (market) p(if (is.finite(minimum)) "Saved minimum market bid: " else "Listed price: ",
-          strong(player_card_money(amount)))
-        else if (is.finite(amount)) p("Current Market Valuation: ", strong(player_card_money(amount))),
-        if (market) market_bid_editor(amount_id, "Your offer amount (EUR):", amount, amount,
+        if (market) p(fm_msg(if (is.finite(minimum)) "offer.minimum" else "offer.listed", amount = fm_money_arg(amount)))
+        else if (is.finite(amount)) p(fm_msg("offer.valuation", amount = fm_money_arg(amount))),
+        if (market) market_bid_editor(amount_id, fm_msg("ui.your_offer_amount_eur"), amount, amount,
           if (is.finite(minimum)) "saved minimum market bid" else "listed price",
           fm_number(sp$value), min = 1)
-        else tagList(numericInput(amount_id, "Your purchase offer amount (EUR):",
+        else tagList(numericInput(amount_id, fm_msg("ui.your_purchase_offer_amount_eur"),
           value = amount, min = 1, step = "any"), uiOutput(ns("owner_offer_amount_preview"))))
       dialog <- modalDialog(
         title = tagList(icon("hand-holding-dollar"),
-          if (market) " Place Market Offer" else paste0(" Offer Money to ", owner)),
+          if (market) fm_msg("offer.market_title") else fm_msg("offer.owner_title", team = owner)),
         marker,
         footer = tagList(
           tags$div(class = "fm-offer-pending", role = "status", `aria-live` = "polite"),
           div(style = "display:flex;justify-content:center;gap:10px;flex-wrap:wrap;",
-            modalButton("Cancel"),
+            modalButton(fm_msg("ui.cancel")),
             tags$button(id = submit_id, type = "button",
               class = if (market) "btn btn-buy-market" else "btn btn-offer-money",
-              if (market) "Submit Market Offer" else "Submit Offer"))),
+              fm_msg(if (market) "offer.submit_market" else "offer.submit")))),
         easyClose = TRUE, fade = FALSE, size = "s")
       showModal(htmltools::attachDependencies(dialog, offer_dialog_dependency, append = TRUE))
       invisible(TRUE)
@@ -1189,20 +1197,18 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       offer <- list(id = id, price = fm_number(sp$bid_price), team = fm_scalar(sp$bidder_team_id, ""),
         label = offer_bidder_label(sp$bid_user, sp$bid_source, sp$bidder_team_id))
       if (!nzchar(id) || !is.finite(offer$price) || offer$price <= 0) {
-        showNotification("The selected offer is missing its ID or amount. Refresh My Team to check the current offer.", type = "warning")
+        showNotification(fm_msg("ui.the_selected_offer_is_missing_its_id_or"), type = "warning")
         return(invisible(FALSE))
       }
       accept <- identical(action, "accept")
-      title <- if (accept) "Accept Offer" else "Reject Offer"
       remember_action_context(action)
       remember_bid(action, offer)
       showModal(modalDialog(
-        title = tagList(icon(if (accept) "circle-check" else "circle-xmark"), paste(title, "for", sp$name)),
-        p(paste(if (accept) "Accept" else "Reject", "the offer of "), strong(player_card_money(offer$price)),
-          " from ", strong(offer$label), "?"),
-        if (accept) p("Accepting sells this player and credits your budget."),
-        footer = tagList(modalButton("Cancel"), actionButton(ns(paste0("submit_", action, "_offer")),
-          paste("Confirm", title), class = if (accept) "btn btn-offer-money" else "btn btn-cancel-bid")),
+        title = tagList(icon(if (accept) "circle-check" else "circle-xmark"), fm_msg(if (accept) "offer.accept_title" else "offer.reject_title", player = sp$name)),
+        p(fm_msg(if (accept) "offer.accept" else "offer.reject", amount = fm_money_arg(offer$price), team = offer$label)),
+        if (accept) p(fm_msg("ui.accepting_sells_this_player_and_credits_your_budget")),
+        footer = tagList(modalButton(fm_msg("ui.cancel")), actionButton(ns(paste0("submit_", action, "_offer")),
+          fm_msg(if (accept) "offer.accept_confirm" else "offer.reject_confirm"), class = if (accept) "btn btn-offer-money" else "btn btn-cancel-bid")),
         easyClose = TRUE, size = "s"))
       invisible(TRUE)
     }
@@ -1283,15 +1289,14 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         removeModal()
         if (!isTRUE(res$success)) {
           shiny::showNotification(tags$div(class = "fm-offer-error",
-            offer_error_message(res)), type = "error", duration = NULL)
+            fm_known_message(offer_error_message(res))), type = "error", duration = NULL)
           if (isTRUE(res$refresh) && !isTRUE(res$refresh_queued) && is.function(on_bid_updated)) {
             tryCatch(on_bid_updated(action_type = "refresh"), error = function(e) NULL)
           }
           return()
         }
-        kind <- if (identical(dialog$mode, "bid")) "Market" else "Direct"
-        shiny::showNotification(paste0(kind, " offer of ", player_card_money(amount),
-          " submitted successfully for ", sp$name, "!"), type = "message", duration = 5)
+        key <- if (identical(dialog$mode, "bid")) "offer.market_success" else "offer.direct_success"
+        shiny::showNotification(fm_msg(key, amount = fm_money_arg(amount), player = sp$name), type = "message", duration = 5)
         invalidate_manual_resources(login, champ_id, team_id, player_id)
         if (is.function(on_bid_updated)) {
           tryCatch(on_bid_updated(action_type = if (identical(dialog$mode, "bid")) "bid_placed" else "owner_offer_placed",
@@ -1312,7 +1317,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       current_team <- get_reactive_val(user_team_id)
       if (!player_card_has_rival_owner(sp, current_team)) {
         shiny::showNotification(
-          "Release clause purchases require a player owned by a rival team.",
+          fm_msg("ui.release_clause_purchases_require_a_player_owned_by"),
           type="warning",duration=5
         )
         clause_modal_opened_RV(FALSE)
@@ -1323,7 +1328,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       # transferred clause must not open the buyout confirmation.
       if (!isTRUE(today_is_clause_open(sp))) {
         shiny::showNotification(
-          "This release clause is not currently open (price, transfer lock, or clause date no longer valid). Please refresh and try again.",
+          fm_msg("ui.this_release_clause_is_not_currently_open_price"),
           type = "warning",
           duration = 5
         )
@@ -1339,18 +1344,18 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         name = sp$name, seller = sp$user_team_id, price = clause_price))
       clause_modal_opened_RV(TRUE)
       dialog <- modalDialog(
-        title = tagList(icon("bolt"), " Confirm Release Clause Buyout"),
+        title = tagList(icon("bolt"), fm_msg("ui.confirm_release_clause_buyout")),
         tags$div(class = "fm-offer-dialog", `data-submit-input` = ns("submit_clause"),
           `data-submit-id` = ns("confirm_clause_button"), `data-operation` = "purchase",
           p(strong(sp$name))),
-        p('This purchases the player for their official release clause. Delivery follows your league settings.'),
-        p("Clause price: ", strong(player_card_money(clause_price))),
-        p(style = "color: var(--fm-danger); font-size: 13px; font-weight: 600;", "Are you sure you want to trigger this clause buyout?"),
+        p(fm_msg("ui.this_purchases_the_player_for_their_official_release")),
+        p(fm_msg("offer.clause_price", amount = fm_money_arg(clause_price))),
+        p(style = "color: var(--fm-danger); font-size: 13px; font-weight: 600;", fm_msg("ui.are_you_sure_you_want_to_trigger_this")),
         footer = tagList(
           tags$div(class = "fm-offer-pending", role = "status", `aria-live` = "polite"),
           div(style = "display:flex;justify-content:center;gap:10px;flex-wrap:wrap;",
-            modalButton("Cancel"),
-            tags$button(id = ns("confirm_clause_button"), type = "button", class = "btn btn-buy-clause", "Confirm Clause Buyout"))),
+            modalButton(fm_msg("ui.cancel")),
+            tags$button(id = ns("confirm_clause_button"), type = "button", class = "btn btn-buy-clause", fm_msg("ui.confirm_clause_buyout")))),
         easyClose = TRUE, fade = FALSE, size = "s")
       showModal(htmltools::attachDependencies(dialog, offer_dialog_dependency, append = TRUE))
       invisible(TRUE)
@@ -1398,10 +1403,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         if (session$isClosed() || !identical(action, isolate(player_action_context_RV()))) return()
         removeModal()
         if (isTRUE(res$success)) {
-          shiny::showNotification(paste0("Release clause buyout of ", player_card_money(purchase$price),
-            " executed successfully for ", purchase$name, "!"), type = "message", duration = 5)
+          shiny::showNotification(fm_msg("offer.clause_success", amount = fm_money_arg(purchase$price), player = purchase$name), type = "message", duration = 5)
         } else {
-          shiny::showNotification(res$message, type = if (uncertain) "warning" else "error", duration = 6)
+          shiny::showNotification(fm_known_message(res$message), type = if (uncertain) "warning" else "error", duration = 6)
         }
         if (refresh && !isTRUE(queued) && is.function(on_bid_updated)) {
           tryCatch(on_bid_updated(action_type = if (uncertain) "refresh" else "clause_paid"), error = function(e) NULL)
@@ -1417,21 +1421,21 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       default_price <- if ("value" %in% colnames(sp) && !is.na(sp$value) && sp$value > 0) sp$value else NA_real_
 
       showModal(modalDialog(
-        title = tagList(icon("tags"), paste0(" List ", sp$name, " on Market")),
+        title = tagList(icon("tags"), fm_msg("sale.list_title", player = sp$name)),
         p(strong(sp$name)),
-        p("Current Market Valuation: ", strong(player_card_money(default_price))),
+        p(fm_msg("offer.valuation", amount = fm_money_arg(default_price))),
         numericInput(
           ns("sale_price_input"),
-          label = "Asking Listing Price (EUR):",
+          label = fm_msg("sale.price"),
           value = default_price,
           min = 1,
           step = 10000
         ),
         uiOutput(ns("sale_price_input_preview")),
-        p(style = "color: var(--fm-muted); font-size: 12px;", "This player will be listed on the transfer market for other users and computer to place bids."),
+        p(style = "color: var(--fm-muted); font-size: 12px;", fm_msg("ui.this_player_will_be_listed_on_the_transfer")),
         footer = div(style = "text-align: center; width: 100%; display: flex; justify-content: center; gap: 10px;",
-                     modalButton("Cancel"),
-                     actionButton(ns("submit_put_on_market"), "Confirm Market Listing", class = "btn btn-offer-money")),
+                     modalButton(fm_msg("ui.cancel")),
+                     actionButton(ns("submit_put_on_market"), fm_msg("ui.confirm_market_listing"), class = "btn btn-offer-money")),
         easyClose = TRUE,
         size = "s"
       ))
@@ -1448,7 +1452,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
       sale_price <- input$sale_price_input
       if (is.null(sale_price) || is.na(sale_price) || !is.numeric(sale_price) || sale_price <= 0) {
-        shiny::showNotification("Please enter a valid numerical price greater than 0 €.", type = "error")
+        shiny::showNotification(fm_msg("ui.please_enter_a_valid_numerical_price_greater_than"), type = "error")
         return()
       }
 
@@ -1468,7 +1472,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
       if (is_success) {
         shiny::showNotification(
-          paste0(sp$name, " listed on the transfer market for ", player_card_money(sale_price), "!"),
+          fm_msg("sale.listed", player = sp$name, amount = fm_money_arg(sale_price)),
           type = "message",
           duration = 5
         )
@@ -1479,7 +1483,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       } else {
         err_msg <- if (is.list(res) && !is.null(res$message) && res$message != "") res$message else "Listing failed. Please try again."
         shiny::showNotification(
-          paste0("Failed to list player: ", err_msg),
+          fm_msg("sale.failed", reason = fm_message_arg(err_msg)),
           type = "error",
           duration = 6
         )
@@ -1495,14 +1499,14 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(sp,login,champ_id,team_id,player_card_is_own_player(sp,team_id))
       check <- direct_sale_preflight(login,champ_id,team_id,sp$id)
       if(!isTRUE(check$ok)) {
-        showNotification(check$message,type="error");return()
+        showNotification(fm_known_message(check$message),type="error");return()
       }
       remember_action_context("direct_sell")
-      showModal(modalDialog(title=paste0("Sell ",sp$name," directly to LigaRadar?"),
-        p("This immediately sells the player to LigaRadar / Mercado without waiting for an offer."),
-        if(is.finite(check$value)) p(paste0("Current market value (reference only): ",player_card_money(check$value))),
-        p("LigaRadar determines the sale proceeds. A guaranteed sale price is not available. The player will leave your squad, which may affect your lineup."),
-        footer=tagList(modalButton("Cancel"),actionButton(ns("submit_direct_sell"),"Confirm direct sale",class="btn btn-danger")),
+      showModal(modalDialog(title=fm_msg("sale.direct", player = sp$name),
+        p(fm_msg("ui.this_immediately_sells_the_player_to_ligaradar_mercado")),
+        if(is.finite(check$value)) p(fm_msg("sale.reference", amount = fm_money_arg(check$value))),
+        p(fm_msg("ui.ligaradar_determines_the_sale_proceeds_a_guaranteed_sale")),
+        footer=tagList(modalButton(fm_msg("ui.cancel")),actionButton(ns("submit_direct_sell"),fm_msg("ui.confirm_direct_sale"),class="btn btn-danger")),
         easyClose=FALSE,size="s"))
     })
 
@@ -1515,7 +1519,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(sp,login,champ_id,team_id,player_card_is_own_player(sp,team_id))
       result <- direct_sell_player(login,champ_id,team_id,sp$id)
       removeModal()
-      showNotification(result$message,type=if(isTRUE(result$success)) "message" else "error",duration=8)
+      showNotification(fm_known_message(result$message),type=if(isTRUE(result$success)) "message" else "error",duration=8)
       if(isTRUE(result$success) || isTRUE(result$uncertain)) {
         invalidate_manual_resources(login,champ_id,team_id,sp$id)
         sync_requested <- fm_worker_refresh_league(login,champ_id,team_id,sp$id)
@@ -1532,12 +1536,12 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(sp)
 
       showModal(modalDialog(
-        title = tagList(icon("tag"), paste0(" Remove ", sp$name, " from Market")),
+        title = tagList(icon("tag"), fm_msg("sale.withdraw", player = sp$name)),
         p(strong(sp$name)),
-        p("Are you sure you want to withdraw this player from the transfer market?"),
+        p(fm_msg("ui.are_you_sure_you_want_to_withdraw_this")),
         footer = div(style = "text-align: center; width: 100%; display: flex; justify-content: center; gap: 10px;",
-                     modalButton("Cancel"),
-                     actionButton(ns("submit_cancel_sell"), "Confirm Remove from Market", class = "btn btn-cancel-bid")),
+                     modalButton(fm_msg("ui.cancel")),
+                     actionButton(ns("submit_cancel_sell"), fm_msg("ui.confirm_remove_from_market"), class = "btn btn-cancel-bid")),
         easyClose = TRUE,
         size = "s"
       ))
@@ -1567,7 +1571,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
       if (is_success) {
         shiny::showNotification(
-          paste0(sp$name, " removed from the transfer market!"),
+          fm_msg("sale.withdrawn", player = sp$name),
           type = "message",
           duration = 5
         )
@@ -1578,7 +1582,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       } else {
         err_msg <- if (is.list(res) && !is.null(res$message) && res$message != "") res$message else "Withdrawal failed. Please try again."
         shiny::showNotification(
-          paste0("Failed to remove player: ", err_msg),
+          fm_msg("sale.withdraw_failed", reason = fm_message_arg(err_msg)),
           type = "error",
           duration = 6
         )
@@ -1597,8 +1601,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(offer, valid_login(login))
       current <- function() !session$isClosed() && identical(isolate(player_action_context_RV()), context)
       received_decision_pending <<- TRUE
-      showModal(modalDialog(title = paste("Checking the offer for", player_name),
-        "Waiting for Futmondo to verify the offer and confirm your decision.", footer = NULL, easyClose = FALSE))
+      showModal(modalDialog(title = fm_msg("sale.checking", player = player_name),
+        fm_msg("sale.verify"), footer = NULL, easyClose = FALSE))
       decide <- if (action == "accept") accept_bid else reject_bid
       pending <- decide(login = login, championship_id = context$championship, team_id = context$team,
         player_id = context$player, bid_id = offer$id, expected = offer, owner = session$token, current = current)
@@ -1616,8 +1620,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         }
         if (current()) {
           removeModal()
-          message <- if (!success) result$message else if (action == "accept") paste(player_name, "sold successfully.")
-            else paste("Offer rejected for", player_name)
+          message <- if (!success) fm_known_message(result$message) else
+            fm_msg(if (action == "accept") "sale.sold" else "sale.rejected", player = player_name)
           showNotification(message, type = if (success) "message" else "warning", duration = 8)
         }
         NULL
@@ -1810,7 +1814,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     })
     output$player_chart_info <- renderUI({
       sp<-display_player();req(sp)
-      if(!isTRUE(card_chart_ready()))return(fm_info("Loading chart…",pending=TRUE))
+      if(!isTRUE(card_chart_ready()))return(fm_info(fm_msg("ui.loading_chart"),pending=TRUE))
       player_trend_information(card_history(),sp)
     })
     # Publish only chart inputs: availability/status changes must not redraw the
@@ -1859,7 +1863,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       separate_round_axis <- nrow(values)>0L && nrow(points)>0L && !dated_points
       chart <- plotly::plot_ly()
       if (nrow(values)) chart <- chart %>% plotly::add_trace(data=values,type="scatter",mode="lines",x=~date,y=~value,
-        name="Valuation",yaxis="y",line=list(color="#00ff88",width=2.5,dash="solid"),
+        name="Valuation",yaxis="y", customdata=~as.numeric(fm_time(recorded_at))*1000,
+        meta=list(fm_hover="card_value", zone=fm_display_timezone()), line=list(color="#00ff88",width=2.5,dash="solid"),
         text=~display_date,hovertemplate="%{text}<br>Valuation: %{y:,.0f} EUR<extra></extra>")
       if (nrow(points)) {
         points$plot_x <- if(dated_points)fm_plot_datetime(points_dates) else points$round_number
@@ -1872,6 +1877,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         points <- points[order(points$plot_x,points$round_number),,drop=FALSE]
         chart <- chart %>% plotly::add_trace(data=points,type="scatter",mode="lines+markers",
           x=~plot_x,y=~points,text=~label,hoverinfo="text",name="Points",yaxis="y2",
+          customdata=~round_number, meta=list(fm_hover="card_points", zone=fm_display_timezone(),
+            dates=if(dated_points) as.numeric(fm_time(points$date))*1000,
+            calendar=points$calendar_date, status=points$score_status),
           xaxis=if(separate_round_axis)"x2"else "x",
           line=list(color="#F28C28",width=2.5,dash="solid"),marker=list(size=7,color="#F28C28"))
       }
@@ -1906,8 +1914,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     })
     render_match <- function(match) {
       score<-if(is.finite(match$home_score)&&is.finite(match$away_score))paste0(format(match$home_score,trim=TRUE),"–",format(match$away_score,trim=TRUE))else "Score unavailable"
-      date<-if(nzchar(match$occurred_at))fm_format_datetime(match$occurred_at)else "Date unavailable"
-      div(class="player-round-fixture",strong(paste(match$home,score,match$away)),span(class="player-match-date",date))
+      date<-fm_msg("format.value_date", date = fm_date_arg(match$occurred_at))
+      div(class="player-round-fixture",strong(fm_msg("card.match_result", home = match$home, score = fm_message_arg(score), away = match$away)),span(class="player-match-date",date))
     }
     output$recent_round_points <- renderUI({
       sp<-display_player();req(sp);history<-card_history();match_state<-card_states$matches()
@@ -1916,25 +1924,25 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       rounds$unassociated <- head(rounds$unassociated, 50L)
       notice <- player_round_history_notice(history, rounds, match_state)
       tags$details(class="player-recent-rounds",
-        tags$summary(span(icon("futbol"), " Recent rounds"), icon("chevron-down")),
+        tags$summary(span(icon("futbol"), fm_msg("ui.recent_rounds")), icon("chevron-down")),
         div(class="player-round-boxes",lapply(rounds$rounds,function(round){
           div(class="player-match-card player-round-box",
-            div(class="player-round-heading",span(paste("Round",round$round_number)),
-              strong(if(is.finite(round$points))paste0(round$points," pts")else "Points unavailable")),
+            div(class="player-round-heading",span(fm_msg("home.round", round = fm_number_arg(round$round_number))),
+              strong(if(is.finite(round$points))fm_msg("card.round_points", points = fm_number_arg(round$points))else fm_known_message("Points unavailable"))),
             if(nrow(round$fixtures))lapply(seq_len(nrow(round$fixtures)),function(i)render_match(round$fixtures[i,,drop=FALSE])))
         })),
-        if(!length(rounds$rounds))fm_info(if(identical(history$status,"loading"))"Loading round points…"else recent_round_points_empty_text(sp$points),error=!identical(history$status,"loading"),pending=identical(history$status,"loading")),
+        if(!length(rounds$rounds))fm_info(if(identical(history$status,"loading"))"Loading round points…"else recent_round_points_message(sp$points),error=!identical(history$status,"loading"),pending=identical(history$status,"loading")),
         if(is.null(card_states$summary()$data)&&!identical(card_states$summary()$status,"loading"))fm_info(
           if(isTRUE(availability_mode())&&is.null(card_states$summary()$error))"Player history has not been saved yet."else
           resource_failure_message(card_states$summary()$error),error=!is.null(card_states$summary()$error)),
         if(length(notice))fm_info(paste(notice, collapse=" "),error=TRUE),
         if(nrow(rounds$unassociated))tagList(
-          tags$h5("Other matches"),
+          tags$h5(fm_msg("ui.other_matches")),
           div(class="player-round-boxes",lapply(seq_len(nrow(rounds$unassociated)),function(i){
             match<-rounds$unassociated[i,,drop=FALSE]
-            div(class="player-match-card player-round-box",if(is.finite(match$round))span(class="player-match-round",paste("Round",match$round)),render_match(match))
+            div(class="player-match-card player-round-box",if(is.finite(match$round))span(class="player-match-round",fm_msg("home.round", round = fm_number_arg(match$round))),render_match(match))
           }))),
-        if(length(rounds$rounds))fm_info(p("Points are reported by Futmondo. Final confirmation is not provided for some rounds."),source="",class="player-points-explanation"),
+        if(length(rounds$rounds))fm_info(p(fm_msg("ui.points_are_reported_by_futmondo_final_confirmation_is")),source="",class="player-points-explanation"),
         if(length(history$errors))fm_info(paste(if(nrow(history$points)||nrow(history$valuation))
           "Showing saved history."else "Player history could not be read.",resource_failure_message(history$errors[[1L]])),error=TRUE)else
           if(identical(history$freshness,"stale"))fm_info(if(isTRUE(availability_mode()))
@@ -1942,7 +1950,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     })
     output$player_external_details <- renderUI({
       req(selected_player());state<-card_states$profile();answer<-state$data
-      if(is.null(answer))return(div(class="player-external-details",h4(icon("address-card")," Player profile"),
+      if(is.null(answer))return(div(class="player-external-details",h4(icon("address-card"),fm_msg("ui.player_profile")),
         fm_info(if(identical(state$status,"loading"))"Loading profile…"else resource_failure_message(state$error),error=!identical(state$status,"loading"),pending=identical(state$status,"loading"))))
       data<-normalize_player_full_profile(answer);profile<-data$profile;bits<-character()
       if(nzchar(profile$nationality))bits<-c(bits,profile$nationality)
@@ -1950,18 +1958,18 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       if(is.finite(profile$weight_kg)&&profile$weight_kg>0)bits<-c(bits,paste0(format(profile$weight_kg,trim=TRUE)," kg"))
       if(nzchar(profile$preferred_foot))bits<-c(bits,profile$preferred_foot)
       prices<-data$price_history;latest<-if(nrow(prices))tail(prices,1L)else NULL
-      div(class="player-external-details",h4(icon("address-card")," Player profile"),
+      div(class="player-external-details",h4(icon("address-card"),fm_msg("ui.player_profile")),
         div(class="player-profile-summary",if(length(bits))span(paste(bits,collapse=" · ")),
           if(!is.null(latest)&&is.finite(latest$social[1]))tagList(
-            span(class="player-profile-price",paste0("Profile valuation: ",player_card_money(latest$social[1]))),
-            fm_info(paste(nrow(prices),"saved values")))else fm_info("Profile valuation history is unavailable.",error=TRUE)))
+            span(class="player-profile-price",fm_msg("card.profile_value", amount = fm_money_arg(latest$social[1]))),
+            fm_info(fm_count_msg("card.saved_values", nrow(prices))))else fm_info(fm_msg("ui.profile_valuation_history_is_unavailable"),error=TRUE)))
     })
 
     output$player_points_description_box <- renderUI({
       sp <- display_player()
       req(sp)
       points <- fm_number(sp$points)
-      tagList(tags$dt("Total points"), tags$dd(if (is.finite(points)) points else "Unavailable"))
+      tagList(tags$dt(fm_msg("ui.total_points")), tags$dd(fm_msg("number.value", value = fm_number_arg(points))))
     })
 
     output$player_last_points_description_box <- renderUI({
@@ -1969,9 +1977,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(sp)
       total <- fm_number(sp$average.total)
       average <- fm_number(sp$average.averageLastFive)
-      tagList(tags$dt("Last 5 matches"),
-        tags$dd(if (is.finite(total)) total else "Unavailable",
-          if (is.finite(average)) tags$small(paste("Avg", round(average, 1)))))
+      tagList(tags$dt(fm_msg("ui.last_5_matches")),
+        tags$dd(fm_msg("number.value", value = fm_number_arg(total)),
+          if (is.finite(average)) tags$small(fm_msg("card.avg", average = fm_number_arg(round(average, 1))))))
     })
 
     output$player_value_description_box <- renderUI({
@@ -1980,13 +1988,16 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       change <- fm_number(sp$change)
       percent <- fm_number(sp$change_by_value) * 100
       if (!is.finite(percent) && isTRUE(fm_number(sp$value) > 0)) percent <- 100 * change / fm_number(sp$value)
-      change_text <- if (is.finite(change)) add_sign(player_card_money(change)) else "Change unavailable"
-      if (is.finite(percent)) change_text <- paste0(change_text, " (", round(percent, 2), "%)")
+      change_text <- if (!is.finite(change)) fm_msg("card.change_na") else if (is.finite(percent))
+        fm_msg(if (change > 0) "card.change_up_percent" else "card.change_percent",
+          amount = fm_money_arg(change), percent = fm_number_arg(round(percent, 2)))
+      else if (change > 0) fm_msg("squad.positive_change", amount = fm_money_arg(change))
+      else fm_msg("number.value", value = fm_money_arg(change))
       direction <- if (is.finite(change) && change != 0) {
         if (change > 0) "player-value-up" else "player-value-down"
       }
-      tagList(tags$dt("Market value"),
-        tags$dd(player_card_money(sp$value), tags$small(class = direction, change_text)))
+      tagList(tags$dt(fm_msg("ui.market_value")),
+        tags$dd(fm_msg("number.value", value = fm_money_arg(sp$value)), tags$small(class = direction, change_text)))
     })
 
     ## render selected_player_table ----
@@ -1995,7 +2006,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(sp)
       sp <- sp %>%
         dplyr::select(photo, name, role, role2, points, value)
-      reactable(sp,
+      fm_reactable(sp,
         searchable = TRUE,
         defaultPageSize = 20,
         pagination = TRUE,
@@ -2137,14 +2148,9 @@ player_summary_points_trace <- function(summary, finished_rounds_df = NULL) {
 # Return the latest completed-round point observations, newest first.
 
 # Explain an empty completed-round breakdown without hiding a known aggregate total.
-recent_round_points_empty_text <- function(aggregate_points) {
-  total <- suppressWarnings(as.numeric(as.character(aggregate_points)[1]))
-  if (length(total) == 1L && is.finite(total)) {
-    paste0("Total points: ", format(total, trim=TRUE, scientific=FALSE),
-      ". Completed-round breakdown is unavailable.")
-  } else {
-    "No completed-round points recorded yet"
-  }
+recent_round_points_message <- function(aggregate_points) {
+  total <- fm_number(aggregate_points)
+  if (is.finite(total)) fm_msg("card.empty_total", total = fm_number_arg(total)) else fm_msg("card.no_completed")
 }
 
 add_sign <- function(x) {
@@ -2168,7 +2174,7 @@ add_sign <- function(x) {
 
 # Chart diagnostics use existing history/match state; expanding them never fetches.
 player_trend_information <- function(history, player) {
-  if(identical(history$status,"loading"))return(fm_info("Loading player history…",pending=TRUE))
+  if(identical(history$status,"loading"))return(fm_info(fm_msg("ui.loading_player_history"),pending=TRUE))
   points<-history$points;values<-history$valuation
   if(!is.data.frame(points)||!all(c("round_number","points")%in%names(points)))points<-data.frame()
   if(nrow(points))points<-points[is.finite(suppressWarnings(as.numeric(points$round_number)))&
@@ -2176,9 +2182,9 @@ player_trend_information <- function(history, player) {
   if(!is.data.frame(values)||!all(c("recorded_at","value")%in%names(values)))values<-data.frame()
   if(nrow(values))values<-values[!is.na(fm_time(values$recorded_at))&
     is.finite(suppressWarnings(as.numeric(values$value))),,drop=FALSE]
-  notes<-attr(history$valuation,"valuation_note") %||% character()
-  if(!nrow(values))notes<-c(notes,paste0("Valuation history unavailable. Current value: ",player_card_money(player$value)))
-  if(!nrow(points))notes<-c(notes,recent_round_points_empty_text(player$points))
+  notes<-lapply(attr(history$valuation,"valuation_note") %||% character(), fm_known_message)
+  if(!nrow(values))notes<-c(notes,list(fm_msg("card.current_only", amount = fm_money_arg(player$value))))
+  if(!nrow(points))notes<-c(notes,list(recent_round_points_message(player$points)))
   if(!length(notes))return(NULL)
   fm_info(lapply(notes,shiny::tags$p),error=TRUE,class="player-history-status")
 }

@@ -127,7 +127,7 @@ app_check('full server login, navigation, refresh and logout',{
    }
    if(tab=='yourteam') {
     summary<-output[['players_in_teams-team_value_box']]$html
-    stopifnot(grepl('34.000.000 €',summary,fixed=TRUE),grepl('+170.000 €',summary,fixed=TRUE))
+    stopifnot(grepl('€34,000,000',summary,fixed=TRUE),grepl('+€170,000',summary,fixed=TRUE))
    }
    cat('[PASS] rendered tab:',tab,'\n')
   }

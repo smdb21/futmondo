@@ -2912,3 +2912,7 @@ Both owned pitches now name the action and the home and away clubs in each fixtu
 ## Neighborhood loading pitch · 2026-11-28
 
 Implemented locally. The wider pitch has smaller players, clear markings and a three-row stand on one touchline. [Rendering details](progressive_loading.md#pitch-murmuration-and-radar-loading-visual)
+
+## LigaRadar language support · 2026-11-28
+
+Implemented a browser-local English and Spanish (Spain) selector and a shared presentation catalogue for R and JavaScript. The selector preserves the current Shiny session, data context and draft. Acquisition, persistence, transaction preflights and worker queues continue to operate on the original values. Login, Home, purchase confirmations, financial summaries and the main navigation flows have offline coverage. End-to-end bilingual coverage of every historical result and every third-party widget state remains open. [Presentation contract and verification](language.md)

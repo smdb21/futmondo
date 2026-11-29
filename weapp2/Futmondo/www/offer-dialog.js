@@ -2,9 +2,14 @@
   "use strict";
 
   const euros = new Intl.NumberFormat("de-DE", {maximumFractionDigits: 2});
-  const percent = new Intl.NumberFormat("en", {maximumFractionDigits: 2, signDisplay: "exceptZero"});
 
+
+  const editors = new WeakMap();
+  document.addEventListener("fm:language", () => {
+    for (const editor of document.querySelectorAll(".fm-market-bid-editor")) editors.get(editor)?.();
+  });
   function bindMarketBidEditor(editor) {
+    if (editors.has(editor)) return;
     const field = editor.querySelector("input");
     const base = Number(editor.dataset.base);
     const playerValue = Number(editor.dataset.playerValue);
@@ -17,17 +22,23 @@
     function preview() {
       const amount = field.valueAsNumber;
       const valid = Number.isFinite(amount);
-      total.textContent = valid ? euros.format(amount) + " €" : "";
-      change.textContent = valid ? percent.format(100 * (amount - base) / base) + "%" : "";
+      const language = window.fmLanguage;
+      const money = value => language ? language.argument({type: "money", value}) : euros.format(value) + " €";
+      total.textContent = valid ? money(amount) : "";
+      change.textContent = valid ? new Intl.NumberFormat(window.fmLanguage?.language || "en", {maximumFractionDigits: 2, signDisplay: "exceptZero"}).format(100 * (amount - base) / base) + "%" : "";
       if (amount < base) {
-        warning.textContent = "Offer is below the " + editor.dataset.baseLabel + ".";
+        const text = "Offer is below the " + editor.dataset.baseLabel + ".";
+        if (language) language.setKnown(warning, text); else warning.textContent = text;
       } else if (amount < playerValue) {
-        warning.textContent = "Offer is below the player’s market value (" + euros.format(playerValue) + " €).";
+        if (language) language.bind(warning, "offer.below_value", {amount: {type: "money", value: playerValue}});
+        else warning.textContent = "Offer is below the player’s market value (" + money(playerValue) + ").";
       } else {
+        delete warning.dataset.fmMsg;
         warning.textContent = "";
       }
     }
 
+    editors.set(editor, preview);
     field.addEventListener("input", function () {
       anchor = field.valueAsNumber;
       addedPercent = 0;
@@ -93,8 +104,10 @@
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) icon.classList.add("fa-spin");
       icon.setAttribute("aria-hidden", "true");
       const operation = marker.dataset.operation || "offer";
-      status.replaceChildren(icon, document.createTextNode(
-        " Sending " + operation + "… Waiting for Futmondo confirmation."));
+      const feedback = document.createElement("span");
+      if (window.fmLanguage) fmLanguage.bind(feedback, operation === "purchase" ? "offer.purchasing" : "offer.sending");
+      else feedback.textContent = "Sending " + operation + "… Waiting for Futmondo confirmation.";
+      status.replaceChildren(icon, document.createTextNode(" "), feedback);
       const intent = field ? { generation: marker.dataset.generation, amount } : { confirmedAt: Date.now() };
       Shiny.setInputValue(marker.dataset.submitInput, intent, { priority: "event" });
     });

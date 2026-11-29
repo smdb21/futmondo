@@ -24,16 +24,16 @@ const {chromium}=require((process.env.FUTMONDO_TEST_NODE_MODULES||'/tmp/futmondo
    };
    await navigate('today');
    const summary=page.locator('#account_finance_summary .fm-account-finance');
-   await summary.getByText('Balance: 10.000.000 EUR',{exact:true}).waitFor().catch(async e=>{
+   await summary.getByText('Balance: €10,000,000',{exact:true}).waitFor().catch(async e=>{
     await page.screenshot({path:'/tmp/futmondo-summary-failure.png'});
     console.log(await page.evaluate(()=>({tab:Shiny.shinyapp.$inputValues.tabs,html:document.querySelector('#account_finance_summary').outerHTML,text:document.body.innerText.slice(0,900)})));throw e;
    });
-   await summary.getByText('Active offers: 200.000 EUR (1)',{exact:true}).waitFor();
+   await summary.getByText('Active offers: €200,000 (1)',{exact:true}).waitFor();
    // Financial outputs are never moved/hidden by the information registry.
    for (const id of ['account_finance_summary','round_finance_amounts','account_squad']) {
     const node=page.locator('#'+id);
     await node.evaluate(n=>n.classList.add('shiny-output-error','shiny-output-error-fm-loading','fm-info-waiting'));
-    await summary.getByText('Balance: 10.000.000 EUR',{exact:true}).waitFor();
+    await summary.getByText('Balance: €10,000,000',{exact:true}).waitFor();
     await page.waitForFunction(id=>!document.getElementById(id).classList.contains('fm-info-waiting'),id);
     assert.equal(await node.evaluate(n=>Boolean(n.closest('.fm-info-panel'))),false);
     await node.evaluate(n=>n.classList.remove('shiny-output-error','shiny-output-error-fm-loading'));
@@ -42,7 +42,7 @@ const {chromium}=require((process.env.FUTMONDO_TEST_NODE_MODULES||'/tmp/futmondo
    const schedule=page.locator('#round_countdown');
    await schedule.evaluate(n=>n.classList.add('shiny-output-error','shiny-output-error-fm-loading'));
    await schedule.waitFor({state:'hidden'});
-   await summary.getByText('Balance: 10.000.000 EUR',{exact:true}).waitFor();
+   await summary.getByText('Balance: €10,000,000',{exact:true}).waitFor();
    await schedule.evaluate(n=>n.classList.remove('shiny-output-error','shiny-output-error-fm-loading'));
    await schedule.waitFor({state:'visible'});
    await summary.getByText('Players: 17',{exact:true}).waitFor();
@@ -62,8 +62,8 @@ const {chromium}=require((process.env.FUTMONDO_TEST_NODE_MODULES||'/tmp/futmondo
    const before=await stats();const timings=[];
    for(const tab of ['yourteam','players_in_championship','today']){
     const started=Date.now();await navigate(tab);
-    await summary.getByText('After offers: 9.800.000 EUR',{exact:true}).waitFor();
-    await summary.getByText('Can spend: 15.000.000 EUR',{exact:true}).waitFor();
+    await summary.getByText('After offers: €9,800,000',{exact:true}).waitFor();
+    await summary.getByText('Can spend: €15,000,000',{exact:true}).waitFor();
     timings.push(Date.now()-started);
     assert.equal(await page.locator('#account_finance_summary').count(),1);
     assert.equal(await summary.getAttribute('data-fixture-identity'),'retained');

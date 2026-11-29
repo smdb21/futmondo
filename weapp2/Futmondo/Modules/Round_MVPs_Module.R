@@ -61,20 +61,20 @@ round_award_card <- function(mvp, xi, players = NULL) {
   tags$article(class = "round-mvp-card",
     tags$div(class = "round-mvp-round", if (is.finite(mvp$round_number))
       paste("Round", format(mvp$round_number, trim = TRUE, scientific = FALSE)) else "Round number unavailable"),
-    if(nrow(xi) && any(xi$is_finished %in% FALSE)) tags$div(class = "round-mvp-meta", "Provisional selection"),
-    tags$div(class = "round-mvp-player", tags$span(class = "round-mvp-badge", "MVP"), " ", award_player_button(mvp$player_id, mvp$player_name)),
+    if(nrow(xi) && any(xi$is_finished %in% FALSE)) tags$div(class = "round-mvp-meta", fm_msg("ui.provisional_selection")),
+    tags$div(class = "round-mvp-player", tags$span(class = "round-mvp-badge", fm_msg("ui.mvp")), " ", award_player_button(mvp$player_id, mvp$player_name)),
     tags$div(class = "round-mvp-meta", if (is.finite(mvp$points))
       paste(format(mvp$points, trim = TRUE), "points") else "Points unavailable"),
-    tags$h4(class = "round-best-xi-title", "Best XI"),
-    if (!nrow(xi)) fm_info("The official Best XI selection is incomplete.", error = TRUE, class = "round-mvps-empty") else
-      tags$table(class = "round-best-xi-table", `aria-label` = "Official Best XI",
-        tags$thead(tags$tr(tags$th(scope = "col", "Role"), tags$th(scope = "col", "Player"), tags$th(scope = "col", "Points"))),
+    tags$h4(class = "round-best-xi-title", fm_msg("ui.best_xi")),
+    if (!nrow(xi)) fm_info(fm_msg("ui.the_official_best_xi_selection_is_incomplete"), error = TRUE, class = "round-mvps-empty") else
+      tags$table(class = "round-best-xi-table", `aria-label` = "Official Best XI", `data-fm-aria-label` = "stat.official",
+        tags$thead(tags$tr(tags$th(scope = "col", fm_msg("ui.role")), tags$th(scope = "col", fm_msg("ui.player")), tags$th(scope = "col", fm_msg("ui.points")))),
         tags$tbody(lapply(seq_len(nrow(xi)), function(i) {
           position <- xi$display_role[i]
           position_class <- unname(position_classes[position])
           tags$tr(class = if (xi$is_mvp[i]) "round-best-xi-mvp",
             tags$td(if (is.na(position_class)) position else tags$span(class = position_class, position)),
-            tags$td(award_player_button(xi$player_id[i], name_cell(xi$player_name[i], i)), if (xi$is_mvp[i]) tagList(" ", tags$span(class = "round-mvp-badge", "MVP"))),
+            tags$td(award_player_button(xi$player_id[i], name_cell(xi$player_name[i], i)), if (xi$is_mvp[i]) tagList(" ", tags$span(class = "round-mvp-badge", fm_msg("ui.mvp")))),
             tags$td(if (is.finite(xi$points[i])) format(xi$points[i], trim = TRUE) else "Unavailable"))
         }))))
 }
@@ -161,18 +161,18 @@ round_award_leaders_plot <- function(winners, metric, title, rounds, name_column
   ranked <- winners[order(-counts, winners[[name_column]], method = "radix"), , drop = FALSE]
   ranked <- ranked[ranked[[metric]] > 0L, , drop = FALSE]
   if (!nrow(ranked)) return(tags$figure(class = paste("award-chart", paste0("award-chart-", metric)),
-    tags$figcaption(title), tags$p("No MVP wins have a recorded club.")))
+    tags$figcaption(fm_known_message(title)), tags$p(fm_msg("ui.no_mvp_wins_have_a_recorded_club"))))
   leaders <- head(ranked, 5L)
   values <- leaders[[metric]]
   scale <- rounds
-  scale_label <- sprintf(ngettext(rounds, "%d round", "%d rounds"), rounds)
+  scale_label <- fm_count_msg("awards.rounds", rounds)
   if (by_club && metric == "best_xi") {
     scale <- max(values)
-    scale_label <- sprintf(ngettext(scale, "%d appearance", "%d appearances"), scale)
+    scale_label <- fm_count_msg("awards.appear", scale)
   }
   tied <- sum(ranked[[metric]] == tail(values, 1L)) - sum(values == tail(values, 1L))
   tags$figure(class = paste("award-chart", paste0("award-chart-", metric)),
-    tags$figcaption(title),
+    tags$figcaption(fm_known_message(title)),
     tags$ol(lapply(seq_along(values), function(i) {
       tags$li(tags$span(class = "award-chart-name", round_award_chart_name(leaders[i, , drop = FALSE], name_column)),
         tags$span(class = "award-chart-count", values[i]),
@@ -182,8 +182,8 @@ round_award_leaders_plot <- function(winners, metric, title, rounds, name_column
     tags$div(class = "award-chart-scale", `aria-hidden` = "true", tags$span("0"),
       tags$span(scale_label)),
     if (tied > 0L) tags$p(class = "award-chart-note",
-      sprintf(if (by_club) ngettext(tied, "%d more club tied at %d.", "%d more clubs tied at %d.") else
-        ngettext(tied, "%d more player tied at %d.", "%d more players tied at %d."), tied, tail(values, 1L))))
+      fm_count_msg(if (by_club) "awards.tie_club" else "awards.tie_player", tied,
+        score = fm_number_arg(tail(values, 1L)))))
 }
 
 round_award_statistics_view <- function(stats, snapshot, catalog = NULL, club_stats = NULL) {
@@ -197,30 +197,31 @@ round_award_statistics_view <- function(stats, snapshot, catalog = NULL, club_st
   if (missing > 0L) {
     reason <- trimws(sub("Some round awards are missing.", "", reason, fixed = TRUE))
   }
-  issues <- c(if (missing > 0L) sprintf(
-      ngettext(missing, "%d round is missing its award selection.", "%d rounds are missing their award selections."), missing),
-    if (nzchar(reason)) reason,
-    if (nzchar(stats$scope_issue)) stats$scope_issue,
-    if (stats$unsaved_rounds > 0L) sprintf(
-      ngettext(stats$unsaved_rounds, "%d selection awaits a confirmed save.", "%d selections await a confirmed save."),
-      stats$unsaved_rounds),
-    if (stats$unconfirmed_rounds > 0L) sprintf(
-      ngettext(stats$unconfirmed_rounds, "%d selection awaits confirmation.", "%d selections await confirmation."),
-      stats$unconfirmed_rounds),
-    if (stats$incomplete_rounds > 0L) sprintf(
-      ngettext(stats$incomplete_rounds, "%d selection is incomplete.", "%d selections are incomplete."),
-      stats$incomplete_rounds))
-  if (!length(issues) && identical(snapshot$status, "partial") && !future_only)
-    issues <- "Coverage of earlier round awards is unconfirmed."
-  if (by_club && club_stats$missing_xi > 0L) {
-    issues <- c(issues, sprintf("Club unknown for %s (%s).",
-      sprintf(ngettext(club_stats$missing_xi, "%d Best XI appearance", "%d Best XI appearances"), club_stats$missing_xi),
-      sprintf(ngettext(club_stats$missing_mvp, "%d MVP win", "%d MVP wins"), club_stats$missing_mvp)))
+  issues <- list()
+  add_count <- function(group, count) {
+    if (count > 0L) issues[[length(issues) + 1L]] <<- fm_count_msg(group, count)
   }
-  notice <- if (length(issues)) tags$p(class = "award-coverage", paste(issues, collapse = " "))
+  add_count("awards.missing", missing)
+  if (nzchar(reason)) issues <- c(issues, list(fm_known_message(reason)))
+  if (nzchar(stats$scope_issue)) issues <- c(issues, list(fm_known_message(stats$scope_issue)))
+  add_count("awards.unsaved", stats$unsaved_rounds)
+  add_count("awards.unconfirmed", stats$unconfirmed_rounds)
+  add_count("awards.incomplete", stats$incomplete_rounds)
+  if (!length(issues) && identical(snapshot$status, "partial") && !future_only)
+    issues <- list(fm_msg("awards.coverage"))
+  if (by_club && club_stats$missing_xi > 0L) {
+    xi <- club_stats$missing_xi
+    mvp <- club_stats$missing_mvp
+    key <- paste0("awards.club_xi_", if (xi == 1) "one" else "many",
+      "_mvp_", if (mvp == 1) "one" else "many")
+    args <- list(key = key)
+    if (xi != 1) args$xi <- fm_number_arg(xi)
+    if (mvp != 1) args$mvp <- fm_number_arg(mvp)
+    issues <- c(issues, list(do.call(fm_msg, args)))
+  }
+  notice <- if (length(issues)) tags$p(class = "award-coverage", issues)
   if (!stats$rounds) {
-    return(tagList(tags$p(if (future_only && !length(issues)) "No completed round awards yet." else
-      "No confirmed round awards are available for these rankings."), notice))
+    return(tagList(tags$p(fm_msg(if (future_only && !length(issues)) "ui.no_completed_round_awards_yet" else "awards.none")), notice))
   }
 
   if (by_club) {
@@ -237,7 +238,7 @@ round_award_statistics_view <- function(stats, snapshot, catalog = NULL, club_st
     winners$share <- winners$best_xi / stats$rounds
     note <- "Round share is the percentage of confirmed rounds in which a player made the Best XI. Each MVP win is also a Best XI appearance."
   }
-  metric <- function(value, label) tags$div(tags$dt(label), tags$dd(value))
+  metric <- function(value, label) tags$div(tags$dt(fm_known_message(label)), tags$dd(fm_msg("number.value", value = fm_number_arg(value))))
   xi_label <- if (!by_club) "Best XI players" else if (club_stats$missing_xi) "Identified Best XI clubs" else "Best XI clubs"
   mvp_label <- if (!by_club) "MVP winners" else if (club_stats$missing_mvp) "Identified clubs with an MVP" else "Clubs with an MVP"
   summary <- tagList(
@@ -258,9 +259,9 @@ round_award_statistics_view <- function(stats, snapshot, catalog = NULL, club_st
     tags$div(class = "award-charts",
       round_award_leaders_plot(winners, "best_xi", "Most Best XI appearances", stats$rounds, name_column),
       round_award_leaders_plot(winners, "mvp", "Most MVP wins", stats$rounds, name_column)),
-    tags$h4(if (by_club) "All award-winning clubs" else "All award winners"),
-    tags$p(class = "award-table-note", note),
-    reactable::reactable(winners[c(name_column, "best_xi", "mvp", "share", hidden)],
+    tags$h4(fm_msg(if (by_club) "awards.all_clubs" else "awards.all_players")),
+    tags$p(class = "award-table-note", fm_known_message(note)),
+    fm_reactable(winners[c(name_column, "best_xi", "mvp", "share", hidden)],
       searchable = TRUE, compact = TRUE, striped = TRUE, defaultPageSize = 10L,
       defaultSorted = c(list(best_xi = "desc", mvp = "desc"), setNames(list("asc"), name_column)),
       defaultColDef = reactable::colDef(headerVAlign = "bottom"),
@@ -272,16 +273,16 @@ round_award_statistics_view <- function(stats, snapshot, catalog = NULL, club_st
 
 round_mvps_UI <- function(id) {
   ns <- NS(id)
-  fluidRow(box(width = 12, title = "Round awards", status = "primary", solidHeader = TRUE,
+  fluidRow(box(width = 12, title = fm_msg("ui.round_awards"), status = "primary", solidHeader = TRUE,
     tabsetPanel(id = ns("award_tab"), type = "pills", selected = "statistics",
       tabPanel("Statistics", value = "statistics",
         tags$div(class = "award-statistics",
           tags$label(class = "fm-view-switch",
             tags$input(id = ns("group_by_club"), type = "checkbox", role = "switch"),
-            "Group by club"),
+            fm_msg("ui.group_by_club")),
           uiOutput(ns("award_statistics")))),
       tabPanel("By round", value = "rounds",
-        fm_info("Published official MVPs and Best XI selections.", class = "round-mvps-intro"),
+        fm_info(fm_msg("ui.published_official_mvps_and_best_xi_selections"), class = "round-mvps-intro"),
         uiOutput(ns("mvp_cards"))))))
 }
 
@@ -335,8 +336,8 @@ round_mvps_Server <- function(id, is_module_active, login_token, championship_id
         error = !isTRUE(snapshot$loading) && !identical(snapshot$status, "loading"), class="round-mvps-empty")
       if (!nrow(rows)) {
         if (is.data.frame(snapshot$coverage) && nrow(snapshot$coverage) && !any(snapshot$coverage$required %in% TRUE) && is.null(notice))
-          return(fm_info("No completed round awards yet."))
-        return(notice %||% fm_info("Round awards are unavailable; the reason could not be determined.", error = TRUE))
+          return(fm_info(fm_msg("ui.no_completed_round_awards_yet")))
+        return(notice %||% fm_info(fm_msg("ui.round_awards_are_unavailable_the_reason_could_not"), error = TRUE))
       }
       catalog <- player_catalog()
       card_links(tagList(notice, round_award_catalog_notice(catalog), tags$div(class = "round-mvps-grid", lapply(seq_len(nrow(rows)), function(i) {

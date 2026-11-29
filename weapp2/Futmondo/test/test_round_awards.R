@@ -137,7 +137,7 @@ check('statistics tab uses confirmed rounds and the shared snapshot, including o
     session$setInputs(award_tab = 'statistics')
     dom <- xml2::read_html(output$award_statistics$html)
     figures <- xml2::xml_find_all(dom, '//figure')
-    stats <- xml2::xml_text(xml2::xml_find_all(dom, '//dl//dd'))
+    stats <- xml2::xml_text(xml2::xml_find_all(dom, '//dl//dd'), trim = TRUE)
     table <- jsonlite::fromJSON(xml2::xml_text(xml2::xml_find_first(dom, '//script[@data-for]')))$x$tag$attribs$data
     stopifnot(identical(stats, c('3', '11', '1')), length(figures) == 2L,
       length(xml2::xml_find_all(figures[1], './/li')) == 5L,
@@ -202,9 +202,9 @@ check('club statistics count each appearance at its recorded club and each repre
       identical(as.integer(clubs$best_xi[idx]), c(7L, 13L, 1L)),
       identical(as.integer(clubs$mvp[idx]), c(1L, 1L, 0L)),
       identical(clubs$share[idx], c(1, 1, 0.5)),
-      identical(xml2::xml_text(xml2::xml_find_all(dom, '//dl//dt')),
+      identical(xml2::xml_text(xml2::xml_find_all(dom, '//dl//dt'), trim = TRUE),
         c('Confirmed rounds', 'Identified Best XI clubs', 'Clubs with an MVP')),
-      identical(xml2::xml_text(xml2::xml_find_all(dom, '//dl//dd')), c('2', '3', '2')),
+      identical(xml2::xml_text(xml2::xml_find_all(dom, '//dl//dd'), trim = TRUE), c('2', '3', '2')),
       grepl('1 selection is incomplete', xml2::xml_text(dom), fixed = TRUE),
       grepl('Club unknown for 1 Best XI appearance (0 MVP wins).', xml2::xml_text(dom), fixed = TRUE),
       length(figures) == 2L, length(widths) == 5L, all(widths > 0 & widths <= 100))
