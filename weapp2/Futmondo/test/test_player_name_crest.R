@@ -84,7 +84,7 @@ shiny::testServer(players_table_Server,args=list(players_table_RV=shiny::reactiv
    identical(definitions$average.fitness$name,'Latest 5'),
    !any(c('clause_suggestedClause','fav','owner_team_id')%in%names(display)),
    !any(c('clause_suggestedClause','fav','owner_team_id')%in%visible),
-   identical(display$average.fitness,rows$average.fitness),
+   identical(display$fitness_label,rows$average.fitness), isFALSE(definitions$fitness_label$show),
    identical(display$status,rows$status),isFALSE(definitions$status$show),
    identical(display$name,rows$name),identical(display$team,rows$team),identical(display$logo,rows$logo),
    all(display$recent_points_avg==9),all(display$recent_points_ratio==4.5))

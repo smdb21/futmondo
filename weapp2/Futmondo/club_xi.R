@@ -50,7 +50,7 @@ club_xi_collect <- function(fixtures, prior, context, now, saved, fetch, request
     if(lineup_match_same_fixture(m,f) && isTRUE(fm_time(f$kickoff)>now-7*86400))result$matches[[id]] <- m
   }
   due <- which(fixtures$match_id %in% request$match_id & fixtures$round_id %in% request$round_id &
-    fixtures$kickoff %in% request$kickoff & is.finite(unix) & unix>clock & unix<=clock+90*60)
+    unix %in% as.numeric(fm_time(request$kickoff)) & is.finite(unix) & unix>clock & unix<=clock+90*60)
   if(length(due)!=1L)return(result)
   old <- result$matches[[fixtures$match_id[due]]]
   if(identical(old$status,"confirmed") && !length(old$unresolved))return(result)

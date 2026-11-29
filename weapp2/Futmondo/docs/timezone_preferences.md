@@ -17,6 +17,12 @@ expiry checks, countdown durations, ledger values and context identity retain
 their original meaning. `Europe/Madrid` is a named zone, not a fixed UTC offset;
 users elsewhere, including the Canary Islands, can select their own IANA zone.
 
+## Database instants and civil dates
+
+PostgreSQL stores event and observation instants as `timestamptz`. The hosted database uses UTC. The account timezone controls display, including daylight-saving transitions. Calendar dates such as a match day remain dates, and original source payloads retain their evidence.
+
+`pressroom_transaction_dates()` retains explicit offsets and serializes typed transfer times or epoch values with UTC and microsecond precision. Legacy source timestamps without an offset use the existing UTC interpretation. The club lineup request migration converts previously offset-qualified kickoff text to `timestamptz` and verifies existing values before conversion. The request RPC accepts an explicit offset and the worker receives an ISO UTC timestamp. Fixture comparisons use the instant.
+
 ## Selection and durable storage
 
 `fm_timezone_preferences(session, login, store)` immediately starts one

@@ -9,6 +9,15 @@ check('UTC, SQL and millisecond timestamps agree',{
   t<-fm_time(c('2026-09-01T12:00:00Z','2026-09-01 12:00:00+00:00','2026-09-01T14:00:00+02:00'))
   stopifnot(length(unique(as.numeric(t)))==1L,as.numeric(fm_time(as.numeric(t[1])*1000))==as.numeric(t[1]))
 })
+check('typed transfer timestamps retain their instant and precision on the database wire',{
+  instant <- as.POSIXct('2026-11-01 01:30:04', tz='America/Los_Angeles') + 0.123456
+  encoded <- pressroom_transaction_dates(c(instant, as.POSIXct(NA)))
+  stopifnot(identical(pressroom_transaction_dates(c('2026-11-01 01:30:04.123456','2026-11-01T01:30:04-08:00','2026-11-01', NA)),
+    c('2026-11-01 01:30:04.123456Z','2026-11-01T01:30:04-08:00','2026-11-01T00:00:00Z', NA)))
+  stopifnot(endsWith(encoded[1], '.123456Z'), is.na(encoded[2]),
+    as.numeric(fm_time(encoded[1])) == as.numeric(instant),
+    identical(pressroom_transaction_dates(as.numeric(instant)*1000), encoded[1]))
+})
 check('history excludes unknown/provisional/future scores and changed scoring before deduplication',{
   old<-supabase_read_all
   supabase_read_all<-function(...)data.frame(championship_id='c',player_id='p',round=c(1,1,1,2,2,3,2),points=c(1,3,9,0,100,50,200),
@@ -56,7 +65,7 @@ check('unknown commitments and stale snapshots cannot authorize spending',{
 check('league-specific seasons and ratings never overwrite shared player identity',{
   stopifnot(league_season_context('a',configured='{"a":"2026-27","b":"2026"}')=='2026-27',
     league_season_context('b',configured='{"a":"2026-27","b":"2026"}')=='2026',
-    league_season_context('c',configured='{"a":"2026-27"}')=='unknown')
+    league_season_context('c',configured='{"a":"2026-27"}')=='2025-2026')
   old<-supabase_post;rows<-list()
   supabase_post<-function(table_name,payload,...) {rows[[table_name]]<<-payload;TRUE}
   players<-data.frame(id='p',name='Player',slug='player',role='defensa',role2='delantero',

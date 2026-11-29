@@ -839,7 +839,7 @@ clause_expiration_column <- function(values, now = Sys.time(), timezone = fm_dis
   labels[days] <- sprintf("%dd %dh", hours[days] %/% 24, hours[days] %% 24)
   exact <- unname(format(expires, "%d/%m/%Y %H:%M:%S %Z", tz = timezone))
 
-  colDef(name = "Clause Expiration", align = "center", cell = function(value, index) {
+  colDef(name = "Clause Expiration", align = "center", sortNALast = TRUE, cell = function(value, index) {
     if (!valid[index]) return("")
     shiny::tags$span(title = exact[index], labels[index])
   })
@@ -874,7 +874,7 @@ reorder_player_table_columns <- function(df) {
   df_df <- as.data.frame(df)
 
   desired_order <- c(
-    "name", "role", "team", "selling_by", "expirationDate", "market_inMarket", "bid_price", "bid_user", "numberOfBids",
+    "name", "role", "team", "selling_by", "expirationDate", "market_inMarket", "listed_asking_price", "bid_price", "bid_user", "numberOfBids",
     "points", "price", "market_price", "effective_market_price",
     "change", "change_by_value", "value",
     "clause_price", "clause_suggestedClause", "clause_date", "clause_transferDate",
@@ -1165,7 +1165,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   if ("creationDate" %in% colnames(table)) {
     columns[["creationDate"]] <- colDef(
       name = "Availability Start",
-      align = "center",
+      align = "center", sortNALast = TRUE,
       cell = function(value) {
         format_table_date(value)
       }
@@ -1188,7 +1188,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   if ("clause_transferDate" %in% colnames(table)) {
     columns[["clause_transferDate"]] <- colDef(
       name = "Clause Transfer Date",
-      align = "center",
+      align = "center", sortNALast = TRUE,
       cell = function(value) {
         formatted <- format_table_date(value)
         if (length(formatted) == 1L && nzchar(formatted)) formatted else "Not reported"
@@ -1290,6 +1290,16 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   }
 
   # Compact numeric columns; retain resize handles for wider user layouts.
+  if ("listed_asking_price" %in% names(table)) {
+    columns$market_inMarket <- colDef(show=FALSE)
+    columns$listed_asking_price <- colDef(name="In market", align="right", minWidth=150, sortNALast=TRUE,
+      cell=function(value,index) {
+        if (!table$market_inMarket[index] %in% TRUE) return("")
+        shiny::tags$span(class="badge-market-listed",
+          if (is.finite(value)) format_table_currency(value) else fm_msg("ui.yes"))
+      })
+  }
+
   if ("rating" %in% names(table)) {
     columns[["rating"]] <- colDef(name="Rating", align="right", minWidth=72, resizable=TRUE)
   }
@@ -1297,7 +1307,13 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   # Averages / Points Columns ----
   if ("played" %in% names(table)) columns[["played"]] <- colDef(name="Played")
   if ("average.fitness" %in% names(table)) {
-    columns[["average.fitness"]] <- colDef(name="Latest 5",align="center")
+    columns[["average.fitness"]] <- if ("fitness_label" %in% names(table)) colDef(
+      name="Latest 5", align="center", sortNALast=TRUE,
+      cell=htmlwidgets::JS("function(cell) { return cell.row.fitness_label; }"),
+      filterMethod=htmlwidgets::JS("function(rows, id, filter) {
+        return rows.filter(row => String(row.values.fitness_label || '').includes(filter));
+      }")) else colDef(name="Latest 5",align="center")
+    if ("fitness_label" %in% names(table)) columns$fitness_label <- colDef(show=FALSE, searchable=TRUE)
   }
 
   if ("average.average" %in% colnames(table)) {

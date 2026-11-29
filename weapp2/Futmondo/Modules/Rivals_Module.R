@@ -379,6 +379,8 @@ rivals_cash_history_rows <- function(ledger,undated=NULL,timezone=fm_display_tim
     running_balance=rows$running_balance,source=rivals_display_text(rows$source),included=rows$included,unknown_amounts=rows$unknown_amounts,
     category=rows$category,bonus_type=rows$bonus_type,calculation=if("calculation"%in%names(rows))rows$calculation else "",
     ledger_order=rows$ledger_order,stringsAsFactors=FALSE)
+  output$date_instant <- fm_table_instants(rows$timestamp)
+  output$date_instant[date_source %in% c("reference_payment_pending","round_settlement_pending")] <- NA_real_
   field<-function(key)if(key%in%names(rows))as.character(rows[[key]])else rep("",nrow(rows))
   name <- field("transfer_player_name")
   unnamed <- is.na(name) | !nzchar(name)
@@ -407,6 +409,7 @@ rivals_cash_history_rows <- function(ledger,undated=NULL,timezone=fm_display_tim
     }
     output$player[indices] <- paste0(symbol, output$player[indices])
   }
+  output$player_name <- ifelse(unnamed, output$concept, name)
   output$buyer<-field("transfer_buyer");output$seller<-field("transfer_seller")
   # Saved ledgers retain their canonical source labels; rebrand only the view.
   for (side in c("buyer", "seller")) {
@@ -418,18 +421,19 @@ rivals_cash_history_rows <- function(ledger,undated=NULL,timezone=fm_display_tim
 rivals_cash_history_widget <- function(ledger,undated=NULL,timezone=fm_display_timezone()) {
   display<-rivals_cash_history_rows(ledger,undated,timezone)
   if(!nrow(display))return(fm_reactable(data.frame(Status="No cash movements available."),compact=TRUE))
+  display$date_label <- display$date
+  display$date <- display$date_instant
+  display$date_instant <- NULL
+  display$player_html <- display$player
+  display$player <- display$player_name
+  display$player_name <- NULL
   fm_reactable(display,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
     details=function(index){text<-display$calculation[index];if(!is.na(text)&&nzchar(text))tags$p(style="white-space:normal;overflow-wrap:anywhere",text)else NULL},
     defaultSorted=list(ledger_order=if(isTRUE(undated))"asc"else"desc"),columns=list(
-      date=colDef(name="Date",show=!isTRUE(undated),align="left",width=112,
-        style=list(whiteSpace="normal",overflowWrap="anywhere"),cell=function(value){
-          if(grepl("^[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}$",value)){
-            parts<-strsplit(value," ",fixed=TRUE)[[1]]
-            return(tags$span(tags$span(style="display:block;white-space:nowrap",parts[1]),
-              tags$span(style="display:block",parts[2])))
-          }
-          fm_known_message(value)
-        }),type=colDef(name="Type",align="left",cell=function(value,index){
+      date_label=colDef(show=FALSE),player_html=colDef(show=FALSE),
+      date=colDef(name="Date",show=!isTRUE(undated),align="left",width=112,sortNALast=TRUE,
+        style=list(whiteSpace="normal",overflowWrap="anywhere"),cell=fm_table_date_cell),
+      type=colDef(name="Type",align="left",cell=function(value,index){
         kind <- display$bonus_type[index]
         if (display$payment_date_source[index] %in% c("reference_payment_pending","round_settlement_pending")) {
           key <- c(ranking="bonus.pending_ranking", mvp="bonus.pending_mvp", dreamteam="bonus.pending_xi")[kind]
@@ -447,7 +451,7 @@ rivals_cash_history_widget <- function(ledger,undated=NULL,timezone=fm_display_t
         if (length(key) && !is.na(key)) return(fm_msg(unname(key)))
         fm_known_message(value)
       }),
-      player=colDef(name="Name",html=TRUE,align="left",minWidth=210,
+      player=colDef(name="Name",html=TRUE,cell=fm_table_player_cell,align="left",minWidth=210,
         style=list(whiteSpace="normal",overflowWrap="anywhere")),buyer=colDef(name="Buyer",align="left"),seller=colDef(name="Seller",align="left"),
       concept=colDef(show=FALSE,name="Concept / Description",align="left",cell=function(value,index){
         note<-paste(display$source[index],if(!display$included[index] && display$type[index]!="cash observation")"Not applied to balance."else"",

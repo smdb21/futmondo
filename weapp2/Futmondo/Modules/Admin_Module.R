@@ -214,9 +214,10 @@ admin_Server <- function(id,is_module_active,login_token,championship_id,user_te
   output$awards_coverage<-reactable::renderReactable({req(is_module_active(),authorized());rows<-awards()$coverage
     if(!is.data.frame(rows)||!nrow(rows))return(fm_reactable(data.frame(Status="Round catalog unavailable or still loading.")))
     rows<-rows[rows$required%in%TRUE,,drop=FALSE]
-    rows$last_fetched<-fm_format_datetime(rows$last_fetched)
+    rows$last_fetched <- fm_table_instants(rows$last_fetched)
+    rows$date_label <- fm_format_datetime(rows$last_fetched)
     if(!nrow(rows))return(fm_reactable(data.frame(Status="No completed rounds yet.")))
-    fm_reactable(rows,columns=list(round_id=reactable::colDef(show=FALSE),required=reactable::colDef(show=FALSE),round_number=reactable::colDef(name="Round",cell=function(value,index)award_round_labels(value,rows$round_id[index])),selection=reactable::colDef(name="Selection"),finality=reactable::colDef(name="Finality"),mvp=reactable::colDef(name="MVP"),last_fetched=reactable::colDef(name="Last fetched"),persistence=reactable::colDef(name="Saved status"),issue=reactable::colDef(name="Issue")),defaultSorted=list(round_number="desc"),compact=TRUE,wrap=TRUE)
+    fm_reactable(rows,columns=list(round_id=reactable::colDef(show=FALSE),required=reactable::colDef(show=FALSE),round_number=reactable::colDef(name="Round",cell=function(value,index)award_round_labels(value,rows$round_id[index])),selection=reactable::colDef(name="Selection"),finality=reactable::colDef(name="Finality"),mvp=reactable::colDef(name="MVP"),date_label=reactable::colDef(show=FALSE),last_fetched=reactable::colDef(name="Last fetched",align="left",sortNALast=TRUE,cell=fm_table_date_cell),persistence=reactable::colDef(name="Saved status"),issue=reactable::colDef(name="Issue")),defaultSorted=list(round_number="desc"),compact=TRUE,wrap=TRUE)
   })
   output$awards_progress<-renderUI({req(is_module_active(),authorized());snapshot<-awards()
     if(isTRUE(snapshot$loading))return(fm_info(fm_msg("ui.loading_round_details"),pending=TRUE))

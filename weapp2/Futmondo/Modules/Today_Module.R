@@ -1,10 +1,12 @@
 # Presentation only: reuse pressroom names, league teams and already loaded players.
 today_transfer_rows <- function(rows, teams=NULL, players=NULL,timezone=fm_display_timezone()) {
   if(!is.data.frame(rows)||!nrow(rows))return(data.frame(Status="No completed transfers available."))
-  if("created" %in% names(rows))rows<-rows[order(fm_time(rows$created),decreasing=TRUE,na.last=TRUE),,drop=FALSE]
+  instants <- if ("created" %in% names(rows)) fm_table_instants(rows$created) else rep(NA_real_, nrow(rows))
+  newest <- order(instants, decreasing = TRUE, na.last = TRUE)
+  rows <- rows[newest, , drop = FALSE]
+  instants <- instants[newest]
   field<-function(name)if(name %in% names(rows))as.character(rows[[name]])else rep("",nrow(rows))
   clean<-function(x){x[is.na(x)]<-"";x}
-  escape<-function(x)as.character(htmltools::htmlEscape(clean(x)))
   party<-function(side){
     ids<-clean(field(paste0(side,"_team_id")))
     labels<-clean(field(paste0(side,"_team_name")))
@@ -18,7 +20,7 @@ today_transfer_rows <- function(rows, teams=NULL, players=NULL,timezone=fm_displ
     }
     labels[!nzchar(labels)]<-ids[!nzchar(labels)]
     labels[!nzchar(ids)|tolower(ids)%in%c("system","futmondo","computer")]<-"LigaRadar"
-    escape(labels)
+    labels
   }
   player<-rivals_transfer_player_html(field("player_name"),field("player_team_name"),field("player_team_slug"),field("player_id"),players)
   classified<-rival_classify_transfers(rows)
@@ -31,8 +33,9 @@ today_transfer_rows <- function(rows, teams=NULL, players=NULL,timezone=fm_displ
   transfer_type[!is.na(method)&method]<-"Clause buyout"
   price<-suppressWarnings(as.numeric(field("price")))
   price[!is.finite(price)] <- NA_real_
-  data.frame(Date=escape(fm_format_datetime(field("created"),timezone)),Name=player,Price=price,
-    Buyer=party("buyer"),Seller=party("seller"),Type=escape(transfer_type),check.names=FALSE)
+  data.frame(Date=instants, Name=clean(field("player_name")), Price=price,
+    Buyer=party("buyer"), Seller=party("seller"), Type=transfer_type,
+    date_label=fm_format_datetime(instants, timezone), player_html=player, check.names=FALSE)
 }
 
 # Primary factual content resolves independently of optional history/finances.
@@ -184,7 +187,9 @@ league_transfers_Server <- function(id, is_module_active, login_token, champions
     output$recent_transfers<-reactable::renderReactable({
       rows<-transfer_display()
       columns <- if ("Price" %in% names(rows)) list(
-        Date = reactable::colDef(), Name = reactable::colDef(),
+        Date = reactable::colDef(align = "left", sortNALast = TRUE, cell = fm_table_date_cell),
+        Name = reactable::colDef(html = TRUE, cell = fm_table_player_cell),
+        date_label = reactable::colDef(show = FALSE), player_html = reactable::colDef(show = FALSE),
         Price = reactable::colDef(align = "right", sortNALast = TRUE, cell = fm_table_money_cell),
         Buyer = reactable::colDef(), Seller = reactable::colDef(),
         Type = reactable::colDef(cell = htmlwidgets::JS("function(cell) {
@@ -194,7 +199,7 @@ league_transfers_Server <- function(id, is_module_active, login_token, champions
       )
       fm_reactable(rows,compact=TRUE,striped=TRUE,highlight=TRUE,bordered=FALSE,
         class="fm-league-transfers",defaultPageSize=15,showPageSizeOptions=TRUE,pageSizeOptions=c(15,30,50),
-        defaultColDef=reactable::colDef(html=TRUE),columns=columns)
+        columns=columns)
     })
   })
 }

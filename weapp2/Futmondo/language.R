@@ -82,6 +82,15 @@ fm_count_msg <- function(group, count, ...) {
   fm_msg(paste0(group, "_many"), count = fm_number_arg(count), ...)
 }
 
+# Labels are computed in the account timezone. The visible column retains the
+# numeric timestamp, including seconds that the displayed minute omits.
+fm_table_date_cell <- htmlwidgets::JS("function(cell) {
+  const label = cell.row.date_label;
+  const key = cell.value == null && window.fmLanguage?.key(label);
+  return key ? React.createElement('span', {'data-fm-msg': key}, fmLanguage.message(key)) : label;
+}")
+fm_table_player_cell <- htmlwidgets::JS("function(cell) { return cell.row.player_html; }")
+
 # Column definitions identify authored headers. Cell values and sort keys
 # remain untouched, except for explicitly identified single-column status tables.
 fm_reactable <- function(data, ..., columns = NULL) {

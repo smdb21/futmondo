@@ -1,5 +1,20 @@
 # Futmondo data review and implementation results
 
+## Table sorting and UTC storage (2026-11-29)
+
+| Tables reviewed | Ordering |
+| --- | --- |
+| League transfers and rival cash movements | Date compares full instants, including repeated local hours. Name compares the underlying text. The ledger opens in accounting order and undated payments keep their status. |
+| Market, My Team, championship players and rival squads | Shared player tables compare listing and clause dates by instant, prices and metrics numerically, and recent score sequences one score at a time. Asking prices retain their listing badge. |
+| Received offers, standings, realized transfers, award statistics and admin tables | Reviewed numeric bids, ranks, points, amounts, counts and shares. Admin award coverage now sorts Last fetched chronologically. |
+| Player detail, official XIs, match lists, worker monitor and printable game standings | Inspected the single-row detail, fixed presentation orders and explicit lineup or numeric match ordering. |
+
+Chromium reproduced the transfer date failure on the previous implementation. The updated table passed in English and Spanish at 360 and 1440 px for ascending and descending dates and prices, names with and without crests, missing values, month and year boundaries, the repeated Madrid hour and seconds within a displayed minute. Sorting and switching languages together used one history read per session. Synthetic player, rival ledger, timezone, standings, received offer, award, club XI and persistence checks passed. The offline Shiny lifecycle passed 14 checks and rendered nine tabs.
+
+For 524 synthetic players with four date columns, prices and recent scores, preparing the sorting data averaged 9 ms over 100 passes. The resulting projection occupied 46 KiB. The client sorts the data already loaded, adding zero API or database reads, timers or background work.
+
+The hosted PostgreSQL session used UTC before and after the migration. The final public schema had 153 columns of type timestamp with time zone and zero timestamp columns without time zone. The record count and checksum of stored kickoff instants matched across conversion. The migration fixture also preserved a fractional legacy instant under an America/Los_Angeles database session. Browser checks used local synthetic accounts. [Storage contract](timezone_preferences.md#database-instants-and-civil-dates)
+
 ## Game eligibility and instructions (2026-11-29)
 
 Two captured Futmondo player catalogs assign club ID `51fbd40cb53862dd3e00001c` to Rupérez. The official championship directory lists 20 clubs and omits that ID. The previous picker substituted the ID for a missing name. Replaying the captured directory with the 527-player catalog retained 526 eligible players across exactly 20 named clubs. The join and position projection averaged 1.02 ms over 100 local iterations. Real Sociedad identifies Rupérez as a Sanse player. The captures establish his player record and the championship membership boundary. [Club announcement](https://www.realsociedad.eus/es/noticias/detalle/competira-en-el-sanse) · [Futmondo club and player contracts](har_api_reference.md)

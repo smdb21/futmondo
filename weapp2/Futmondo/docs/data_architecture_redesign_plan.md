@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Table sorting and UTC storage (2026-11-29)
+
+Reviewed the sortable tables across the application. Transfers, the rival ledger, shared player tables and award coverage use source instants for chronological ordering. The hosted database migration converted the remaining operational kickoff stored as text to a timestamp with time zone. The account timezone applies when displaying the result. [Verification and performance](data_review_results.md#table-sorting-and-utc-storage-2026-11-29)
+
 ## Game eligibility and instructions (2026-11-29)
 
 Round setup uses the persisted championship directory to select eligible clubs, filters player exclusions immediately as clubs change and validates them again on save. A bilingual Instructions tile explains entries and scoring. [Game contract](pick_of_the_round.md#clubs-and-player-exclusions)

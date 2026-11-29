@@ -5,6 +5,24 @@ fm_display_timezone <- function(session=shiny::getDefaultReactiveDomain()) {
   source <- if(!is.null(session)) session$userData$display_timezone else NULL
   if(is.function(source)) source() else "Europe/Madrid"
 }
+# Reactable orders source instants independently of the displayed civil time.
+fm_table_instants <- function(x) {
+  distinct <- unique(x)
+  if (is.character(distinct)) {
+    # Source ISO timestamps share a format and can be parsed in one vectorized call.
+    iso <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})$", distinct)
+    seconds <- rep(NA_real_, length(distinct))
+    normalized <- sub("Z$", "+0000", distinct[iso])
+    normalized <- sub("([+-][0-9]{2}):([0-9]{2})$", "\\1\\2", normalized)
+    seconds[iso] <- as.numeric(as.POSIXct(normalized, format="%Y-%m-%dT%H:%M:%OS%z", tz="UTC"))
+    seconds[!iso] <- as.numeric(fm_time(distinct[!iso]))
+  } else {
+    seconds <- as.numeric(fm_time(distinct))
+  }
+  seconds[!is.finite(seconds)] <- NA_real_
+  seconds[match(x, distinct)]
+}
+
 fm_format_datetime <- function(x, timezone=fm_display_timezone(), date_only=FALSE, missing="Date unavailable") {
   if(!fm_valid_timezone(timezone)) timezone <- "Europe/Madrid"
   stamp <- fm_time(x)

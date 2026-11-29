@@ -1,5 +1,9 @@
 # Players Table Module Documentation
 
+## Sorting player columns
+
+The shared table projection `players_table_sort_data()` converts availability, listing expiration, clause expiration and clause transfer dates to numeric instants. A date keeps its account-local label or countdown and missing dates sort last in either direction. Prices, bids, ratings, averages and counts use numeric values, including older rows that encode numbers as text. **In market** uses the listed asking price when available. **Latest 5** compares the first displayed score, then successive scores to break a tie, and keeps the original sequence visible and filterable. The widget uses a copy of the rows so player selection and manual actions retain their source data.
+
 ## Clause expiration countdown (2026-11-28)
 
 Where player tables include **Clause Expiration**, `clause_expiration_column()` formats the saved `clause_date` against one timestamp per table render. A wait of at least 24 hours shows days and hours. Shorter waits show hours and minutes, minutes, or `<1m` in the final minute. An elapsed deadline shows **Expired**. A missing or unreadable deadline leaves the cell blank. Hovering over a dated cell reveals its day, month, year and time through seconds in the account’s display timezone. The table keeps the source value for sorting.

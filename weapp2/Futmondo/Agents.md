@@ -23,6 +23,8 @@ Verified example (2026-11-16): `POST https://api.futmondo.com/2/league/matches` 
 
 ## Data architecture
 
+Store application event and observation instants in UTC using PostgreSQL `timestamptz`. Apply the account’s timezone only for presentation. Keep civil dates and original source evidence distinct from operational timestamps. Sort date and time columns by the full instant, and numeric columns by their underlying values.
+
 Follow `docs/data_architecture_redesign_plan.md` and the implemented contracts in the data-layer documentation. UI modules consume shared resource state. Pass account and league/team context explicitly, preserve source timestamps, bound caches and queues, and invalidate only affected resources.
 
 Whenever API results are described as cached, include database persistence in the design. Production now runs on a Contabo VM with Docker/Dokploy, as reported by the owner on 2026-11-11. Container/session/process memory remains temporary; results needed in later sessions or after a restart/redeployment must be stored in the database. Reuse valid persisted observations before refetching, retaining account/league/season/scoring context, source timestamps, freshness and completeness metadata. Memory caches are bounded accelerators only. A failed or unacknowledged database write must remain retryable rather than being treated as durable storage. This applies to factual API data, subject to the authentication restrictions below.

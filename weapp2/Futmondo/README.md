@@ -12,6 +12,8 @@ shiny::runApp(".")
 
 Each user chooses their own display timezone under Home → Account settings → Display timezone. Without an explicit personal choice, the browser timezone is detected automatically; Spain (`Europe/Madrid`, including daylight saving) is the fallback if detection is unavailable. Personal choices are stored in the database and reused across sessions; LigaRadar administrators cannot change another user's timezone. Apply `scripts/migrations/20261115061026_user_timezones.sql` for existing databases before releasing this app version. No new packages or environment variables are needed. See [timezone preferences](docs/timezone_preferences.md).
 
+Database event and observation timestamps use UTC. Existing installations should apply `scripts/migrations/20261129084705_utc_club_request_kickoff.sql` to convert stored club lineup kickoffs to PostgreSQL `timestamptz`. Fresh installations include this migration in `scripts/schema.sql`. [Database instants and civil dates](docs/timezone_preferences.md#database-instants-and-civil-dates)
+
 Startup uses `global.R`, `ui.R`, and `server.R`. Install the packages recorded in `manifest.json`. On the welcome page, use the sign-in button to open the Futmondo credential dialog. After signing in, choose your league on Home and open a page. Keep credentials and HAR captures out of application bundles and logs.
 
 The [data redesign plan](docs/data_architecture_redesign_plan.md) defines the current work. [Executed results](docs/data_review_results.md) distinguish implementation, isolated verification, and deployment.

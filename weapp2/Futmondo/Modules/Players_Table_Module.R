@@ -271,13 +271,48 @@ players_table_normalize_owner <- function(players_df, teams_df = NULL) {
   players_df
 }
 
+# Widget projection only. Selection and manual actions keep the original row.
+players_table_sort_data <- function(rows) {
+  for (field in intersect(c("creationDate", "expirationDate", "clause_date", "clause_transferDate"), names(rows)))
+    rows[[field]] <- fm_table_instants(rows[[field]])
+  metrics <- c("points", "value", "change", "change_by_value", "numberOfBids", "rating", "played",
+    "price", "market_price", "effective_market_price", "bid_price", "my_bid_price", "highest_other_bid_price",
+    "other_bid_price", "buyPrice", "selling_by", "clause_price", "clause_ratio", "average.average",
+    "average.homeAverage", "average.awayAverage", "average.averageLastFive", "average.matches", "average.total")
+  for (field in intersect(metrics, names(rows))) {
+    if (is.character(rows[[field]]) || is.factor(rows[[field]]))
+      rows[[field]] <- suppressWarnings(as.numeric(as.character(rows[[field]])))
+  }
+  if ("average.fitness" %in% names(rows) && nrow(rows)) {
+    # Compare the displayed sequence score by score, including negative points.
+    labels <- unique(as.character(rows$average.fitness))
+    sequences <- strsplit(labels, ",", fixed=TRUE)
+    positions <- lapply(seq_len(max(1L, lengths(sequences))), function(i)
+      suppressWarnings(as.numeric(vapply(sequences, `[`, character(1), i))))
+    ranks <- match(seq_along(labels), do.call(order, positions))
+    ranks[Reduce(`&`, lapply(positions, is.na))] <- NA_integer_
+    rows$fitness_label <- as.character(rows$average.fitness)
+    rows$average.fitness <- ranks[match(rows$fitness_label, labels)]
+  }
+  if ("market_inMarket" %in% names(rows)) {
+    if ("expirationDate" %in% names(rows)) rows$expirationDate[rows$market_inMarket %in% FALSE] <- NA_real_
+    if (!"selling_by" %in% names(rows)) {
+      amount <- rows$effective_market_price %||% rows$market_price %||% rows$price %||% rep(NA_real_, nrow(rows))
+      amount[!rows$market_inMarket %in% TRUE | !is.finite(amount) | amount <= 0] <- NA_real_
+      rows$listed_asking_price <- amount
+    }
+  }
+  rows
+}
+
 # Endpoint-optional filter fields remain typed missing, never fabricated zero.
 players_table_filter_fields <- function(rows) {
   if(!is.data.frame(rows))return(rows)
   n<-nrow(rows)
   for(field in c("value","change","bid_price","numberOfBids","clause_price"))
     rows[[field]]<-if(field%in%names(rows))suppressWarnings(as.numeric(as.character(rows[[field]])))else rep(NA_real_,n)
-  for(field in c("role","role2","clause_date"))
+  if (!"clause_date" %in% names(rows)) rows$clause_date <- rep(NA_character_, n)
+  for(field in c("role","role2"))
     rows[[field]]<-if(field%in%names(rows))as.character(rows[[field]])else rep(NA_character_,n)
   for(field in c("fav","isClause","clause_transferred"))
     rows[[field]]<-if(field%in%names(rows))suppressWarnings(as.logical(as.character(rows[[field]])))else rep(NA,n)
@@ -302,7 +337,7 @@ players_table_active_clause <- function(rows,now=Sys.time()) {
   transferred<-suppressWarnings(as.logical(as.character(field("clause_transferred",NA))))
   flag<-suppressWarnings(as.logical(as.character(field("isClause",NA))))
   available<-transferred%in%FALSE | (is.na(transferred)&flag%in%TRUE)
-  date<-as.character(field("clause_date",NA_character_));no_lock<-is.na(date)|!nzchar(trimws(date))
+  date<-field("clause_date",NA_character_);no_lock<-is.na(date)|!nzchar(trimws(as.character(date)))
   until<-rep(NA_real_,nrow(rows))
   if(any(!no_lock))until[!no_lock]<-as.numeric(fm_time(date[!no_lock]))
   is.finite(price)&price>0&available&(no_lock | (is.finite(until)&until<=as.numeric(now)))
@@ -781,6 +816,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     table_display_data <- reactive({
       rows <- players_table_filtered_RV()
       if(is.null(rows))return(NULL)
+      rows <- players_table_sort_data(rows)
       cols_to_hide <- c(cfg_player_columns_to_hide,players_table_duplicate_price_columns(players_table_enriched_RV()),attr(rows,"filter_added_fields"),"data_coverage","observed_at","is_free_agent",
         "recent_points_count","recent_points_required","recent_points_status",
         "clause_suggestedClause","fav","owner_team_id")
@@ -790,11 +826,6 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
         dplyr::select(any_of(c("team","name","role","recent_points_avg","recent_points_ratio","recent_points_trend")),everything())
       # Source timestamps belong to the resource state, not widget equality.
       rows<-as.data.frame(rows)
-      # Sort by the source instant, including dates supplied with a UTC offset.
-      if ("expirationDate" %in% names(rows)) {
-        dates <- unique(rows$expirationDate)
-        rows$expirationDate <- as.numeric(fm_time(dates))[match(rows$expirationDate, dates)]
-      }
       attributes(rows)<-attributes(rows)[intersect(c("names","row.names","class"),names(attributes(rows)))]
       rownames(rows)<-NULL
       # Native JSON and durable replay may encode the same number as integer or

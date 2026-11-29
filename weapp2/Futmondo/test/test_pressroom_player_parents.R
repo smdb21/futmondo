@@ -1,5 +1,6 @@
 # Offline transport fixtures: no credentials or real network calls.
-suppressPackageStartupMessages(source('supabase_connector.R'))
+suppressPackageStartupMessages({source('data_contracts.R');source('supabase_connector.R')})
+league_persistence_scope <- function(championship_id) list(competition_id='comp',season='2025-2026')
 options(futmondo.offline = FALSE, futmondo.in_session_persistence = TRUE)
 get_sb_url <- function() 'https://fixture.invalid'
 get_sb_key <- function() 'fixture'
@@ -22,6 +23,7 @@ POST <- function(url, query, body, ...) {
     status <- parent_status
   } else {
     stopifnot(table == 'market_transactions', all(rows$player_id %in% catalog$id),
+      identical(rows$transaction_date, format(feed$created, '%Y-%m-%dT%H:%M:%S.000000Z', tz='UTC')),
       query$on_conflict == 'championship_id,source_event_id',
       any(headers == 'resolution=merge-duplicates'), identical(as.logical(rows$is_clause),expected_methods))
     status <- 201L
@@ -32,7 +34,7 @@ POST <- function(url, query, body, ...) {
 feed <- data.frame(id=c('event1','event2','event3'),
   player_id=c('existing','5b6e2823a2736a321a4d1003','5b6e2823a2736a321a4d1003'),
   player_name=c('Older Name',NA,'Historical Player'), buyer_team_id='team', seller_team_id='',
-  price=100, created=c('2026-09-01','2026-09-02','2026-09-03'))
+  price=100, created=as.POSIXct(c('2026-09-01','2026-09-02','2026-09-03'),tz='Europe/Madrid'))
 sync_pressroom_transactions_to_supabase(feed,'league')
 stopifnot(identical(calls,c('players','market_transactions')), nrow(catalog)==2L,
   catalog$name[1]=='Verified Name', catalog$slug[1]=='verified-slug',

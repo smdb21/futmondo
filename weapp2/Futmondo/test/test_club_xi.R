@@ -45,6 +45,8 @@ player <- function(id)list(id=id,teamId="home")
 badge <- function(f,id="f12",clock=now)club_xi_label(f,player(id),fixtures,clock)
 unchecked <- list(status="ready",matches=list())
 stopifnot(is.null(badge(unchecked)))
+# A database UTC reply and an offset calendar entry can refer to the same fixture.
+request$kickoff <- paste0(format(fm_time(fixtures$kickoff) + 3600, "%Y-%m-%dT%H:%M:%S", tz="UTC"), "+01:00")
 result <- collect()
 stopifnot(identical(reads,"get_championship_players"),checks==1,
   identical(badge(result)$text,"On club bench"),badge(result)$warning,badge(result,"f13")$warning,

@@ -458,6 +458,27 @@ supabase_fact_batch_direct<-function(operations){
  for(op in operations){code<-tryCatch(do.call(supabase_post_direct,op),error=function(e)NULL);if(!is.numeric(code)||length(code)!=1L||is.na(code)||code<200||code>=300)return(FALSE)}
  invisible(TRUE)
 }
+# PostgreSQL accepts explicit source offsets directly. Typed R instants must
+# carry UTC on the wire even if the originating object has another display zone.
+pressroom_transaction_dates <- function(created) {
+  if (!inherits(created, "POSIXt") && !is.numeric(created)) {
+    values <- as.character(created)
+    # The source parser defines legacy timezone-less timestamps as UTC.
+    legacy <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?$", values)
+    values[legacy] <- paste0(values[legacy], "Z")
+    day_only <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", values)
+    values[day_only] <- paste0(values[day_only], "T00:00:00Z")
+    return(values)
+  }
+  micros <- round(as.numeric(fm_time(created)) * 1e6)
+  seconds <- floor(micros / 1e6)
+  out <- rep(NA_character_, length(micros))
+  valid <- is.finite(micros)
+  out[valid] <- paste0(format(as.POSIXct(seconds[valid], origin="1970-01-01", tz="UTC"),
+    "%Y-%m-%dT%H:%M:%S", tz="UTC"), sprintf(".%06dZ", as.integer(micros[valid] %% 1e6)))
+  out
+}
+
 sync_pressroom_transactions_to_supabase<-function(pressroom_df,championship_id,deferred=FALSE){
  if(!is.data.frame(pressroom_df)||!nrow(pressroom_df))return(invisible(TRUE))
  required<-c("id","player_id","buyer_team_id","seller_team_id","price","created")
@@ -468,7 +489,7 @@ sync_pressroom_transactions_to_supabase<-function(pressroom_df,championship_id,d
  parents<-data.frame(id=ids,name=labels,slug="",stringsAsFactors=FALSE);parents<-parents[order(unknown),,drop=FALSE];parents<-parents[!duplicated(parents$id),,drop=FALSE]
  buyer<-as.character(d$buyer_team_id);seller<-as.character(d$seller_team_id);buyer[is.na(buyer)|!nzchar(buyer)]<-NA_character_;seller[is.na(seller)|!nzchar(seller)]<-NA_character_
  scope<-league_persistence_scope(championship_id)
- payload<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=scope$competition_id,season=scope$season,buyer_team_id=buyer,seller_team_id=seller,price=suppressWarnings(as.numeric(d$price)),is_clause=if("is_clause"%in%names(d))as.logical(d$is_clause)else ifelse(is.na(buyer)|is.na(seller),FALSE,NA),source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=as.character(d$created))
+ payload<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=scope$competition_id,season=scope$season,buyer_team_id=buyer,seller_team_id=seller,price=suppressWarnings(as.numeric(d$price)),is_clause=if("is_clause"%in%names(d))as.logical(d$is_clause)else ifelse(is.na(buyer)|is.na(seller),FALSE,NA),source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=pressroom_transaction_dates(d$created))
  payload<-payload[!duplicated(payload$source_event_id),,drop=FALSE]
  domain<-if(requireNamespace("shiny",quietly=TRUE))shiny::getDefaultReactiveDomain()else NULL
  queued<-(!is.null(domain)||!is.null(getOption("futmondo.persistence_context")))&&exists("defer_persistence",mode="function")
@@ -884,7 +905,7 @@ pressroom_history_batch_operations <- function(d,championship_id,stamp,context=N
   buyer[is.na(buyer)|!nzchar(buyer)]<-NA_character_;seller[is.na(seller)|!nzchar(seller)]<-NA_character_
   facts<-data.frame(player_id=ids,championship_id=as.character(championship_id),competition_id=competition,season=fm_record_season(context$season,league_stable_season(championship_id)),buyer_team_id=buyer,seller_team_id=seller,
     price=suppressWarnings(as.numeric(d$price)),is_clause=if("is_clause"%in%names(d))as.logical(d$is_clause)else ifelse(is.na(buyer)|is.na(seller),FALSE,NA),
-    source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=as.character(d$created))
+    source_event_id=as.character(d$id),provenance="futmondo_pressroom",transaction_date=pressroom_transaction_dates(d$created))
   rows<-list(players=parents,market_transactions=facts,
     auction_observations=normalize_auction_observations(d,championship_id,stamp),
     bid_observations=normalize_bid_observations(d,championship_id,stamp))

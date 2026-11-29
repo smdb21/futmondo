@@ -5,6 +5,18 @@ selected_player_Server<-function(...)NULL
 recent_player_points_source<-function(...)list(history=function()data.frame(),status=function()NULL)
 n<-0L;check<-function(name,expr){force(expr);n<<-n+1L;cat('PASS',name,'\n')}
 settle<-function(session){session$elapse(350);for(i in seq_len(8)){later::run_now(0);session$flushReact()}}
+check('display sorting keeps source instants, numeric metrics and asking prices',{
+ dates <- c('2026-10-25T02:15:00+01:00','2026-10-25T02:45:00+02:00',NA)
+ original <- data.frame(id=c('a','b','c'), creationDate=dates, expirationDate=dates,
+   clause_date=dates, clause_transferDate=dates, market_inMarket=c(TRUE,TRUE,FALSE),
+   effective_market_price=c('20','100','50'), rating=c('10','2',NA), average.average=c('2.1','12',NA), average.fitness=c('2,10','2,-1','11,0'))
+ sorted <- players_table_sort_data(original)
+ for(field in c('creationDate','expirationDate','clause_date','clause_transferDate'))
+   stopifnot(identical(order(sorted[[field]]), c(2L,1L,3L)))
+ stopifnot(identical(sorted$listed_asking_price,c(20,100,NA_real_)),identical(sorted$rating,c(10,2,NA_real_)),
+   identical(order(sorted$average.fitness),c(2L,1L,3L)), identical(sorted$fitness_label, original$average.fitness),
+   identical(sorted$average.average,c(2.1,12,NA_real_)), identical(original$clause_date,dates))
+})
 # Native source rows need not contain derived isClause or an optional lock date.
 source_rows<-shiny::reactiveVal(data.frame(id=c('free','owned'),name=c('Free','Owned'),role='defensa',value=1e6,
   clause_price=2e6,clause_transferred=FALSE,computer=c(TRUE,FALSE),userteamId=c('','rival')))
