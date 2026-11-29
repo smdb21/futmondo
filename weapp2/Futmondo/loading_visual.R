@@ -2,7 +2,7 @@
 fm_pitch_radar <- function(sweep = FALSE) {
   beam <- if (sweep) paste0(
     '<defs><clipPath id="fm-disconnect-pitch-clip">',
-    '<rect x="48" y="38" width="324" height="204" rx="2"/></clipPath></defs>',
+    '<rect x="38" y="36" width="344" height="208" rx="2"/></clipPath></defs>',
     '<g clip-path="url(#fm-disconnect-pitch-clip)"><g class="fm-radar-sweep" fill="currentColor">',
     '<path d="M210 140L109 -4A176 176 0 0 1 210 -36Z" opacity=".05"/>',
     '<path d="M210 140L144 -23A176 176 0 0 1 210 -36Z" opacity=".09"/>',
@@ -13,22 +13,26 @@ fm_pitch_radar <- function(sweep = FALSE) {
 
   shiny::HTML(paste0(
       '<svg class="fm-loading-fallback" viewBox="0 0 420 280" focusable="false" aria-hidden="true">',
+      '<rect x="145" y="15" width="130" height="15" fill="#c5bba6"/>',
+      '<path d="M148 17.5h58m8 0h58 M148 22.5h58m8 0h58 M148 27.5h58m8 0h58" ',
+      'fill="none" stroke="#a95938" stroke-width="3"/>',
+      '<path d="M143 13h66v19h-66z" fill="#788d88"/>',
+      '<path d="M151 13v19m12-19v19m12-19v19m12-19v19m12-19v19" stroke="#9baba3"/>',
       '<g fill="none" stroke="currentColor" stroke-width="1.4">',
-      '<rect x="48" y="38" width="324" height="204" rx="2"/>',
-      '<path d="M210 38V242 M48 87H102V193H48 M372 87H318V193H372 ',
-      'M48 112H70V168H48 M372 112H350V168H372"/>',
-      '<path d="M48 122H36V158H48 M372 122H384V158H372"/>',
-      '<path opacity=".45" stroke-width=".8" d="M42 122V158 M378 122V158 ',
-      'M36 131H48 M36 140H48 M36 149H48 M372 131H384 M372 140H384 M372 149H384"/>',
+      '<rect x="38" y="36" width="344" height="208" rx="2"/>',
+      '<path d="M210 36V244 M38 91H87V189H38 M382 91H333V189H382 ',
+      'M38 116H56V164H38 M382 116H364V164H382"/>',
+      '<path d="M38 122H26V158H38 M382 122H394V158H382"/>',
+      '<path opacity=".45" stroke-width=".8" d="M32 122V158 M388 122V158 ',
+      'M26 131H38 M26 140H38 M26 149H38 M382 131H394 M382 140H394 M382 149H394"/>',
       '<circle cx="210" cy="140" r="36"/>',
       '<circle cx="210" cy="140" r="76" opacity=".2"/>',
       '<circle cx="210" cy="140" r="108" opacity=".12"/>',
       '</g>', beam, '<g fill="currentColor">',
-      '<circle cx="210" cy="140" r="2"/>',
-      '<circle cx="82" cy="140" r="3"/><circle cx="138" cy="82" r="3"/>',
-      '<circle cx="145" cy="188" r="3"/><circle cx="185" cy="109" r="3"/>',
-      '<circle cx="248" cy="185" r="3"/><circle cx="282" cy="90" r="3"/>',
-      '<circle cx="324" cy="143" r="3"/>',
+      '<circle cx="82" cy="140" r="2.4"/><circle cx="138" cy="82" r="2.4"/>',
+      '<circle cx="145" cy="188" r="2.4"/><circle cx="185" cy="109" r="2.4"/>',
+      '<circle cx="248" cy="185" r="2.4"/><circle cx="282" cy="90" r="2.4"/>',
+      '<circle cx="324" cy="143" r="2.4"/>',
       '</g></svg>'
   ))
 }

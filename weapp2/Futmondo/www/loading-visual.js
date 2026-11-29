@@ -37,13 +37,15 @@
   var opponents = clubs.filter(function (club) { return club.family !== firstClub.family; });
   var selectedClubs = [firstClub,opponents[Math.floor(Math.random()*opponents.length)]];
   var teamIds = selectedClubs.map(function (club) { return club.id; }).join(' ');
+  var leftGoal = 38, rightGoal = 382, farTouchline = 36, nearTouchline = 244;
+  var playerScale = .8;
   var paths = [
-    [[50,40],[370,40],[370,240],[50,240],[50,40]],
-    [[210,40],[210,240]],
-    [[50,91],[99,91],[99,189],[50,189]],
-    [[370,91],[321,91],[321,189],[370,189]],
-    [[50,116],[68,116],[68,164],[50,164]],
-    [[370,116],[352,116],[352,164],[370,164]]
+    [[leftGoal,farTouchline],[rightGoal,farTouchline],[rightGoal,nearTouchline],[leftGoal,nearTouchline],[leftGoal,farTouchline]],
+    [[210,farTouchline],[210,nearTouchline]],
+    [[leftGoal,91],[87,91],[87,189],[leftGoal,189]],
+    [[rightGoal,91],[333,91],[333,189],[rightGoal,189]],
+    [[leftGoal,116],[56,116],[56,164],[leftGoal,164]],
+    [[rightGoal,116],[364,116],[364,164],[rightGoal,164]]
   ];
   // Local coordinates are outward depth, position across the goal, and height.
   var goalFrame = [[[0,122,0],[0,122,14],[0,158,14],[0,158,0]]];
@@ -61,21 +63,36 @@
   var circle = [];
   for (var c = 0; c <= 48; c++) circle.push([210 + 36 * Math.cos(c * tau / 48), 140 + 36 * Math.sin(c * tau / 48)]);
   paths.push(circle);
-  var segments = [];
-  var pathLength = 0;
-  paths.forEach(function (path) {
-    for (var i = 1; i < path.length; i++) {
-      var a = path[i - 1], b = path[i];
-      var length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      segments.push({ a: a, b: b, start: pathLength, length: length });
-      pathLength += length;
+  // Three stepped concrete terraces with timber benches and a central aisle.
+  var terraceFaces = [];
+  for (var row = 2; row >= 0; row--) {
+    var front = 30-5*row, rear = front-5, level = 3+3*row;
+    terraceFaces.push({tone:'#847e72', points:[[145,front,level-3],[275,front,level-3],[275,front,level],[145,front,level]]},
+      {tone:'#c5bba6', points:[[145,front,level],[275,front,level],[275,rear,level],[145,rear,level]]});
+    for (var bench = 0; bench < 2; bench++) {
+      var benchLeft = bench ? 214 : 148, benchRight = bench ? 272 : 206;
+      terraceFaces.push({tone:'#a95938', points:[[benchLeft,front-1,level+.5],[benchRight,front-1,level+.5],
+        [benchRight,rear+1,level+.5],[benchLeft,rear+1,level+.5]]});
     }
-  });
+  }
+  // A short corrugated canopy shelters the left seating block.
+  for (var postX of [148,204]) {
+    for (var postY of [16,29]) {
+      terraceFaces.push({tone:'#697570', points:[[postX,postY,0],[postX+1.4,postY,0],
+        [postX+1.4,postY,22],[postX,postY,22]]});
+    }
+  }
+  terraceFaces.push({tone:'#788d88', points:[[143,13,24],[209,13,24],[209,32,22],[143,32,22]]},
+    {tone:'#51675f', points:[[143,32,22],[209,32,22],[209,32,20],[143,32,20]]});
+  for (var seamX = 151; seamX < 209; seamX += 12) {
+    terraceFaces.push({tone:'#9baba3', points:[[seamX,13,24],[seamX+1,13,24],
+      [seamX+1,32,22],[seamX,32,22]]});
+  }
   var formation = [[.06,.5],[.22,.15],[.25,.38],[.25,.62],[.22,.85],[.44,.22],[.41,.5],[.44,.78],[.64,.18],[.72,.5],[.64,.82]];
   var actors = [];
   for (var team = 0; team < 2; team++) {
     formation.forEach(function (f, index) {
-      actors.push({ x: 62 + (team ? 1-f[0] : f[0])*296, y: 55+f[1]*170,
+      actors.push({ x: 50 + (team ? 1-f[0] : f[0])*320, y: 55+f[1]*170,
         team: team, facing: team ? -1 : 1, delay: (index % 4)*.12 });
     });
   }
@@ -85,7 +102,7 @@
   var teamOffset = Math.random() < .5 ? 0 : formation.length;
   var passRoute = passOrder.map(function (_, i) {
     var actor = actors[teamOffset+passOrder[(firstReceiver+i)%passOrder.length]];
-    return { x: actor.x+6*actor.facing, y: actor.y };
+    return { x: actor.x+6*playerScale*actor.facing, y: actor.y };
   });
   var travel = 0;
   passRoute.forEach(function (boot, i) {
@@ -133,6 +150,11 @@
         project(camera,paths[0][i][0],paths[0][i][1],-9);
         top = Math.min(top,camera.py+3); bottom = Math.max(bottom,camera.py+3);
       }
+      // Include the back corners of the highest terrace on short screens.
+      for (var end = 145; end <= 275; end += 130) {
+        project(camera,end,13,24*turn);
+        top = Math.min(top,camera.py-1);
+      }
       if (!pass) camera.zoom *= Math.min(1,(instance.height-16*turn)/(bottom-top));
     }
     var low = 7*turn-instance.offset-top;
@@ -152,7 +174,7 @@
       // out. Bringing the eye closer gives near and far players parallax.
       camera.aimX = mix(210,subject.x,approach) + 46*bend;
       camera.aimY = mix(140,subject.y,approach) - 20*bend;
-      camera.aimZ = 15*approach;
+      camera.aimZ = 15*playerScale*approach;
       camera.rollCos = Math.cos(.15*bend); camera.rollSin = Math.sin(.15*bend);
       camera.range = mix(600,240,flight);
       camera.zoom *= mix(1,Math.min(5.5,instance.height/45)*240/600,approach);
@@ -194,12 +216,7 @@
   }
   function makeParticles(count) {
     var result = [];
-    var segmentIndex = 0;
     for (var i = 0; i < count; i++) {
-      var distance = (i + .5) / count * pathLength;
-      while (segmentIndex < segments.length - 1 && distance > segments[segmentIndex].start + segments[segmentIndex].length) segmentIndex++;
-      var segment = segments[segmentIndex];
-      var f = (distance - segment.start) / segment.length;
       var angle = i * 2.399963229728653;
       // Keep longitudinal position independent of the golden-angle cross-section.
       // Correlating both sequences collapses the cloud into one thin curve.
@@ -213,8 +230,7 @@
       var bodyY = (((i*.618033989)%1)*2-1)*halfWidth;
       // The half-orbit ends facing the back of the featured midfielder.
       var bodyX = z > 24 ? -Math.sqrt(Math.max(0,halfWidth*halfWidth-bodyY*bodyY)) : (z <= 3 ? -1.6 : -2.5);
-      result.push({ x: mix(segment.a[0], segment.b[0], f), y: mix(segment.a[1], segment.b[1], f),
-        bodyX: bodyX, bodyY: bodyY, bodyZ: z, stripe: z >= 16 && z <= 23 && Math.abs(bodyY) < 1.6,
+      result.push({ bodyX: bodyX, bodyY: bodyY, bodyZ: z, stripe: z >= 16 && z <= 23 && Math.abs(bodyY) < 1.6,
         release: takeoffStart + (1-z/30)*.85,
         angle: angle, u: u, radius: Math.sqrt(((i * .754877666) % 1)), ring: 32 + ring * 32,
         ringAngle: Math.floor(i / 3) / Math.ceil(count / 3) * tau, depth: (Math.sin(angle) + 1) * .5 });
@@ -245,7 +261,7 @@
     ctx.stroke();
     var spotRadius = 1.25*markScale;
     ctx.beginPath();
-    [88,210,332].forEach(function (x) {
+    [leftGoal+38,rightGoal-38].forEach(function (x) {
       var y = 140;
       if (camera) { project(camera,x,y,0); x = camera.px; y = camera.py; }
       ctx.moveTo(x+spotRadius,y); ctx.arc(x,y,spotRadius,0,tau);
@@ -253,10 +269,25 @@
     ctx.fill();
     ctx.restore();
   }
+  function terraces(ctx, camera, opacity) {
+    if (opacity <= .001) return;
+    ctx.globalAlpha = opacity;
+    for (var face = 0; face < terraceFaces.length; face++) {
+      var panel = terraceFaces[face];
+      ctx.beginPath();
+      for (var i = 0; i < panel.points.length; i++) {
+        var p = panel.points[i], x = p[0], y = p[1];
+        if (camera) { project(camera,x,y,p[2]*camera.turn); x = camera.px; y = camera.py; }
+        if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+      }
+      ctx.fillStyle = panel.tone;
+      ctx.fill();
+    }
+  }
   function goalLines(ctx, lines, camera) {
     ctx.beginPath();
     for (var side = -1; side <= 1; side += 2) {
-      var goalX = side < 0 ? 50 : 370;
+      var goalX = side < 0 ? leftGoal : rightGoal;
       for (var j = 0; j < lines.length; j++) {
         var line = lines[j];
         for (var i = 0; i < line.length; i++) {
@@ -291,7 +322,7 @@
     var from = passRoute[leg%passRoute.length], to = passRoute[(leg+1)%passRoute.length];
     var progress = passProgress(seconds);
     var worldX = mix(from.x,to.x,progress), worldY = mix(from.y,to.y,progress);
-    var worldRadius = 2.7*Math.pow(markScale,.25);
+    var worldRadius = 2.7*playerScale*Math.pow(markScale,.25);
     project(camera,worldX,worldY,0);
     var footX = camera.px, footY = camera.py, footprint = worldRadius*camera.k;
     ball.depth = camera.sy*worldX+camera.cy*worldY;
@@ -371,6 +402,9 @@
     }
     ctx.stroke();
   }
+  function projectPlayer(camera, actor, x, y, z) {
+    project(camera,actor.x+actor.facing*x*playerScale,actor.y+y*playerScale,z*playerScale);
+  }
   // Clip cached volume faces in local height, so the dissolve follows Z even
   // when a shoulder spans Y. Intersections reuse camera slots, without arrays.
   function playerFace(ctx, camera, actor, vertices, rise, cut, outline) {
@@ -381,12 +415,11 @@
       var inside = v[2] <= cut, previousInside = previous[2] <= cut;
       if (inside !== previousInside) {
         var w = (cut-previous[2])/(v[2]-previous[2]);
-        project(camera,actor.x+actor.facing*mix(previous[0],v[0],w),
-          actor.y+mix(previous[1],v[1],w),cut*rise);
+        projectPlayer(camera,actor,mix(previous[0],v[0],w),mix(previous[1],v[1],w),cut*rise);
         if (started) ctx.lineTo(camera.px,camera.py); else { ctx.moveTo(camera.px,camera.py); started = true; }
       }
       if (inside) {
-        project(camera,actor.x+actor.facing*v[0],actor.y+v[1],v[2]*rise);
+        projectPlayer(camera,actor,v[0],v[1],v[2]*rise);
         if (started) ctx.lineTo(camera.px,camera.py); else { ctx.moveTo(camera.px,camera.py); started = true; }
       }
     }
@@ -404,7 +437,7 @@
       var footX = camera.px, footY = camera.py;
       ctx.fillStyle = color;
       ctx.globalAlpha = alpha*rise*.14;
-      ctx.beginPath(); ctx.ellipse(footX,footY,4*camera.k,1.5*camera.k,0,0,tau); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(footX,footY,4*playerScale*camera.k,1.5*playerScale*camera.k,0,0,tau); ctx.fill();
       var cut = actor === subject ? 30*(1-clamp((t-takeoffStart)/.85)) : 30;
       if (cut <= 0) continue;
       // Select the camera-facing X surface, then shade the visible lateral side.
@@ -432,13 +465,13 @@
       if (cut > 24) {
         var clipped = cut < 30;
         if (clipped) {
-          project(camera,actor.x,actor.y,cut*rise);
+          projectPlayer(camera,actor,0,0,cut*rise);
           ctx.save(); ctx.beginPath(); ctx.rect(0,camera.py,420,420); ctx.clip();
         }
         var headScale = Math.sqrt(markScale);
         ctx.globalAlpha = alpha*rise*.9;
-        project(camera,actor.x,actor.y,27*rise);
-        ctx.beginPath(); ctx.arc(camera.px,camera.py,2.9*camera.k*headScale*rise,0,tau); ctx.fill();
+        projectPlayer(camera,actor,0,0,27*rise);
+        ctx.beginPath(); ctx.arc(camera.px,camera.py,2.9*playerScale*camera.k*headScale*rise,0,tau); ctx.fill();
         if (outline) ctx.stroke();
         if (clipped) ctx.restore();
       }
@@ -465,7 +498,7 @@
     var beam = t * tau / 4 - Math.PI / 2;
     var beamRadius = mix(96*fit,176,ease((t-detectionStart)/.8));
     ctx.save();
-    ctx.beginPath(); ctx.rect(50,40,320,200); ctx.clip();
+    ctx.beginPath(); ctx.rect(leftGoal,farTouchline,rightGoal-leftGoal,nearTouchline-farTouchline); ctx.clip();
     ctx.fillStyle = palette.accent;
     for (var j = 0; j < 14; j++) {
       ctx.globalAlpha = opacity * .095 * (1-j/14);
@@ -486,9 +519,9 @@
     var beam = t * tau / 4 - Math.PI / 2;
     for (var team = 0; team < 2; team++) {
       for (var i = 0; i < formation.length; i++) {
-        var f = formation[i], phase = i * 1.7 + team * 2.1;
-        var x = 62 + (team ? 1-f[0] : f[0]) * 296 + Math.sin(t*.9+phase) * (i ? 5 : 1.5);
-        var y = 55 + f[1] * 170 + Math.cos(t*.7+phase) * (i ? 6 : 2);
+        var phase = i * 1.7 + team * 2.1;
+        var x = actors[team*formation.length+i].x + Math.sin(t*.9+phase) * (i ? 5 : 1.5);
+        var y = actors[team*formation.length+i].y + Math.cos(t*.7+phase) * (i ? 6 : 2);
         var angle = Math.atan2(y-140,x-210);
         var elapsed = ((beam-angle) % tau + tau) % tau;
         var pulse = Math.exp(-elapsed*3.3);
@@ -499,7 +532,7 @@
         ctx.lineWidth = .7;
         ctx.beginPath(); ctx.arc(x,y,4+(1-pulse)*7,0,tau); ctx.stroke();
         ctx.globalAlpha = opacity * (.65+.35*pulse);
-        ctx.beginPath(); ctx.arc(x,y,2.4+pulse*.65,0,tau);
+        ctx.beginPath(); ctx.arc(x,y,playerScale*(2.4+pulse*.65),0,tau);
         ctx.fill();
         ctx.strokeStyle = palette.stripes[team] || palette.edges[team] || color;
         ctx.lineWidth = palette.stripes[team] ? 1.2 : .8;
@@ -514,23 +547,23 @@
     var leave = ease((t-takeoffStart)/takeoffDuration);
     var gather = ease((t-radarStart)/radarDuration);
     var returnPitch = ease((t-returnStart)/returnDuration);
-    var assemble = ease((t-riseStart)/riseDuration);
     var radarWeight = gather * (1-returnPitch);
     var flockWeight = leave * (1-gather);
-    var pitchWeight = 1-flockWeight-radarWeight;
     // The camera finishes rotating before takeoff so particles leave stable body points.
     var camera = t < flockStart ? cameraAt(t,instance) : null;
     var board = (1-leave)*.56 + ease((t-detectionStart)/1.2)*(.25+.31*returnPitch);
     if (camera) raisedBoard(ctx,1-leave,instance.markScale,camera);
-    pitch(ctx,board,instance.markScale,camera);
+    var fieldCamera = camera || (board > .001 ? cameraAt(0,instance) : null);
+    terraces(ctx,fieldCamera,camera ? 1-ease((t-flightStart)/2) : returnPitch);
+    pitch(ctx,board,instance.markScale,fieldCamera);
     for (var actorIndex = 0; actorIndex < actors.length; actorIndex++)
       instance.lifts[actorIndex] = ease((t-riseStart-actors[actorIndex].delay)/riseDuration);
     var ballOpacity = camera ? 1-camera.approach : returnPitch;
-    goals(ctx,camera,ballOpacity,instance.markScale);
+    goals(ctx,fieldCamera,ballOpacity,instance.markScale);
     var ballDepth;
     if (ballOpacity > .001) {
       var ball = instance.ball;
-      groundPass(ctx,ball,camera ? Math.max(0,t-1.2) : 0,ballOpacity,camera || cameraAt(0,instance),instance.markScale);
+      groundPass(ctx,ball,camera ? Math.max(0,t-1.2) : 0,ballOpacity,fieldCamera,instance.markScale);
       ballDepth = ball.depth;
       if (camera) risingPlayers(ctx,1-leave,instance.markScale,camera,instance.lifts,t,ballDepth,false);
       soccerBall(ctx,ball,ballOpacity);
@@ -541,9 +574,8 @@
     // Start the same flock motion relative to the figures' takeoff.
     var flockTime = t-takeoffStart+4.5;
     var yaw = .18*Math.sin(flockTime*.65), cos = Math.cos(yaw), sin = Math.sin(yaw);
-    // Field specks fade as the solid teams rise. Reveal the close-up material
-    // only once the camera settles on the midfielder.
-    var material = 1-assemble+ease((t-takeoffStart+.3)/.25);
+    // Material appears on the featured player and fades out with the radar rings.
+    var material = ease((t-takeoffStart+.3)/.25)*(1-returnPitch);
     var particles = instance.particles;
     for (var i = 0; material > .001 && i < particles.length; i++) {
       var p = particles[i];
@@ -557,15 +589,11 @@
       var spread = instance.mobile ? instance.height/170 : .72;
       var flockY = sky + (fx*sin+fy*cos)*spread + Math.sin(flockTime*.7)*5;
       var ringAngle = p.ringAngle + .08*Math.sin(t*.8);
-      var originX = p.x, originY = p.y;
-      if (camera) {
-        var actor = subject;
-        project(camera,mix(p.x,actor.x+p.bodyX,assemble),mix(p.y,actor.y+p.bodyY,assemble),p.bodyZ*assemble);
-        originX = camera.px; originY = camera.py;
-      }
       var flight = ease((t-p.release)/(flockStart-p.release));
       var x, y;
-      if (t < flockStart) {
+      if (camera) {
+        projectPlayer(camera,subject,p.bodyX,p.bodyY,p.bodyZ);
+        var originX = camera.px, originY = camera.py;
         // A cubic path starts upward, then opens into the moving sky cloud.
         // Ease at both ends keeps detachment and arrival continuous.
         var remaining = 1-flight;
@@ -576,14 +604,14 @@
         var up = Math.max(8-instance.offset,originY-48);
         y = a*originY + b*up + c*(flockY+28) + d*flockY;
       } else {
-        x = pitchWeight*originX + flockWeight*flockX + radarWeight*(210+p.ring*radarFit*Math.cos(ringAngle));
-        y = pitchWeight*originY + flockWeight*flockY + radarWeight*(140+p.ring*radarFit*Math.sin(ringAngle));
+        x = mix(flockX,210+p.ring*radarFit*Math.cos(ringAngle),gather);
+        y = mix(flockY,140+p.ring*radarFit*Math.sin(ringAngle),gather);
       }
       // Keep each particle's color identity through the silhouette/flock morph.
       var team = subject.team;
       var stripe = p.stripe && palette.stripes[team];
       ctx.fillStyle = stripe || palette.teams[team];
-      ctx.globalAlpha = material*(mix(.7,.9,p.depth)*flockWeight + .8*pitchWeight + .22*radarWeight);
+      ctx.globalAlpha = material*(mix(.7,.9,p.depth)*flockWeight + .8*(1-leave) + .22*gather);
       var size = (.75 + flockWeight*(.3+p.depth*.35)) * instance.markScale;
       ctx.beginPath(); ctx.ellipse(x,y,size*(1+flockWeight*.35),size*.6,-.25+flockWeight*Math.sin(phi)*.3,0,tau); ctx.fill();
       var edge = stripe ? palette.particleEdges[team] : palette.light ? palette.edges[team] : null;

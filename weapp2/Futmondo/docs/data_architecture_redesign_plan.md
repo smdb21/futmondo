@@ -2908,3 +2908,7 @@ Implemented the league-scoped default, within-club sorting, official round XI an
 ## Match lineup button · 2026-11-28
 
 Both owned pitches now name the action and the home and away clubs in each fixture control. [Lineup behavior](lineup_module.md#announced-club-starting-elevens)
+
+## Neighborhood loading pitch · 2026-11-28
+
+Implemented locally. The wider pitch has smaller players, clear markings and a three-row stand on one touchline. [Rendering details](progressive_loading.md#pitch-murmuration-and-radar-loading-visual)

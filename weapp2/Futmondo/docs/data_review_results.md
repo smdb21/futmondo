@@ -7118,3 +7118,9 @@ Chromium checked the club groups, scoring reset, both sort directions, XI and be
 The focused R test verified both written club names in the ready, waiting and exhausted states and the fixture ID sent by the available button. Chromium verified the visible action and matchup at 320 px, the countdown transition with zero requests, and a single request after tapping the button. The two owned pitch views passed their 390 px and 1440 px flows. The offline lifecycle passed 14 checks and eight tabs.
 
 Rendering uses the club names and crests already present in each fixture row. The label adds no API or database reads, server timers or reactive dependencies. Browser verification used a synthetic lineup.
+
+## Neighborhood loading pitch · 2026-11-28
+
+The playing area grew from 320 × 200 to 344 × 208 scene units. Rendered geometry checks covered the pitch corners, both goals, three split bench rows outside the far touchline, all 22 smaller players and two known boot-to-boot pass positions. Desktop and phone screenshots showed the partial canopy, stepped seating and central aisle. The reduced-motion SVG includes the same stand. The opening pitch recorded zero decorative particle draws. Pixel samples along the halfway line remained transparent in both themes, and the camera, flock and return-to-pitch checks passed at 320, 390 and 1440 px.
+
+Removing the field-line sampling also removes its segment table and avoids the former 180 or 320 particle draws per visible loader on opening frames. The stand reuses fixed geometry and the existing animation clock. It adds no timers, network calls or textures. With 4× CPU throttling the finished camera stage took 2.9–3.2 ms at p95 across the three viewport sizes. The offline Shiny lifecycle passed 14 checks and eight tabs.

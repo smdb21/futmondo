@@ -38,14 +38,23 @@ player detection at 20.7, and the return to the pitch at 23.7. It uses the exist
 colors and compact-size stroke scaling; no models, textures or network assets
 are required. The extended loop never prolongs loading or changes readiness.
 
+The playing surface spans 344 × 208 scene units. Three terraced bench rows
+sit outside the far touchline, with a central aisle and a short corrugated roof
+over one seating block. The static illustration shows the same stand from above.
+All 22 figures use 80% of the original model scale, including their shoes,
+shadows and the particle positions used for the featured player’s dissolve.
+Ball size and receiving positions follow the same scale.
+
 A netted goal stands at each end of the loading pitch. The posts meet the goal
 line, and the mesh extends behind it. Both goals share the pitch camera and
 fade as it approaches the midfielder. The static illustration shows them from
 above when reduced motion is enabled or the canvas is unavailable.
 
 The animated pitch has transparent boundaries, boxes, halfway line, center
-circle and spots. The canvas clears those shapes from the turf before drawing
+circle and penalty spots. The canvas clears those shapes from the turf before drawing
 the ball and players, letting the page background show through in either theme.
+The lines stay clear of decorative dots throughout the loop. Particles first
+appear on the midfielder during the close-up and fade with the radar rings.
 
 The ball starts beside a randomly chosen outfield player’s boot. The page’s
 loaders share a passing sequence for that team. Each player traps the ball
