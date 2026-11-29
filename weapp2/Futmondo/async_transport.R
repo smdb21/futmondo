@@ -249,6 +249,9 @@ async_adapter_fetch<-function(fn,args=list(),context,owner=context$session_id,is
     if(identical(priority,"interactive"))read_args$priority<-priority
     promises::then(do.call(fm_async_read_http,read_args),function(response){completed[[request$key]]<-response;step()},function(error){if(inherits(error,"fm_async_cancelled")||grepl("Session request cancelled",conditionMessage(error),fixed=TRUE))return(promises::promise_reject(error));completed[[request$key]]<-list(error=report_failure(error,request$url));step()})
   },error=function(e)promises::promise_reject(report_failure(e)))
+  if (identical(intent,"display") && !source_getter && league_period_sensitive(name) &&
+      nzchar(fm_scalar(context$championship_id,"")) && fm_worker_configured())
+    return(promises::then(read_league_period(context,owner),function(...)step()))
   step()
 }
 

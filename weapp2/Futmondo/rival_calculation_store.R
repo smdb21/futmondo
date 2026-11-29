@@ -10,7 +10,9 @@ rival_snapshot_scope <- function(context) {
   if(!is.list(context)||!all(fields%in%names(context)))return(NULL)
   values<-lapply(context[fields],function(x)fm_scalar(x,''))
   if(any(!vapply(values,function(x)nzchar(x)&&nchar(x,type='bytes')<=256L,logical(1))))return(NULL)
-  c(values,list(version=paste0(rival_calculation_version,':context-v2')))
+  period<-league_play_period(context$championship_id,context$season)
+  suffix<-if(!is.null(period))paste0(':period-',as.character(openssl::sha256(period$effective_at)))
+  c(values,list(version=paste0(rival_calculation_version,':context-v2',suffix)))
 }
 rival_snapshot_id <- function(scope) paste0('rival-cache:',scope$version,':',rival_calculation_hash(scope[c('user_team_id','competition_id','season','scoring_version')]))
 rival_snapshot_record <- function(row) is.list(row)&&startsWith(mvp_text(row$source_id),'rival-cache:')

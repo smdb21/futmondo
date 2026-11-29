@@ -122,6 +122,11 @@ resource_metric <- function(key,amount=1L).resource_metrics[[key]]<-(.resource_m
 api_cache_key <- function(key,login=NULL,scope=NULL,context=NULL) {
   if(is.null(context))context<-resource_context(login=login,account_id=scope)
   dimensions<-context[setdiff(names(context),c("account_id","session_id"))]
+  period <- league_play_period(context$championship_id,context$season)
+  if (!is.null(period) && (league_period_sensitive(sub(":.*$","",key)) ||
+      grepl("^(pressroom|teams|team_info|moneymovements|rounds|classification|league_finances_calc|rival_calculation|rival_finance_evidence|financial_snapshot|acq_capacity)_",key) ||
+      identical(key,"manual-finance")))
+    dimensions$play_period <- period$effective_at
   suffix<-if(all(vapply(dimensions,function(x)x%in%c("","unknown"),logical(1))))"" else paste0(":",as.character(openssl::sha256(serialize(dimensions,NULL))))
   paste0("account:",context$account_id,":",key,suffix)
 }

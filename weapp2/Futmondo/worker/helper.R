@@ -248,6 +248,7 @@ fm_worker_headless_finances<-function(env,auth,ctx,on_update=NULL){
   metadata<-env$get_award_round_metadata(auth,ctx$championship_id,catalog$catalog$league_id,current_round_id=catalog$catalog$current_round_id)
   if(identical(metadata$status,'ok'))rounds<-award_join_calendar(rounds,metadata)$rounds
  }
+ rounds<-period_round_rows(rounds,league_play_period(ctx$championship_id,ctx$season))
  awards<-award_calendar_selections(catalog$saved,rounds)
  complete<-isTRUE(catalog$catalog$complete)
  partial<-rounds$partially_played %||% rep(FALSE,NROW(rounds))
@@ -299,6 +300,7 @@ fm_worker_headless_finances<-function(env,auth,ctx,on_update=NULL){
  result
 }
 fm_worker_run<-function(descriptor){
+ remember_league_periods(descriptor$league_periods)
  ctx<-descriptor$context
  if(!identical(descriptor$version,1L)&&!identical(descriptor$version,1))stop('Unsupported worker protocol')
  auth<-c(userid=ctx$account_id,token='worker-placeholder')
@@ -358,7 +360,8 @@ fm_worker_run<-function(descriptor){
   if(!is.null(existing))return(fm_worker_decode(existing$value))
   saved<-fm_pipe_exchange(list(type='discovery_resource',descriptor=child))
   if(is.null(saved$value)||!isTRUE(saved$discovery_only))return(NULL)
-  fm_worker_decode(saved$value)
+  value<-fm_worker_decode(saved$value)
+  if(period_snapshot_matches(handler,context,value))value else NULL
  }
  env$fm_worker_club_xi_request <- function()fm_pipe_exchange(list(type='club_xi_request'))$request
  env$fm_worker_club_xi <- function(fixture,players,clubs)
@@ -513,7 +516,7 @@ fm_worker_run<-function(descriptor){
        stamp<-fm_time(attr(restored,'observed_at'))
        valid_scope<-isTRUE(as.numeric(stamp)>=params$reference$final_fixture_at)
       }
-      if(valid_scope){
+      if(valid_scope && period_snapshot_matches(name,childctx,restored)){
        stamp<-fm_time(saved$observed_at)
        if(length(stamp)==1L&&!is.na(stamp))source_clock<<-if(is.null(source_clock))stamp else min(source_clock,stamp)
        if(name=='get_player_summary')summary_views(restored,childctx)
@@ -522,7 +525,7 @@ fm_worker_run<-function(descriptor){
      }
     }
     if(name=='get_championship_pressroom')history_ack_restore(child,childctx)
-    value<-do.call(original,params)
+    value<-period_mark_snapshot(name,childctx,do.call(original,params))
     # The top-level result is encoded below once. It is excluded from child
     # publication, so constructing another full typed copy here is wasted work.
     childctx<-env$resource_context(params$login,params$championship_id,params$user_team_id %||% params$team_id,params$player_id)
@@ -595,7 +598,7 @@ fm_worker_run<-function(descriptor){
   if(identical(signature,progress_signature))return(invisible(NULL))
   preview<-value;preview$loading<-TRUE;preview$finance_loading<-TRUE
   preview$reason<-trimws(paste(value$reason %||% '',if(isTRUE(value$loading))'Preparing remaining financial evidence.'else'Saving prepared finance resources.'))
-  result<-list(value=fm_worker_encode(preview),observed_at=rival_finance_stamp(source_clock %||% Sys.time()),
+  result<-list(value=fm_worker_encode(period_mark_snapshot(handler,ctx,preview)),observed_at=rival_finance_stamp(source_clock %||% Sys.time()),
     checked_at=rival_finance_stamp(),status='partial',completeness='partial',ready=!isTRUE(value$loading))
   if(!isTRUE(fm_pipe_exchange(list(type='progress',result=result))$ok))stop('Finance progress was not acknowledged')
   last_progress<<-now;progress_signature<<-signature
@@ -637,7 +640,7 @@ fm_worker_run<-function(descriptor){
   amounts<-pressroom_transfer_amounts(value)
   if(!is.null(amounts)){
    projection<-fm_worker_descriptor('get_championship_transfer_amounts',list(championship_id=ctx$championship_id),ctx)
-   wire<-fm_worker_encode(amounts)
+   wire<-fm_worker_encode(period_mark_snapshot(projection$handler,ctx,amounts))
    if(produced_bytes+as.numeric(object.size(wire))<=8*1024^2)
     produced[[projection$resource_key]]<-list(descriptor=projection,value=wire,
      observed_at=rival_finance_stamp(observed),checked_at=rival_finance_stamp(observed),
@@ -647,7 +650,7 @@ fm_worker_run<-function(descriptor){
  original_deadline<-attr(value,'valid_until') %||% if(is.list(value))value$valid_until else NULL
  deadline<-if(is.numeric(original_deadline)&&length(original_deadline)==1L&&is.finite(original_deadline))
   rival_finance_stamp(as.POSIXct(original_deadline,origin='1970-01-01',tz='UTC'))else NULL
- list(type='result',value=fm_worker_encode(value),observed_at=rival_finance_stamp(observed),checked_at=rival_finance_stamp(),valid_until=deadline,
+ list(type='result',value=fm_worker_encode(period_mark_snapshot(handler,ctx,value)),observed_at=rival_finance_stamp(observed),checked_at=rival_finance_stamp(),valid_until=deadline,
   score_check_at=if(handler=='get_finished_rounds')attr(value,'score_check_at'),
   status=status,completeness=completeness,resources=unname(produced[setdiff(names(produced),descriptor$resource_key)]),discoveries=env$fm_worker_discover(handler,value,ctx,auth,league_refresh=isTRUE(descriptor$league_refresh)))
 }

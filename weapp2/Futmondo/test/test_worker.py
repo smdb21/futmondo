@@ -25,6 +25,9 @@ def descriptor(handler='get_real_clubs', args=None):
     return value
 
 class FakeStore:
+    async def league_periods(self, context):
+        return {}
+
     def __init__(self):
         self.allowed = True
         self.checkpoints = {}

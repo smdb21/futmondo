@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## League play periods (2026-11-29)
+
+The offline regression covers two restarts in one source season, independent leagues and seasons, a transfer at the exact cutoff, a late pre-reset movement, a negative team score and a reconstructed balance of 65 from an opening allocation of 80, a purchase of 20 and a sale of 5. It checks cold restoration of the durable transfer baseline and rejection of an earlier period's manager snapshot. PostgreSQL-compatible PGlite executed the full schema and verified same-day standings, retained raw observations, signed points and access restrictions. Existing transfer history, rival ledger, finance worker and Shiny lifecycle checks ran with synthetic data.
+
+Filtering 20,000 distinct ISO timestamps to 10,000 eligible rows took 0.095 seconds locally. Browser reads group by league and season on the existing poll and share in-flight lookups. The worker reuses a bounded metadata cache. There are no new polling timers or source API routes. The hosted migration was applied and verified with zero restart rows. The application role can read and insert markers. Update and delete privileges are absent, RLS is enabled, anonymous reads are denied and the daily function returned zero rows for a synthetic scope. A live app and worker rollout and a real championship restart were not verified.
+
 ## Table sorting and UTC storage (2026-11-29)
 
 | Tables reviewed | Ordering |

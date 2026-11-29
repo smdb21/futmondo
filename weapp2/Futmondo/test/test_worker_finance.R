@@ -37,7 +37,7 @@ cat('PASS headless ledger reconciles opening cash 100 minus a Market purchase of
 stopifnot(length(updates)>0L,any(vapply(updates,function(x)isTRUE(x$loading)&&is.data.frame(x$team_finances)&&'estimated_cash'%in%names(x$team_finances)&&any(is.finite(x$team_finances$estimated_cash)),logical(1))))
 cat('PASS the existing accounting controller emits usable labeled calculations before the final history scan completes\n')
 # Headless award reuse is independently checked without changing the calculator.
-saved_awards<-data.frame(championship_id='l',round_id='r1',player_id=paste0('p',1:11),is_mvp=c(TRUE,rep(FALSE,10)),is_finished=TRUE,persistence='Saved',checked_at=rival_finance_stamp(Sys.time()-60))
+saved_awards<-data.frame(championship_id='l',season=ctx$season,round_id='r1',player_id=paste0('p',1:11),is_mvp=c(TRUE,rep(FALSE,10)),is_finished=TRUE,persistence='Saved',checked_at=rival_finance_stamp(Sys.time()-60))
 recheck<-character();requests<-0L;writes<-0L
 rounds<-data.frame(round_id='r1',round_number=1,is_finished=TRUE)
 env$get_mvp_saved_catalog<-function(...)list(saved=saved_awards,catalog=list(rounds=rounds,complete=TRUE),settlement_rechecks=recheck)

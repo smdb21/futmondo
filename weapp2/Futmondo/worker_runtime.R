@@ -43,9 +43,16 @@ fm_worker_rpc<-function(name,payload,owner=''){
  if(!nzchar(get_sb_url())||!nzchar(get_sb_key()))return(promises::promise_reject(simpleError('Database access is not configured.')))
  url<-paste0(get_sb_url(),'/rest/v1/rpc/worker_',name)
  headers<-c(apikey=get_sb_key(),Authorization=paste('Bearer',get_sb_key()),`Content-Type`='application/json')
- promises::then(fm_async_http(url,'POST',fm_worker_json(payload),headers,owner=owner),function(response){
+ result<-promises::then(fm_async_http(url,'POST',fm_worker_json(payload),headers,owner=owner),function(response){
   jsonlite::fromJSON(rawToChar(response$content),simplifyVector=FALSE)
  })
+ if(name!='read'||!length(payload$p_descriptors))return(result)
+ contexts<-lapply(payload$p_descriptors,`[[`,'context')
+ contexts<-Filter(function(ctx)nzchar(ctx$championship_id),contexts)
+ contexts<-contexts[!duplicated(vapply(contexts,function(ctx)paste(ctx$championship_id,ctx$season),character(1)))]
+ if(!length(contexts))return(result)
+ checks<-lapply(unname(contexts),read_league_period,owner=owner)
+ promises::then(promises::promise_all(.list=c(list(result),checks)),function(values)values[[1L]])
 }
 fm_worker_encrypt<-function(auth){
  # A dedicated secretbox envelope; unrelated to remembered browser login.
@@ -68,6 +75,8 @@ fm_worker_put<-function(account,key,item){
 }
 fm_worker_get<-function(account,key){
  id<-fm_worker_key(account,key);item<-.fm_worker$values[[id]]
+ if(!is.null(item) && !is.null(item$manifest$handler) &&
+    !period_snapshot_matches(item$manifest$handler,item$manifest$context,item$data))return(NULL)
  if(!is.null(item)){item$accessed<-as.numeric(Sys.time());.fm_worker$values[[id]]<-item}
  item
 }
@@ -235,6 +244,7 @@ fm_worker_accept_redirect<-function(state,redirect,account){
  TRUE
 }
 fm_worker_resolve_context<-function(handler,args,context){
+ if (league_period_sensitive(handler)) watch_league_period(context$championship_id)
  if(!fm_worker_configured()||!grepl('^(get_[a-z0-9_]+|fm_worker_finances)$',handler))return(context)
  state<-fm_worker_account_state(context$account_id);try(state$redirect_revision(),silent=TRUE)
  descriptor<-fm_worker_descriptor(handler,args,context);hint<-state$redirects[[descriptor$resource_key]]
@@ -336,6 +346,7 @@ fm_worker_poll<-function(account,owner='',force=FALSE){
    d<-s$descriptors[[resource$key]]$descriptor
    if(is.null(d)||!identical(fm_worker_json(resource$manifest$context),fm_worker_json(d$context)))next
    item<-tryCatch(fm_worker_restore(resource,account),error=function(e)NULL)
+   if(!is.null(item) && !period_snapshot_matches(d$handler,d$context,item$data))next
    if(!is.null(item)){
     if(identical(d$handler,'get_active_championships')){
      rows<-tryCatch(normalize_active_league_contexts(item$data,account,attr(item$data,'observed_at')),error=function(e)list())

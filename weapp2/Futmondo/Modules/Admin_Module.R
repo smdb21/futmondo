@@ -151,6 +151,12 @@ admin_UI <- function(id) {
   section("App access",uiOutput(ns("access_control"))),
   section("Worker activity",uiOutput(ns("worker_monitor"))),
   section("League settings",uiOutput(ns("league_settings"))),
+  section(fm_msg("restart.title"),tags$p(fm_msg("restart.help")),
+    uiOutput(ns("active_restart")),
+    textInput(ns("restart_time"),fm_msg("restart.time")),
+    numericInput(ns("restart_round"),fm_msg("restart.round"),value=NA,min=1,step=1),
+    numericInput(ns("restart_cash"),fm_msg("restart.cash"),value=NA,min=0,step=1),
+    actionButton(ns("review_restart"),fm_msg("restart.review"))),
   section("Database administration",fm_info(fm_msg("ui.inspect_retained_factual_tables_changes_require_an_authorized")),
    actionButton(ns("btn_refresh_stats"),fm_msg("ui.refresh_table_counts")),reactable::reactableOutput(ns("tables_stats_table")),
    actionButton(ns("btn_verify_db"),fm_msg("ui.verify_database_connection")),
@@ -166,6 +172,37 @@ admin_Server <- function(id,is_module_active,login_token,championship_id,user_te
   authorized<-reactive(valid_login(login_token()) && if(is.function(is_admin))isTRUE(is_admin())else if(!is.null(is_admin))isTRUE(is_admin)else is_authorized_admin(login_token()))
   fm_admin_access(session,login_token,reactive(isTRUE(is_module_active()) && isTRUE(authorized())))
   fm_admin_worker_monitor(session,login_token,reactive(isTRUE(is_module_active()) && isTRUE(authorized())))
+  pending_restart <- reactiveVal(NULL)
+  output$active_restart <- renderUI({
+    req(is_module_active(),authorized(),championship_id())
+    ctx <- resource_context(login_token(),championship_id(),user_team_id())
+    watch_league_period(ctx$championship_id)
+    period <- league_play_period(ctx$championship_id,ctx$season)
+    if(!is.null(period))tags$p(fm_msg("restart.active",time=period$effective_at,round=period$first_round))
+  })
+  observeEvent(input$review_restart,{
+    req(is_module_active(),authorized())
+    row <- league_restart_input(input$restart_time,input$restart_round,opening_cash=input$restart_cash)
+    if (is.null(row)) { showNotification(fm_msg("restart.invalid"),type="warning");return() }
+    ctx <- resource_context(login_token(),championship_id(),user_team_id())
+    metadata <- league_context_metadata(ctx$championship_id,ctx$account_id,allow_stale=TRUE)
+    if (!isTRUE(metadata$complete)) { showNotification(fm_msg("restart.context"),type="warning");return() }
+    pending_restart(c(list(account=ctx$account_id,championship_id=ctx$championship_id,season=metadata$season),row))
+    showModal(modalDialog(title=fm_msg("restart.title"),fm_msg("restart.confirm_text",
+      league=metadata$payload$championship_name,round=row$first_round,time=row$effective_at),
+      if(!is.null(row$opening_cash))tags$p(fm_msg("restart.confirm_cash",amount=format(row$opening_cash,scientific=FALSE))),
+      footer=tagList(modalButton(fm_msg("ui.cancel")),actionButton(ns("confirm_restart"),fm_msg("restart.save")))))
+  })
+  observeEvent(input$confirm_restart,{
+    req(is_module_active(),authorized())
+    row <- pending_restart();pending_restart(NULL);removeModal()
+    ctx <- resource_context(login_token(),championship_id(),user_team_id())
+    req(identical(row$account,ctx$account_id),identical(row$championship_id,ctx$championship_id),
+      identical(row$season,ctx$season))
+    row$account <- NULL
+    promises::then(save_league_restart(row,session$token),
+      function(ok)showNotification(fm_msg("restart.saved")),function(error)showNotification(fm_msg("restart.failed"),type="error"))
+  })
   output$league_settings<-renderUI({
    req(is_module_active(),authorized())
    if(!is.function(league_settings_source))return(fm_info(fm_msg("ui.league_settings_are_unavailable"),error=TRUE))

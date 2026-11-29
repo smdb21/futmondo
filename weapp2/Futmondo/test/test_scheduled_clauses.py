@@ -28,6 +28,9 @@ def facts():
                 roster=dict(status='ok',effective_count=9,cap=12,pending_inbound_ids=[],pending_outbound_ids=[]))
 
 class Store:
+    async def league_periods(self, context):
+        return {}
+
     def __init__(self):
         self.calls=[];self.current=job();self.allow=True;self.evidence=[];self.evidence_by_key={}
         self.authorization=dict(account_id='u',enabled=True,auth_status='active',credential_id='1',

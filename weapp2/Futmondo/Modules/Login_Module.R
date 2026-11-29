@@ -20,6 +20,7 @@ login_feature_tiers <- function() {
         feature("scheduled_clauses"),
         feature("price_efficiency"),
         feature("rival_cash"),
+        feature("league_restart"),
         feature("live_substitutions"),
         feature("pick_round"),
         feature("round_award_rankings"),

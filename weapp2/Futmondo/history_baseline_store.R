@@ -14,7 +14,10 @@ history_baseline_scope <- function(resource,context) {
   resource <- fm_scalar(resource,"")
   if(!resource%in%c(paste0("pressroom_",values$championship_id),
       paste0("pressroom_locker_payments_",values$championship_id)))return(NULL)
-  c(values,list(resource=resource))
+  scope <- c(values,list(resource=resource))
+  period <- league_play_period(values$championship_id,values$season)
+  if (!is.null(period)) scope$play_period <- period$effective_at
+  scope
 }
 history_baseline_hash <- function(bytes) unname(unclass(as.character(openssl::sha256(bytes))))
 history_baseline_key <- function(scope) history_baseline_hash(serialize(scope,NULL,version=2))
@@ -160,7 +163,18 @@ read_persisted_history_baseline <- function(resource,context) {
   query <- lapply(scope,function(value)paste0("eq.",value))
   query$select <- "account_id,championship_id,competition_id,season,scoring_version,resource,encoding,payload,payload_sha256,json_bytes,snapshot_hash,observed_at"
   query$limit <- 1L
-  rows <- tryCatch(supabase_get("complete_history_baselines",query),error=function(e)NULL)
+  if (is.null(scope$play_period)) {
+    rows <- tryCatch(supabase_get("complete_history_baselines",query),error=function(e)NULL)
+  } else {
+    # The original baseline keeps its original key. Subsequent periods use
+    # the existing private, revisioned store for compressed transfer frames.
+    evidence_query <- query[c("account_id","championship_id","competition_id","season","limit")]
+    evidence_query$source_id <- paste0("eq.rival-cache:transfer-baseline:",history_baseline_key(scope))
+    evidence_query$evidence_type <- "eq.coverage"
+    evidence_query$select <- "account_id,championship_id,competition_id,season,evidence_type,source_id,observed_at,payload"
+    records <- rival_evidence_decode(supabase_get("rival_finance_evidence_latest",evidence_query))
+    rows <- if(length(records)==1L)as.data.frame(records[[1]]$payload,stringsAsFactors=FALSE)
+  }
   if(!is.data.frame(rows)||nrow(rows)!=1L||!all(c(names(scope),"encoding","payload","payload_sha256","json_bytes","snapshot_hash","observed_at")%in%names(rows)))return(NULL)
   tryCatch({
     if(!all(vapply(names(scope),function(field)identical(as.character(rows[[field]][1]),scope[[field]]),logical(1)))||
@@ -214,6 +228,13 @@ persist_completed_history_baseline <- function(resource,data,context) {
   # Only successful acknowledgement suppresses a later identical save attempt.
   args <- list("complete_history_baselines",payload,
     "account_id,championship_id,competition_id,season,scoring_version,resource",FALSE)
+  if (!is.null(snapshot$scope$play_period)) {
+    scope <- snapshot$scope
+    record <- rival_finance_evidence(scope$account_id,scope$championship_id,scope$season,"coverage",
+      paste0("rival-cache:transfer-baseline:",key),payload,snapshot$observed_at,scope$competition_id)
+    args <- list("rival_finance_evidence",list(record),
+      "account_id,championship_id,competition_id,season,evidence_type,source_id,observed_at",TRUE)
+  }
   if(as.numeric(object.size(args))>1024L^2L)return(invisible(FALSE))
   defer_persistence("supabase_post_direct",args,context,
     on_complete=history_baseline_ack_callback(key,snapshot$fingerprint))

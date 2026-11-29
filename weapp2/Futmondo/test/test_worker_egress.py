@@ -12,6 +12,24 @@ def snapshot(value, version='v1'):
 
 
 class EgressTests(unittest.IsolatedAsyncioTestCase):
+    async def test_restart_lookup_is_scoped_and_cached(self):
+        calls = []
+        async def reply(request):
+            query = request.url.params
+            calls.append((query['championship_id'], query['season']))
+            if query['championship_id'] == 'eq.other':
+                return httpx.Response(200, json=[])
+            return httpx.Response(200, json=[dict(season=query['season'][3:], effective_at=stamp(),
+                                                  first_round=20, opening_cash=80)])
+        async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
+            store = Store(client, 'https://example.invalid', 'synthetic')
+            period = await store.league_periods(dict(championship_id='a', season='unknown'))
+            self.assertEqual(period['a']['opening_cash'], 80)
+            self.assertEqual(await store.league_periods(dict(championship_id='a', season='2025-2026')), period)
+            self.assertEqual(await store.league_periods(dict(championship_id='other', season='s')), {})
+            await store.league_periods(dict(championship_id='a', season='s'))
+            self.assertEqual(calls, [('eq.a','eq.2025-2026'), ('eq.other','eq.s'), ('eq.a','eq.s')])
+
     async def test_unchanged_payload_downloaded_once_metadata_stays_current(self):
         item=snapshot({'rows':list(range(1000))})
         requests=[];bodies=[]

@@ -2585,7 +2585,8 @@ get_user_team_moneymovements <- function(login, championship_id, user_team_id) {
     if (status != 200L) return(normalize_money_movements(NULL))
     ans <- httr::content(response)
     if (!is.list(ans) || !"answer" %in% names(ans)) return(normalize_money_movements(NULL))
-    normalize_money_movements(ans$answer)
+    rows <- normalize_money_movements(ans$answer)
+    period_dated_rows(rows,league_play_period(championship_id), "date")
   }, context=resource_context(login=login,championship_id=championship_id,user_team_id=user_team_id))
 }
 
@@ -2702,7 +2703,7 @@ get_championship_pressroom <- function(login, championship_id, full_audit=FALSE)
 
   cache_key <- paste0("pressroom_", championship_id)
   context <- resource_context(login=login,championship_id=championship_id)
-  get_cached_data(cache_key, {
+  history <- get_cached_data(cache_key, {
     previous <- read_completed_history_baseline(cache_key,context)
     window <- transaction_history_window(previous,full_audit)
     incremental <- window$incremental
@@ -2880,6 +2881,7 @@ get_championship_pressroom <- function(login, championship_id, full_audit=FALSE)
       stop(resource_failure(e, "pressroom"))
     })
   }, timeout_sec = if(isTRUE(full_audit))0 else 300, context=resource_context(login=login,championship_id=championship_id))
+  period_dated_rows(history,league_play_period(championship_id,context$season),"created")
 }
 
 # Project the same deduplicated transactions used by the full Pressroom.
@@ -3322,7 +3324,8 @@ get_user_team_rounds <- function(login, championship_id, user_team_id) {
         is.list(ans$answer) && !isTRUE(ans$answer$error) && is.null(ans$answer$code)) {
       # An explicit successful empty list can replace a reset season snapshot;
       # a malformed/error response must never masquerade as empty history.
-      return(structure(ans$answer,valid_response=TRUE))
+      rounds <- period_team_rounds(ans$answer,league_play_period(championship_id))
+      return(structure(rounds,valid_response=TRUE))
     }
     stop("Team round history unavailable")
   }, context=resource_context(login=login,championship_id=championship_id,user_team_id=user_team_id))
@@ -3338,6 +3341,7 @@ get_classification_round_catalog <- function(login,championship_id) {
     if(identical(metadata$status,"ok")&&is.data.frame(metadata$rows)&&nrow(catalog$rounds))
       catalog$rounds <- award_join_calendar(catalog$rounds,metadata)$rounds
   }
+  catalog$rounds <- period_round_rows(catalog$rounds,league_play_period(championship_id))
   catalog
 }
 
@@ -3400,6 +3404,9 @@ classification_saved_future <- function(evidence,context,round_id,round_number,n
 
 get_classification_round_ranking <- function(login, championship_id, user_team_id, round_id, round_number) {
   if(!nzchar(mvp_text(round_id))||!is.finite(fm_number(round_number)))stop("Round identity unavailable")
+  period <- league_play_period(championship_id)
+  if(!is.null(period) && round_number < period$first_round)
+    return(list(rows=data.frame(),round_id=round_id,round_number=round_number,outside_period=TRUE))
   context <- resource_context(login,championship_id,user_team_id,season=league_stable_season(championship_id,login[["userid"]]))
   resource <- paste0("classification_ranking_",championship_id,"_",round_id)
   get_cached_data(resource, {
@@ -3409,6 +3416,7 @@ get_classification_round_ranking <- function(login, championship_id, user_team_i
       p <- row$payload
       identical(row$evidence_type,"eligibility")&&is.list(p)&&
         identical(p$kind,"classification_round_ranking")&&identical(mvp_text(p$round_id),as.character(round_id))&&
+        (is.null(period)||isTRUE(fm_time(row$observed_at)>=fm_time(period$effective_at)))&&
         identical(fm_number(p$round_number),as.numeric(round_number))&&
         identical(mvp_text(row$account_id),context$account_id)&&identical(mvp_text(row$championship_id),context$championship_id)&&
         identical(mvp_text(row$season,"unknown"),context$season)

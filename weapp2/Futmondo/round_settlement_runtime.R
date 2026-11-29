@@ -121,7 +121,11 @@ rival_settlement_calendar <- function(evidence,now) {
     rounds <- award_calendar_rows_decode(p$rows)
     fixtures <- tryCatch(award_fixture_calendar_decode(p$fixture_rounds),error=function(e)NULL)
     if(award_calendar_rows_valid(rounds) && award_fixture_calendar_valid(fixtures) &&
-       all(fixtures$round_id %in% rounds$round_id))return(list(rounds=rounds,fixtures=fixtures,observed_at=stamp,matches=p$fixture_matches))
+       all(fixtures$round_id %in% rounds$round_id)){
+      rounds<-period_round_rows(rounds,league_play_period(record$championship_id,record$season))
+      fixtures<-fixtures[fixtures$round_id %in% rounds$round_id,,drop=FALSE]
+      return(list(rounds=rounds,fixtures=fixtures,observed_at=stamp,matches=p$fixture_matches))
+    }
   }
   NULL
 }

@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## League play periods (2026-11-29)
+
+An administrator can record multiple points-and-money restarts in one championship season. Manager standings and finances use the active period, and individual player history spans every period. The additive migration is installed on the hosted database with an empty registry. App and worker behavior was verified locally. [Period contract](league_play_periods.md) · [Verification](data_review_results.md#league-play-periods-2026-11-29)
+
 ## Table sorting and UTC storage (2026-11-29)
 
 Reviewed the sortable tables across the application. Transfers, the rival ledger, shared player tables and award coverage use source instants for chronological ordering. The hosted database migration converted the remaining operational kickoff stored as text to a timestamp with time zone. The account timezone applies when displaying the result. [Verification and performance](data_review_results.md#table-sorting-and-utc-storage-2026-11-29)

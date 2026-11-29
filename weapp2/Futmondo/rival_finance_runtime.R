@@ -74,12 +74,15 @@ rival_evidence_decode <- function(rows) {
     row
   })
 }
-read_rival_finance_evidence <- function(account_id,championship_id,season="unknown",max_rows=20000L,competition_id=NULL) {
+read_rival_finance_evidence <- function(account_id,championship_id,season="unknown",max_rows=20000L,competition_id=NULL,period=NULL) {
   competition_id<-fm_scalar(competition_id,league_stable_competition(championship_id,account_id))
-  get_cached_data(paste0("rival_finance_evidence_",account_id,"_",championship_id,"_",season),{
-    rows<-history_read_pages("rival_finance_evidence_latest",list(account_id=paste0("eq.",account_id),championship_id=paste0("eq.",championship_id),
+  get_cached_data(paste0("rival_finance_evidence_",account_id,"_",championship_id,"_",season,period$effective_at),{
+    query<-list(account_id=paste0("eq.",account_id),championship_id=paste0("eq.",championship_id),
       competition_id=paste0("eq.",competition_id),season=paste0("eq.",season),select="account_id,championship_id,competition_id,season,evidence_type,source_id,observed_at,payload",
-      source_id="not.like.rival-cache:*",order="evidence_type.asc,source_id.asc"),max_rows=max_rows,page_size=1000L)
+      source_id="not.like.rival-cache:*",order="evidence_type.asc,source_id.asc")
+    if(!is.null(period))query$or<-paste0("(observed_at.gte.",period$effective_at,
+      ",source_id.like.calendar:*,source_id.eq.award-recipient-policy:field)")
+    rows<-history_read_pages("rival_finance_evidence_latest",query,max_rows=max_rows,page_size=1000L)
     list(evidence=rival_evidence_decode(rows),complete=isTRUE(attr(rows,"complete")))
   },timeout_sec=300,context=resource_context(account_id=account_id,championship_id=championship_id,season=season,competition_id=competition_id))
 }
@@ -88,8 +91,12 @@ read_rival_finance_evidence <- function(account_id,championship_id,season="unkno
 get_rival_saved_transfers <- function(championship_id,evidence) {
   openings<-Filter(function(x)identical(x$payload$type,"budget")&&is.finite(fm_number(x$payload$money)),rival_evidence_rows(evidence,"movements"))
   dates<-unique(vapply(openings,function(x)mvp_text(x$payload$date),character(1)))
+  scope<-league_history_scope(championship_id)
+  period<-league_play_period(championship_id,scope$season)
+  if(!is.null(period))dates<-period$effective_at
   if(length(dates)!=1L||is.na(fm_time(dates)))return(data.frame())
   rows<-history_read_pages("market_transactions",list(championship_id=paste0("eq.",championship_id),
+    competition_id=paste0("eq.",scope$competition_id),season=paste0("eq.",scope$season),
     transaction_date=paste0("gte.",dates),source_event_id="not.is.null",provenance="like.futmondo_pressroom*",
     select="source_event_id,player_id,buyer_team_id,seller_team_id,price,is_clause,transaction_date,player:players(name),buyer:user_teams!market_transactions_buyer_team_id_fkey(name),seller:user_teams!market_transactions_seller_team_id_fkey(name)",
     order="transaction_date.asc,source_event_id.asc"),max_rows=20000L,page_size=1000L)
@@ -107,18 +114,22 @@ get_rival_saved_transfers <- function(championship_id,evidence) {
   out
 }
 get_rival_finance_saved <- function(account_id,championship_id,season="unknown") {
-  result<-tryCatch(read_rival_finance_evidence(account_id,championship_id,season),error=function(e)list(evidence=list(),complete=FALSE))
+  period<-league_play_period(championship_id,season)
+  result<-tryCatch(if(is.null(period))read_rival_finance_evidence(account_id,championship_id,season)else
+    read_rival_finance_evidence(account_id,championship_id,season,period=period),error=function(e)list(evidence=list(),complete=FALSE))
   result$evidence<-Filter(function(x)!rival_snapshot_record(x),result$evidence)
+  result$evidence<-period_finance_evidence(result$evidence,period)
   context<-resource_context(account_id=account_id,championship_id=championship_id,season=season)
   baseline<-tryCatch(read_completed_history_baseline(paste0("pressroom_",championship_id),context),error=function(e)NULL)
   saved<-if(is.data.frame(baseline)&&identical(attr(baseline,"fetch_status"),"ok"))baseline else
     tryCatch(get_rival_saved_transfers(championship_id,result$evidence),error=function(e)data.frame())
   result$pressroom<-merge_locker_transfers(saved,locker_saved_transfer_rows(result$evidence))
+  result$pressroom<-period_dated_rows(result$pressroom,period,"created")
   if(nrow(result$pressroom))attr(result$pressroom,"fetch_status")<-"partial"
   result$archive_lineups<-list()
   # Unknown archives are candidates, never current accounting inputs. Only
   # missing pairs from known authoritative team-round histories need a lookup.
-  if(fm_context_known(context$competition_id)&&fm_context_known(context$season)){
+  if(is.null(period)&&fm_context_known(context$competition_id)&&fm_context_known(context$season)){
     rounds<-rival_saved_rounds(result$evidence,include_ranking=FALSE)
     known<-vapply(rival_evidence_rows(result$evidence,'round_lineup'),function(row)mvp_text(row$source_id),character(1))
     needed<-if(nrow(rounds))setdiff(paste0('lineup:',rounds$team_id,':',rounds$round_id),known)else character()
@@ -1351,8 +1362,12 @@ build_rival_cash_dataset <- function(teams,championship_id,evidence=list(),offic
     rows
   }
   official<-scope_frame(official);eligibility<-scope_frame(eligibility)
+  period<-league_play_period(championship_id,season)
+  evidence<-period_finance_evidence(evidence,period)
+  official<-period_round_rows(official,period)
+  pressroom<-period_dated_rows(pressroom,period,"created")
   preparation_key<-rival_calculation_hash(list(version=paste0(rival_calculation_version,":saved-rankings-v1:ownership-calendar-v1:split-payments-v1:paid-scores-v1"),
-    account=account_id,league=championship_id,season=season,reference=reference_team_id,
+    account=account_id,league=championship_id,season=season,play_period=period,reference=reference_team_id,
     teams=teams[,intersect(c("teamid","teamname"),names(teams)),drop=FALSE],
     evidence=rival_calculation_evidence(evidence),official=official,rules=rules,
     eligibility=eligibility,opening=opening_defaults))
@@ -1416,7 +1431,8 @@ build_rival_cash_dataset <- function(teams,championship_id,evidence=list(),offic
     !is.na(fm_time(all_movements$date)) & nzchar(all_movements$round_id)])else character()
   point_rounds<-dplyr::bind_rows(history$cash_rounds,raw_rounds[!paste(raw_rounds$team_id,raw_rounds$round_id)%in%paste(history$rounds$team_id,history$rounds$round_id),,drop=FALSE])
   point_checks<-rival_point_reconciliation(point_rounds,all_movements,rules,reference_team_id)
-  opening<-rival_opening_cash(championship_id,rules,opening_defaults)
+  opening<-if(is.null(period))rival_opening_cash(championship_id,rules,opening_defaults) else
+    list(amount=fm_number(period$opening_cash),source=if(is.null(period$opening_cash))"unknown" else "Administrator-confirmed opening allocation")
     if(!is.null(cache)){
       cache$preparation_key<-preparation_key
       cache$prepared<-mget(c("lineup_cash","history","official","eligibility","catalog","all_movements","publications","anchors","reference_payments","final_settlements","pending_bonus_rounds","pending_interval","raw_rounds","point_rounds","point_checks","opening"),inherits=FALSE)
@@ -1521,7 +1537,8 @@ build_rival_cash_dataset <- function(teams,championship_id,evidence=list(),offic
     }
     # Prefer the account movement ledger as a whole: adding a second transfer feed
     # without common source identities would double count purchases and sales.
-    if(!nrow(mov)){
+    # A reset allocation alone contains no transfer to double count.
+    if(!nrow(mov)||(!is.null(period)&&all(mov$type%in%"budget"))){
       tx<-pressroom
       if(!is.data.frame(tx)||!all(c("buyer_team_id","seller_team_id","price")%in%names(tx)))missing<-c(missing,"Public transfer history is unavailable.")
       if(identical(attr(tx,"fetch_status"),"partial"))missing<-c(missing,"Public transfer history reached its page limit; earlier transfers may be missing.")
@@ -1576,6 +1593,8 @@ build_rival_cash_dataset <- function(teams,championship_id,evidence=list(),offic
     if(nrow(mov)&&any(mov$bonus_type%in%c("points","ranking") & !nzchar(mov$round_id)))
       missing<-c(missing,"Recorded point/position income lacks round identity; overlapping estimates of those reward types are excluded.")
     round_income<-rival_round_income_estimates(evidence,tid,rules,mov)
+    if(!is.null(period)&&nrow(round_income$rows))
+      round_income$rows<-round_income$rows[round_income$rows$round_id%in%catalog$round_id,,drop=FALSE]
     missing<-c(missing,round_income$missing)
     # Validated combined rows always use final team-round points, never an old
     # partial-credit estimate retained in legacy eligibility evidence.
@@ -1918,6 +1937,12 @@ shared_rival_finance_source <- function(session,login,championship,user_team,tea
     root$userData$rival_finance_shared<-state
   }
   state<-root$userData$rival_finance_shared
+  finance_identity<-function(ctx){
+    watch_league_period(ctx$championship_id)
+    period<-league_play_period(ctx$championship_id,ctx$season)
+    paste(ctx$account_id,ctx$championship_id,ctx$user_team_id,ctx$competition_id,ctx$season,
+      ctx$scoring_version,period$effective_at %||% "",sep="|")
+  }
   snapshot_status<-function(calculated){
     calculated$calculation_snapshot_status<-state$snapshot_status
     calculated$calculation_snapshot_checking<-!is.null(state$snapshot)&&(!isTRUE(state$seed_complete)||length(state$pending_team_ids)>0L)
@@ -2415,7 +2440,7 @@ shared_rival_finance_source <- function(session,login,championship,user_team,tea
     publication<-if(is.function(root$userData$round_publication_revision))root$userData$round_publication_revision()else 0
     league_context_revision()
     resolved<-resource_context(auth,cid,tid)
-    identity<-paste(auth[["userid"]],cid,tid,resolved$competition_id,resolved$season,resolved$scoring_version,sep="|")
+    identity<-finance_identity(resolved)
     key<-paste(identity,version,publication,sep="|")
     if(!identical(state$key,key)){
       same<-identical(state$identity,identity);state$identity<-identity
@@ -2442,7 +2467,7 @@ shared_rival_finance_source <- function(session,login,championship,user_team,tea
     shiny::req(isTRUE(active()),valid_login(login()))
     cid<-championship();tid<-user_team()
     ctx<-resource_context(login(),cid,tid)
-    shiny::req(identical(state$identity,paste(ctx$account_id,cid,tid,ctx$competition_id,ctx$season,ctx$scoring_version,sep="|")),!is.null(state$key))
+    shiny::req(identical(state$identity,finance_identity(ctx)),!is.null(state$key))
     directory<-tryCatch(teams(),error=function(error)error)
     failed<-inherits(directory,"error")
     pending<-failed&&inherits(directory,"shiny.silent.error")&&
@@ -2459,7 +2484,11 @@ shared_rival_finance_source <- function(session,login,championship,user_team,tea
   shiny::observe({
     shiny::req(isTRUE(active()),valid_login(login()),!is.null(state$key))
     awards<-tryCatch(official(),error=function(error)NULL)
-    if(is.list(awards))state$awards<-awards
+    if(is.list(awards)){
+      watch_league_period(state$championship)
+      awards$rows<-period_round_rows(awards$rows,league_play_period(state$championship,state$season))
+      state$awards<-awards
+    }
     enqueue_rankings();enqueue_lineups();enqueue_notifications();enqueue_ownership();publish(isTRUE(state$awards$complete));run_next()
   })
   shiny::observe({

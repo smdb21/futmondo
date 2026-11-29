@@ -2251,6 +2251,29 @@
     "en": "Compare players by average points per €1M of market value or clause price. Check the daily price change to see whose value is rising or falling.",
     "es-ES": "Compara la media de puntos por cada millón de euros de valor de mercado o de cláusula. Consulta la variación diaria para ver qué jugadores suben o bajan de valor."
   },
+  "feature.league_restart.title": {
+    "en": "Start a new league period",
+    "es-ES": "Empieza un nuevo periodo de liga"
+  },
+  "feature.league_restart.description": {
+    "en": "Track transfers, balances and team points from a recorded restart while keeping each player's season history.",
+    "es-ES": "Consulta los traspasos, saldos y puntos de los equipos desde el reinicio y conserva el historial de cada jugador durante la temporada."
+  },
+  "restart.title": {"en":"League restart","es-ES":"Reinicio de liga"},
+  "restart.active": {"en":"The current period started at {time}. Team scoring starts with round {round}.","es-ES":"El periodo actual empezó el {time}. Los equipos puntúan desde la jornada {round}."},
+  "restart.help": {"en":"After the league administrator resets points and money in Futmondo, record when the new period began. Player history continues across periods.","es-ES":"Cuando el administrador reinicie los puntos y el dinero en Futmondo, registra cuándo empezó el nuevo periodo. El historial de los jugadores se mantiene entre periodos."},
+  "restart.time": {"en":"Restart time in UTC (YYYY-MM-DD HH:MM:SS)","es-ES":"Hora del reinicio en UTC (AAAA-MM-DD HH:MM:SS)"},
+  "restart.round": {"en":"First scoring round in the new period","es-ES":"Primera jornada que puntúa en el nuevo periodo"},
+  "restart.cash": {"en":"Opening cash per team in euros (optional, if all teams received the same amount)","es-ES":"Saldo inicial por equipo en euros (opcional, si todos recibieron el mismo importe)"},
+  "restart.confirm_cash": {"en":"Opening cash per team is {amount} €.","es-ES":"El saldo inicial por equipo es de {amount} €."},
+  "restart.review": {"en":"Review league restart","es-ES":"Revisar el reinicio de liga"},
+  "restart.confirm_text": {"en":"Record a restart for {league} at {time}, with team scoring from round {round}? Earlier records will stay in the database.","es-ES":"¿Registrar un reinicio de {league} a las {time}, con puntuación de los equipos desde la jornada {round}? Los registros anteriores se conservarán en la base de datos."},
+  "restart.save": {"en":"Record restart","es-ES":"Registrar el reinicio"},
+  "restart.invalid": {"en":"Enter the UTC time of a completed restart and a positive whole round number. Any opening cash must be a whole number of euros, zero or more.","es-ES":"Introduce la hora UTC de un reinicio ya realizado y un número de jornada entero y positivo. El saldo inicial debe ser un número entero de euros, igual o superior a cero."},
+  "restart.context": {"en":"League membership and season must be verified before recording a restart.","es-ES":"La pertenencia a la liga y la temporada deben estar verificadas para registrar un reinicio."},
+  "restart.saved": {"en":"League restart recorded.","es-ES":"Se ha registrado el reinicio de liga."},
+  "restart.opening_source": {"en":"Administrator-confirmed opening allocation","es-ES":"Asignación inicial confirmada por el administrador"},
+  "restart.failed": {"en":"The restart could not be confirmed. Check the time and first round before retrying.","es-ES":"No se ha podido confirmar el reinicio. Comprueba la hora y la primera jornada antes de volver a intentarlo."},
   "feature.rival_cash.title": {
     "en": "Trace a rival’s estimated balance",
     "es-ES": "Consulta cómo se estima el saldo de un rival"

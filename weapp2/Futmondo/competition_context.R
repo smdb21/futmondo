@@ -220,6 +220,10 @@ league_history_scope <- function(championship_id,account_id=NULL,lookup=TRUE) {
   if(is.list(ctx)&&identical(fm_scalar(ctx$championship_id,""),cid)){
     out<-pack(ctx,"persistence_context");if(out$known)return(out)
   }
+  request<-get0(".futmondo_request_context",inherits=TRUE)
+  if(is.list(request)&&identical(fm_scalar(request$championship_id,""),cid)){
+    out<-pack(request,"request_context");if(out$known)return(out)
+  }
   account<-tryCatch(fm_context_account(account_id),error=function(e)fm_scalar(account_id,""))
   if(nzchar(account)){
     out<-pack(league_context_metadata(cid,account,allow_stale=TRUE),"memory");if(out$known)return(out)

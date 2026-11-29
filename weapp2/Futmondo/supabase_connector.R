@@ -368,8 +368,19 @@ read_league_team_history_daily <- function(championship_id, scope, page_size = 1
   url <- paste0(get_sb_url(), "/rest/v1/rpc/league_team_history_daily")
   key <- get_sb_key()
   if (!nzchar(url) || !nzchar(key)) return(NULL)
-  body <- jsonlite::toJSON(list(p_championship_id = as.character(championship_id),
-    p_competition_id = scope$competition_id, p_season = scope$season), auto_unbox = TRUE)
+  args <- list(p_championship_id = as.character(championship_id),
+    p_competition_id = scope$competition_id, p_season = scope$season)
+  period <- league_play_period(championship_id,scope$season)
+  # The legacy daily RPC groups by insertion day. After a restart, filter
+  # source observations before grouping, including late-arriving older rows.
+  if (!is.null(period)) {
+    args$p_from <- period$effective_at
+    args$order <- "recorded_at.asc,user_team_id.asc"
+    daily <- history_read_pages("rpc/league_period_team_history_daily",args,max_rows=max_rows,page_size=page_size)
+    if (is.data.frame(daily)) attr(daily,"resolution") <- "daily"
+    return(daily)
+  }
+  body <- jsonlite::toJSON(args,auto_unbox=TRUE)
   chunks <- list(); offset <- 0L; complete <- FALSE
   repeat {
     r <- tryCatch(httr::POST(url, body = body, encode = "raw", httr::timeout(30),
@@ -406,6 +417,7 @@ get_league_standings_history <- function(championship_id) {
     order = "recorded_at.asc,id.asc"
   )
   
+  query <- period_standing_query(query,championship_id,scope)
   df <- supabase_read_all("user_team_history", query)
   if (!is.null(df) && nrow(df) > 0 && "user_teams" %in% colnames(df)) {
     if (is.list(df$user_teams) || is.data.frame(df$user_teams)) {
@@ -438,6 +450,7 @@ get_league_finances_history <- function(championship_id) {
     order = "recorded_at.asc,id.asc"
   )
 
+  query <- period_standing_query(query,championship_id,scope)
   df <- supabase_read_all("user_team_history", query)
   if (!is.null(df) && nrow(df) > 0 && "user_teams" %in% colnames(df)) {
     if (is.list(df$user_teams) || is.data.frame(df$user_teams)) {
@@ -506,8 +519,13 @@ get_pressroom_transactions_from_supabase <- function(championship_id) {
 
   query <- list(
     championship_id = paste0("eq.", championship_id),
-    select = "player_id,buyer_team_id,seller_team_id,price,created_at",order="created_at.asc,id.asc"
+    select = "player_id,buyer_team_id,seller_team_id,price,created_at:transaction_date",order="transaction_date.asc,id.asc"
   )
+  scope <- league_history_scope(championship_id)
+  query$season <- paste0("eq.",scope$season)
+  query$competition_id <- paste0("eq.",scope$competition_id)
+  period <- league_play_period(championship_id,scope$season)
+  if (!is.null(period)) query$transaction_date <- paste0("gte.",period$effective_at)
 
   tryCatch({
     df <- supabase_read_all("market_transactions", query)

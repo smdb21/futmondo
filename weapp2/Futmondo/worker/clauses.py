@@ -240,6 +240,7 @@ class ClauseScheduler:
         args = dict(championship_id=context['championship_id'], user_team_id=context['user_team_id'], player_id=job['player_id'], require_clause=True)
         descriptor = dict(version=1, handler='get_scheduled_clause_check', args=args, context=context)
         descriptor['resource_key'] = hashlib.sha256(canonical(descriptor).encode()).hexdigest()
+        descriptor['league_periods'] = await self.store.league_periods(context)
         self.source_times = []
         result = await self.helper.run(descriptor, lambda m: self.exchange(job, owner, m))
         for resource in result.get('resources', []):

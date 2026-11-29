@@ -348,7 +348,9 @@ factual_read_adapter<-function(session,handler,login_token,championship_id=NULL,
    ctx<-resource_context(auth,value(championship_id) %||% args$championship_id,value(user_team_id) %||% args$user_team_id,args$player_id)
    for(field in intersect(c("season","scoring_version","competition_id"),names(args)))ctx[[field]]<-args[[field]]
    ctx<-fm_worker_resolve_context(handler,args,ctx)
-   list(account=ctx$account_id,league=ctx$championship_id,team=ctx$user_team_id,competition=ctx$competition_id,season=ctx$season,scoring=ctx$scoring_version)
+   owner<-list(account=ctx$account_id,league=ctx$championship_id,team=ctx$user_team_id,competition=ctx$competition_id,season=ctx$season,scoring=ctx$scoring_version)
+   if(league_period_sensitive(handler))owner$play_period<-league_play_period(ctx$championship_id,ctx$season)$effective_at
+   owner
  }
  function(...){
   league_context_revision()

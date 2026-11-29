@@ -207,6 +207,7 @@ class Store:
         self.snapshot_cache_bytes = 0
         self.evidence_payloads = {}
         self.evidence_bytes = 0
+        self.period_cache = {}
         self.traffic = {}
         self.traffic_started = time.monotonic()
 
@@ -380,6 +381,33 @@ class Store:
         if len(rows) != 1:
             raise WorkerFailure('access_revoked')
         return rows[0]
+
+    async def league_periods(self, context):
+        league, season = context.get('championship_id'), context.get('season')
+        if not league:
+            return {}
+        # Mirror fm_record_season for legacy launch-season descriptors.
+        if not season or season == 'unknown':
+            season = '2025-2026'
+        key = (league, season)
+        now = time.monotonic()
+        cached = self.period_cache.get(key)
+        if cached and now < cached[0]:
+            return cached[1]
+        query = dict(championship_id='eq.' + league, season='eq.' + season,
+                     select='season,effective_at,first_round,opening_cash,registered_at', order='effective_at.desc', limit=1)
+        rows = await self.request('GET', 'league_play_periods', params=query)
+        if not isinstance(rows, list) or len(rows) > 1:
+            raise WorkerFailure('database_period_shape')
+        if rows and (not isinstance(rows[0], dict) or rows[0].get('season') != season
+                     or not isinstance(rows[0].get('first_round'), int) or rows[0]['first_round'] < 1
+                     or not rows[0].get('effective_at')):
+            raise WorkerFailure('database_period_shape')
+        result = {league: rows[0]} if rows else {}
+        if len(self.period_cache) >= 128 and key not in self.period_cache:
+            self.period_cache.pop(next(iter(self.period_cache)))
+        self.period_cache[key] = (now + 15, result)
+        return result
 
 
 class Helper:
@@ -596,6 +624,9 @@ class Worker:
         if isinstance(body, str):
             body = json.loads(body)
         request_identity = dict(path=url.path, body=body)
+        period = (job.get('league_periods') or {}).get(job['descriptor']['context'].get('championship_id'))
+        if period:
+            request_identity['league_period'] = period['effective_at']
         if job.get('league_refresh_at'):
             request_identity['league_refresh_at'] = job['league_refresh_at']
         request_key = hashlib.sha256(canonical(request_identity).encode()).hexdigest()
@@ -1038,6 +1069,8 @@ class Worker:
                         await self.guard(job, owner)
                 renewal = asyncio.create_task(renew())
                 run_descriptor = json.loads(canonical(job['descriptor']))
+                job['league_periods'] = await self.store.league_periods(run_descriptor['context'])
+                run_descriptor['league_periods'] = job['league_periods']
                 if job.get('league_refresh_at'):
                     run_descriptor['league_refresh'] = True
                     run_descriptor['refresh_after'] = job['league_refresh_at']
