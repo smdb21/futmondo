@@ -2916,3 +2916,7 @@ Implemented locally. The wider pitch has smaller players, clear markings and a t
 ## LigaRadar language support · 2026-11-28
 
 Implemented a browser-local English and Spanish (Spain) selector and a shared presentation catalogue for R and JavaScript. The selector preserves the current Shiny session, data context and draft. Acquisition, persistence, transaction preflights and worker queues continue to operate on the original values. Login, Home, purchase confirmations, financial summaries and the main navigation flows have offline coverage. End-to-end bilingual coverage of every historical result and every third-party widget state remains open. [Presentation contract and verification](language.md)
+
+## Player table labels and sidebar fit · 2026-11-28
+
+Corrected Spanish player table headings and dynamic club, position and fantasy-owner filters. Reactable now distinguishes a custom header from its styling class. The complete awards link wraps within the existing sidebar. [Display-language contract](language.md)

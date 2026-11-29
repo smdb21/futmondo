@@ -59,6 +59,28 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       });
       assert.equal(month.startsWith(es ? 'ene' : 'jan'), true);
       assert.equal(await datePicker.inputValue(), date);
+      await select.selectOption('es-ES');
+      if (page.viewportSize().width < 768)
+        await page.locator('.sidebar-toggle').first().click();
+      const awards = page.locator('#menu a[data-value="round_mvps"]');
+      const label = awards.getByText('Premios de la jornada', {exact:true});
+      await label.waitFor();
+      await page.waitForFunction(() => document.querySelector('.main-sidebar').getBoundingClientRect().left >= -1);
+      const fits = () => label.evaluate(el => {
+        const link = el.closest('a').getBoundingClientRect();
+        const sidebar = el.closest('.main-sidebar').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Array.from(range.getClientRects()).every(r =>
+          r.left >= Math.max(link.left, sidebar.left) - 1 && r.right <= Math.min(link.right, sidebar.right) + 1 &&
+          r.top >= link.top - 1 && r.bottom <= link.bottom + 1 && r.width > 0);
+      });
+      assert.ok(await fits(), 'Every word of the Spanish awards label fits inside its link and sidebar');
+      await awards.click();
+      await page.locator('#shiny-tab-round_mvps.active').waitFor();
+      if (page.viewportSize().width < 768 && !await page.locator('body.sidebar-open').count())
+        await page.locator('.sidebar-toggle').first().click();
+      assert.ok(await fits(), 'The active awards label fits at its heavier font weight');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), true);
     }
     for (const page of pages) {

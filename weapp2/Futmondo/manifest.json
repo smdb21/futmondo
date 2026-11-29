@@ -2289,7 +2289,7 @@
       "checksum": "e4f6244a5f5dedb3409c50e2d3ea1d5f"
     },
     "futmondo_functions.R": {
-      "checksum": "b8222ff60b1440e8bc721084ab384e1f"
+      "checksum": "a641e386b2c9e2312ce071ad628970d5"
     },
     "global.R": {
       "checksum": "a169bbcfaccdef552f0353317320788b"
@@ -2352,7 +2352,7 @@
       "checksum": "a08317aa3f92ec2130e0e5f7581677ae"
     },
     "Modules/Players_Table_Module.R": {
-      "checksum": "3509cf808ddb83be22cdb144fbb21920"
+      "checksum": "4ae1ba4a7f9a716fec24704a1cdf3265"
     },
     "Modules/Plots_Module.R": {
       "checksum": "cf171e46731523eab0506b6baa0080fb"
@@ -2424,7 +2424,7 @@
       "checksum": "3abd4b1398bd3a8d670468bd67811796"
     },
     "www/custom_style.css": {
-      "checksum": "5a2fd5a49d94ae33da5f5950198d999b"
+      "checksum": "a5cfc42c4bb5834985fc53e6fbfb5c3d"
     },
     "www/home.css": {
       "checksum": "eea1ada95d2d31261c2fd7f7cc3b0cb6"
@@ -2463,16 +2463,16 @@
       "checksum": "8abaee548ef637d6a56cd1cd7b2b3b6a"
     },
     "language.R": {
-      "checksum": "1d1d812a5d667d2ec8474f099b5b1edc"
+      "checksum": "0b237b11d572a2b67b4067adbca1a22d"
     },
     "www/language.css": {
       "checksum": "4969dc3670db6f3ecc7a511501649b8b"
     },
     "www/language.js": {
-      "checksum": "270148a4cba1db6d8e602ef64a22e5af"
+      "checksum": "a43ad43e554807f7c352dd7b3545c6b7"
     },
     "www/messages.json": {
-      "checksum": "376a322714d79e2b568406449f4ff032"
+      "checksum": "79f10880a038ff78d363a982d306f161"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

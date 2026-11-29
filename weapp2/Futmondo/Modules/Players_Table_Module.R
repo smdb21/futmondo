@@ -5,12 +5,18 @@ players_table_filter_label <- function(text, icon_name) {
   tagList(fm_known_message(text), " ", icon(icon_name, `aria-hidden` = "true"))
 }
 
+# Let Selectize match its authored options in either language. Real club and
+# team names keep the ordinary Selectize score.
+players_table_filter_score <- I("function(query) {
+  return window.fmLanguage ? fmLanguage.choiceScore(this, query) : this.getScoreFunction(query);
+}")
+
 # Keep All exclusive in the browser, before the selection reaches Shiny.
 players_table_position_filter_UI <- function(input_id) {
   selectizeInput(inputId = input_id, label = players_table_filter_label("Position", "user-tag"),
     choices = c("All", "Goalkeeper", "Defender", "Midfielder", "Forward"),
     selected = "All", multiple = TRUE, width = "100%",
-    options = list(closeAfterSelect = FALSE, onChange = I("function() {
+    options = list(score = players_table_filter_score, closeAfterSelect = FALSE, onChange = I("function() {
       var selected = this.items.slice();
       if (!selected.length) {
         this.addItem('All');
@@ -26,17 +32,22 @@ players_table_club_filter_UI <- function(input_id, choices, selected) {
     function club(data, escape) {
       var crest = data.crest ? '<img class=\"fm-team-crest\" src=\"' + escape(data.crest) +
         '\" alt=\"\" width=\"22\" height=\"22\" loading=\"lazy\" decoding=\"async\">' : '';
-      return '<div class=\"fm-club-filter-option\">' + crest + '<span>' + escape(data.label) + '</span></div>';
+      var all = data.value === 'All';
+      var label = all && window.fmLanguage ? fmLanguage.message('filter.all_clubs') : data.label;
+      var marker = all ? ' data-fm-msg=\"filter.all_clubs\"' : '';
+      return '<div class=\"fm-club-filter-option\">' + crest + '<span' + marker + '>' + escape(label) + '</span></div>';
     }
     return {option: club, item: club};
   })()")
   input <- selectizeInput(input_id, players_table_filter_label("Clubs", "shield-halved"),
-    choices = NULL, width = "100%", options = list(sortField = "$order", render = render_club))
+    choices = NULL, width = "100%", options = list(sortField = "$order", render = render_club, score = players_table_filter_score))
   options <- lapply(seq_len(nrow(choices)), function(i) {
     tags$option(value = choices$value[i], selected = if (choices$value[i] == selected) NA,
-      `data-crest` = if (nzchar(choices$crest[i])) choices$crest[i], choices$label[i])
+      `data-crest` = if (nzchar(choices$crest[i])) choices$crest[i],
+      `data-fm-msg` = if (choices$value[i] == "All") "filter.all_clubs", choices$label[i])
   })
-  htmltools::tagQuery(input)$find("select")$append(tagList(options))$allTags()
+  htmltools::tagQuery(input)$find("select")$addAttrs(`data-fm-choices` =
+    as.character(jsonlite::toJSON(list(All = "filter.all_clubs"), auto_unbox = TRUE)))$append(tagList(options))$allTags()
 }
 
 # Keys and options come from the same unfiltered player snapshot.
@@ -102,7 +113,7 @@ players_table_UI <- function(id, box_title = NULL,
                              show_filters = TRUE) {
   ns <- NS(id)
   filter_panel <- if (show_filters) {
-    tags$details(
+    fm_static_labels(tags$details(
       id = ns("filters"), class = "player-filter-disclosure",
       tags$summary(fm_msg("ui.filters"), tags$svg(
         class = "player-filter-arrow", `aria-hidden` = "true", focusable = "false",
@@ -119,8 +130,8 @@ players_table_UI <- function(id, box_title = NULL,
           uiOutput(ns("club_filter_ui")),
           if (filter_by_team) {
             div(title = "Filter players by current user team owner or free agents",
-              selectInput(ns("team_filter"), players_table_filter_label("Team Owner", "users"),
-                choices = c("All"), width = "100%"))
+              selectizeInput(ns("team_filter"), players_table_filter_label("Team Owner", "users"),
+                choices = players_table_owner_choices(NULL), width = "100%", options = list(score = players_table_filter_score)))
           },
           if (filter_by_value) {
             div(title = "Caps the Valuation column in millions of euros",
@@ -176,7 +187,7 @@ players_table_UI <- function(id, box_title = NULL,
             class = "btn-sm btn-outline-secondary player-clear-filters", title = "Reset all table filters to default values")
         )
       )
-    )
+    ))
   }
   tagList(
     shinydashboardPlus::box(
@@ -366,13 +377,19 @@ players_table_metric_cell <- function(digits=1L, title_column=NULL, divisor=1, f
     "}, ",if(isTRUE(fixed))"text"else"String(Number(text))",");
 }"))
 
+# The visible label may reorder the round count, unit and metric in each language.
+players_table_average_header <- function(metric, n) {
+  key <- paste0("table.average_", metric, if (n == 1L) "_one" else "_many")
+  if (n == 1L) fm_msg(key) else fm_msg(key, count = fm_number_arg(n))
+}
+
 # Keep the data numeric for sorting; missing averages have an empty cell.
 players_table_recent_average_column <- function(n=5L) {
   n <- suppressWarnings(as.integer(n)[1]);if(!is.finite(n))n <- 5L
   reactable::colDef(name=paste0("Avg Last ",max(1L,min(20L,n))),align="center",sortNALast=TRUE,
     minWidth=84, resizable=TRUE, sticky="left", class="fm-player-average",
     headerClass="fm-metric-header fm-player-average",
-    header=htmltools::span(fm_msg("ui.avg"),htmltools::tags$br(),paste("last",max(1L,min(20L,n)))),
+    header=players_table_average_header("points", max(1L,min(20L,n))),
     style=players_table_metric_style(), cell=players_table_metric_cell(1L,"recent_points_details")
   )
 }
@@ -837,13 +854,12 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
       if(!is.null(points_ratio_basis))table_columns[["recent_points_ratio"]]<-reactable::colDef(
         name=paste0("Avg Last ",recent_n," / ",if(points_ratio_basis=="value")"Value"else"Clause"," (€M)"),
         align="center",sortNALast=TRUE,minWidth=145,headerClass="fm-metric-header",
-        header=htmltools::span(paste0("Avg ",recent_n),htmltools::tags$br(),
-          paste0("/ ",if(points_ratio_basis=="value")"Value"else"Clause"," (€M)")),
+        header=players_table_average_header(if(points_ratio_basis=="value") "value" else "clause", recent_n),
         style=players_table_metric_style(),cell=players_table_metric_cell(3L))
       if(!is.null(points_ratio_basis))table_columns[["recent_points_trend"]]<-reactable::colDef(
         name=paste0("Avg Last ",recent_n," × Trend (€M)"),
         align="center",sortNALast=TRUE,minWidth=104,headerClass="fm-metric-header",
-        header=htmltools::span(paste0("Avg ",recent_n),htmltools::tags$br(),fm_msg("ui.trend"),htmltools::tags$br(),fm_msg("ui.m")),
+        header=players_table_average_header("trend", recent_n),
         style=players_table_metric_style(),cell=players_table_metric_cell(3L,divisor=1e6,fixed=TRUE))
       fm_reactable(players_table,
                 class = "fm-player-table",

@@ -126,6 +126,27 @@ body, .content-wrapper, .right-side {
     padding: 12px 15px 12px 20px !important;
     border-left: 3px solid transparent !important;
 }
+/* Keep complete translated labels inside the open rail, including on phones. */
+body:not(.sidebar-collapse) #menu.sidebar-menu > li > a,
+body.sidebar-open #menu.sidebar-menu > li > a {
+    display: flex;
+    align-items: center;
+}
+body:not(.sidebar-collapse) #menu.sidebar-menu > li > a > span,
+body.sidebar-open #menu.sidebar-menu > li > a > span {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#menu.sidebar-menu > li > a > i {
+    flex-shrink: 0;
+}
+@media (min-width: 768px) {
+    .sidebar-mini.sidebar-collapse #menu.sidebar-menu > li:hover > a > span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
 .sidebar-menu > li:hover > a, .sidebar-menu > li.active > a {
     color: var(--fm-text) !important;
     background-color: var(--fm-surface) !important;

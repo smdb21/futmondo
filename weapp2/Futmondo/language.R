@@ -91,7 +91,7 @@ fm_reactable <- function(data, ..., columns = NULL) {
   }
   for (field in names(columns)) {
     column <- columns[[field]]
-    if (!is.null(column$header) || identical(column$show, FALSE)) next
+    if (!is.null(column[["header", exact = TRUE]]) || identical(column$show, FALSE)) next
     label <- if (is.null(column$name)) field else column$name
     if (!is.character(label) || length(label) != 1L) next
     key <- unname(fm_english_keys[label])

@@ -5146,5 +5146,61 @@
   "card.score_reported": {
     "en": "Reported",
     "es-ES": "Publicada"
+  },
+  "filter.all_clubs": {
+    "en": "All clubs",
+    "es-ES": "Todos los clubes"
+  },
+  "table.primary_position": {
+    "en": "Primary position",
+    "es-ES": "Posición principal"
+  },
+  "table.secondary_position": {
+    "en": "Secondary position",
+    "es-ES": "Posición secundaria"
+  },
+  "table.leaving_date": {
+    "en": "Leaving on",
+    "es-ES": "Fecha de salida"
+  },
+  "table.average_points_one": {
+    "en": "Avg last round",
+    "es-ES": "Media de la última jornada"
+  },
+  "table.average_points_many": {
+    "en": "Avg last {count} rounds",
+    "es-ES": "Media de las últimas {count} jornadas"
+  },
+  "table.average_value_one": {
+    "en": "Avg last round / Value (€M)",
+    "es-ES": "Media de la última jornada / valor de mercado (M€)"
+  },
+  "table.average_value_many": {
+    "en": "Avg {count} / Value (€M)",
+    "es-ES": "Media de las últimas {count} jornadas / valor de mercado (M€)"
+  },
+  "table.average_clause_one": {
+    "en": "Avg last round / Clause (€M)",
+    "es-ES": "Media de la última jornada / cláusula (M€)"
+  },
+  "table.average_clause_many": {
+    "en": "Avg {count} / Clause (€M)",
+    "es-ES": "Media de las últimas {count} jornadas / cláusula (M€)"
+  },
+  "table.average_trend_one": {
+    "en": "Avg last round × Trend (€M)",
+    "es-ES": "Media de la última jornada × variación (M€)"
+  },
+  "table.average_trend_many": {
+    "en": "Avg {count} × Trend (€M)",
+    "es-ES": "Media de las últimas {count} jornadas × variación (M€)"
+  },
+  "table.sort_column": {
+    "en": "Sort {column}",
+    "es-ES": "Ordenar por {column}"
+  },
+  "table.filter_column": {
+    "en": "Filter {column}",
+    "es-ES": "Filtrar por {column}"
   }
 }

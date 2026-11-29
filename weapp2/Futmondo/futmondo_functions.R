@@ -1289,6 +1289,7 @@ get_reactable_columns_for_players <- function(table, show_sale_profit = FALSE, s
   }
 
   # Averages / Points Columns ----
+  if ("played" %in% names(table)) columns[["played"]] <- colDef(name="Played")
   if ("average.fitness" %in% names(table)) {
     columns[["average.fitness"]] <- colDef(name="Latest 5",align="center")
   }

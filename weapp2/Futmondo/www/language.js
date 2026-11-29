@@ -65,7 +65,8 @@
   }
   // Widget data and controls share a DOM. Only the widget's own chrome and
   // select options explicitly marked by the static UI may change language.
-  const chrome = '.rt-page-button,.rt-pagination-info,.rt-no-data,.rt-search,.rt-page-size-select,.rt-page-jump,.shiny-output-error';
+  const columnControls = '.fm-player-table .rt-th[aria-sort],.fm-player-table .rt-filter';
+  const chrome = columnControls + ',.rt-page-button,.rt-pagination-info,.rt-no-data,.rt-search,.rt-page-size-select,.rt-page-jump,.shiny-output-error';
   const widgetLabels = new WeakMap();
   function widgetText(el, attr, translate) {
     const current = attr ? el.getAttribute(attr) : el.textContent;
@@ -82,6 +83,22 @@
     }
   }
   function widget(el) {
+    if (el.matches(columnControls)) {
+      // Use the same marked header for its sort button and column filter.
+      let header = el;
+      const filter = el.classList.contains('rt-filter');
+      if (filter) {
+        const cell = el.closest('.rt-td-filter');
+        if (!cell) return;
+        const index = Array.prototype.indexOf.call(cell.parentNode.children, cell);
+        header = cell.closest('.rt-table')?.querySelector('.rt-tr-header')?.children[index];
+      }
+      const label = header?.querySelector('[data-fm-msg]');
+      if (label) widgetText(el, 'aria-label', original => language === 'en' ? original :
+        message(filter ? 'table.filter_column' : 'table.sort_column', {column:
+          message(label.dataset.fmMsg, label.dataset.fmArgs ? JSON.parse(label.dataset.fmArgs) : {})}));
+      return;
+    }
     const translate = text => {
       const key = byEnglish.get(text);
       if (key) return message(key);
@@ -118,6 +135,25 @@
     picker.fill();
   }
   const choiceMaps = new WeakMap();
+  function authoredChoices(select) {
+    let choices = choiceMaps.get(select);
+    if (!choices) {
+      choices = new Map(Object.entries(JSON.parse(select.dataset.fmChoices)));
+      choiceMaps.set(select, choices);
+    }
+    return choices;
+  }
+  function choiceScore(control, query) {
+    const score = control.getScoreFunction(query);
+    const select = control.$input[0];
+    if (!select.dataset.fmChoices) return score;
+    const scores = new Map();
+    for (const [value, key] of authoredChoices(select)) {
+      const label = catalog[key]['es-ES'];
+      scores.set(value, score({[control.settings.labelField]: label}));
+    }
+    return option => Math.max(score(option), scores.get(option[control.settings.valueField]) || 0);
+  }
   function selectItem(el) {
     const select = el.closest('.form-group')?.querySelector('select');
     if (!select) return;
@@ -129,12 +165,7 @@
       return;
     }
     if (!select.dataset.fmChoices) return;
-    let choices = choiceMaps.get(select);
-    if (!choices) {
-      choices = new Map(Object.entries(JSON.parse(select.dataset.fmChoices)));
-      choiceMaps.set(select, choices);
-    }
-    const key = choices.get(el.dataset.value);
+    const key = authoredChoices(select).get(el.dataset.value);
     if (key && !el.childElementCount) {
       const label = message(key);
       if (el.textContent !== label) el.textContent = label;
@@ -256,7 +287,7 @@
   document.addEventListener('change', event => {
     if (event.target.matches('[data-fm-language]')) switchTo(event.target.value);
   });
-  window.fmLanguage = {plotLabels, message, bind, setKnown, argument, switchTo,
+  window.fmLanguage = {choiceScore, plotLabels, message, bind, setKnown, argument, switchTo,
     key: text => byEnglish.get(text), get language() { return language; }};
   function start() {
     const dateInputs = '.shiny-date-input input,.shiny-date-range-input input';
