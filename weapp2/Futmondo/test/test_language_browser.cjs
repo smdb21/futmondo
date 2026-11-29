@@ -19,7 +19,7 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
     }
     const [english, spanish] = pages;
     await spanish.locator('.fm-language-row select').selectOption('es-ES');
-    await spanish.getByRole('heading', {name: 'Te damos la bienvenida a LigaRadar'}).waitFor();
+    await spanish.getByRole('heading', {name: 'Bienvenid@ a Liga Radar'}).waitFor();
     await english.getByRole('heading', {name: 'Welcome to LigaRadar'}).waitFor();
     for (const page of pages) {
       await page.locator('#login-open_login').click();

@@ -7150,3 +7150,5 @@ Validated 1,337 paired catalogue entries and the browser display-literal checks.
 Reproduced the trailing “jornada” from the awards menu item after collapsing the desktop sidebar and switching to phone width. At 384 px, the closed sidebar ended at x=0 while the text reached x=51.8. The regression check failed before the fix. The signed-in mobile drawer now uses CSS visibility while closed. This adds no requests, database reads, DOM observers, reactive work or timers.
 
 The offline Chromium test opened Rivals, retained the desktop collapse state at 360 px, checked that the closed label did not paint over content, then reopened the menu and checked the complete Spanish label. The desktop and purchase-draft checks also passed.
+
+The Spanish welcome copy passed the 1,337-entry bilingual catalogue check. This wording change uses the existing heading and adds no requests, rendering steps or timers.

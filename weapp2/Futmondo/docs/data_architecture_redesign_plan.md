@@ -2928,3 +2928,5 @@ Implemented and verified bilingual rival history tabs, round reward labels and R
 ## Closed navigation on phones · 2026-11-28
 
 Hide the signed-in mobile sidebar while retracted. Its translated menu labels remain available when the user opens it.
+
+The Spanish login heading now reads “Bienvenid@ a Liga Radar”.
