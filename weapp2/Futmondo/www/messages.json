@@ -2215,14 +2215,6 @@
     "en": "Tap to check your starters against announced La Liga, Premier League or Serie A lineups and see eligible bench replacements before kickoff. Confirm a swap from Lineup or Classification.",
     "es-ES": "Consulta los onces oficiales de La Liga, la Premier League y la Serie A y comprueba quién puede entrar desde tu banquillo antes del partido. Confirma el cambio desde Alineación o Clasificación."
   },
-  "feature.match_player_points.title": {
-    "en": "Follow your XI through a match",
-    "es-ES": "Sigue a tu once durante el partido"
-  },
-  "feature.match_player_points.description": {
-    "en": "See your starters and bench in each club’s points table. Sort by league points and open a player’s match statistics.",
-    "es-ES": "Localiza a tus titulares y suplentes en la tabla de puntos de cada club. Ordena por puntos de tu liga y abre las estadísticas del partido de cada jugador."
-  },
   "feature.scheduled_lineups.title": {
     "en": "Prepare for confirmed signings",
     "es-ES": "Prepara la alineación para los próximos fichajes"

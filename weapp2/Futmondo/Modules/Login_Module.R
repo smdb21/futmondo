@@ -21,7 +21,6 @@ login_feature_tiers <- function() {
         feature("price_efficiency"),
         feature("rival_cash"),
         feature("live_substitutions"),
-        feature("match_player_points"),
         feature("pick_round"),
         feature("round_award_rankings"),
         feature("recent_average"),

@@ -2,6 +2,8 @@
 
 ## Login feature inventory (2026-11-29)
 
+After removing the match player points entry, the offline login render contained five Essentials and twelve Advanced entries. All 17 titles and descriptions resolved in English and Spanish, and the first three Advanced entries retained their order. The login page renders one fewer row without additional requests or reactive work.
+
 The offline Shiny render contained five Essentials and thirteen Advanced entries. The three visible Advanced rows were lineup optimization, confirmed signings and capped clause purchases, in that order. All 18 titles and descriptions resolved in English and Spanish. The login feedback test passed five server checks and its Chromium checks, including the tier layout at 320 and 1200 px. The public list renders four fewer rows than the previous revision, with no new requests, timers or reactive updates.
 
 ## Launch-season history repair (2026-11-29)
