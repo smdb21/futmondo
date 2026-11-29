@@ -2,7 +2,7 @@
 
 ## Login feature inventory (2026-11-29)
 
-The offline Shiny render contained 22 distinct feature rows. Each remaining title and description had English and Spanish messages. The removed entry was absent from both the markup and the message catalog. The login page renders one fewer row and makes no additional API or database requests.
+The offline Shiny render contained five Essentials and thirteen Advanced entries. The three visible Advanced rows were lineup optimization, confirmed signings and capped clause purchases, in that order. All 18 titles and descriptions resolved in English and Spanish. The login feedback test passed five server checks and its Chromium checks, including the tier layout at 320 and 1200 px. The public list renders four fewer rows than the previous revision, with no new requests, timers or reactive updates.
 
 ## Launch-season history repair (2026-11-29)
 

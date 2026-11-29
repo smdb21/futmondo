@@ -2,7 +2,7 @@
 
 ## Login feature inventory (2026-11-29)
 
-Removed the page-refresh entry from the public Essentials list in both languages. [Login render checks](data_review_results.md#login-feature-inventory-2026-11-29)
+Removed page refresh, kickoff balance, listings, squad availability and bulk pricing from the public login inventory. Revised the round standings, lineup optimization, player price trend and rival balance copy in both languages. The Advanced preview now leads with lineup optimization, confirmed signings and capped clause purchases. [Login render checks](data_review_results.md#login-feature-inventory-2026-11-29)
 
 ## Launch-season history (2026-11-29)
 

@@ -348,8 +348,8 @@
     "es-ES": "Ver más funciones avanzadas"
   },
   "login.essentials_summary": {
-    "en": "Find players, check your budget and see what changes before kickoff.",
-    "es-ES": "Busca jugadores, consulta tu presupuesto y revisa los cambios antes del inicio de la jornada."
+    "en": "Find players, check when signings arrive and compare league standings.",
+    "es-ES": "Busca jugadores, consulta cuándo llegan los fichajes y compara la clasificación de tu liga."
   },
   "login.advanced_summary": {
     "en": "Compare lineups, measure player value and understand your rivals’ finances.",
@@ -2135,14 +2135,6 @@
     "en": "Filter by club, fantasy owner, positions, price movement and active clauses in one place.",
     "es-ES": "Filtra en una sola pantalla por club, equipo propietario, posiciones, evolución del precio y cláusulas activas."
   },
-  "feature.kickoff_balance.title": {
-    "en": "Check your balance before kickoff",
-    "es-ES": "Comprueba tu saldo antes de la jornada"
-  },
-  "feature.kickoff_balance.description": {
-    "en": "See how much cash your open offers could use, what you would have left and how much your league lets you spend.",
-    "es-ES": "Consulta cuánto comprometen tus ofertas, qué saldo te quedaría y cuánto te permite gastar tu liga."
-  },
   "feature.clause_transfer_timing.title": {
     "en": "See who arrives before kickoff",
     "es-ES": "Consulta qué fichajes llegarán a tiempo"
@@ -2151,29 +2143,13 @@
     "en": "Check incoming signings and departures against the next round’s kickoff.",
     "es-ES": "Comprueba qué altas y bajas se harán efectivas antes del inicio de la próxima jornada."
   },
-  "feature.squad_listings.title": {
-    "en": "Track your listed players",
-    "es-ES": "Sigue a tus jugadores en venta"
-  },
-  "feature.squad_listings.description": {
-    "en": "See listing deadlines in My Team and Market. Home counts your listed players and those with incoming offers.",
-    "es-ES": "Consulta cuándo termina cada venta en Mi equipo y Mercado. En Inicio verás cuántos jugadores tienes en venta y por cuántos has recibido ofertas."
-  },
-  "feature.squad_status.title": {
-    "en": "Check squad availability",
-    "es-ES": "Consulta la disponibilidad de tu plantilla"
-  },
-  "feature.squad_status.description": {
-    "en": "Review reported injuries, doubts, suspensions and other absences together in My Team.",
-    "es-ES": "Revisa en Mi equipo las lesiones, dudas, sanciones y demás bajas comunicadas."
-  },
   "feature.round_range_standings.title": {
-    "en": "Compare a stretch of rounds",
-    "es-ES": "Compara varias jornadas"
+    "en": "Compare standings across rounds",
+    "es-ES": "Compara la clasificación entre jornadas"
   },
   "feature.round_range_standings.description": {
-    "en": "Choose a round range to compare teams’ points and their points, position, Best XI and MVP bonuses.",
-    "es-ES": "Elige un intervalo para comparar los puntos de los equipos y sus primas por puntuación, puesto, once ideal y MVP."
+    "en": "Choose a first and last round to see how teams rank over that period. Compare their points and bonuses for scoring, league position, Best XI and MVP.",
+    "es-ES": "Elige la primera y la última jornada para ver cómo queda la clasificación en ese periodo. Compara los puntos y las primas de cada equipo por puntuación, puesto, once ideal y MVP."
   },
   "feature.league_charts.title": {
     "en": "Follow your league over time",
@@ -2192,12 +2168,12 @@
     "es-ES": "Consulta los horarios de los partidos y el historial de traspasos en hora local o elige una zona horaria para tu cuenta."
   },
   "feature.lineup_optimizer.title": {
-    "en": "Compare your best XI and bench",
-    "es-ES": "Compara tu mejor once y tu banquillo"
+    "en": "Optimize your starting XI and bench",
+    "es-ES": "Optimiza tu once y tu banquillo"
   },
   "feature.lineup_optimizer.description": {
-    "en": "Use 1–20 completed rounds to compare allowed formations. Check bench cover and edit the XI on the pitch to see how its points estimate changes.",
-    "es-ES": "Usa entre 1 y 20 jornadas terminadas para comparar formaciones válidas. Revisa las posiciones cubiertas en el banquillo y cambia el once en el campo para ver cómo varía la estimación de puntos."
+    "en": "Use average points from the last 1–20 completed rounds to find the highest-scoring XI across your allowed formations. See which positions your bench covers and try changes on the pitch.",
+    "es-ES": "Usa la media de puntos de las últimas 1 a 20 jornadas terminadas para encontrar el once con mayor puntuación entre las formaciones permitidas. Revisa qué posiciones cubre tu banquillo y prueba cambios sobre el campo."
   },
   "feature.pick_round.title": {
     "en": "Play Pick of the Round",
@@ -2216,20 +2192,20 @@
     "es-ES": "Elige jugadores para esta jornada"
   },
   "feature.price_efficiency.title": {
-    "en": "Find points for your budget",
-    "es-ES": "Compara los puntos que obtienes por tu presupuesto"
+    "en": "Compare points per million and price trends",
+    "es-ES": "Compara los puntos por millón y la evolución del precio"
   },
   "feature.price_efficiency.description": {
-    "en": "Compare recent points per million of market value or clause price across players.",
-    "es-ES": "Compara los puntos recientes de cada jugador por cada millón de euros de valor de mercado o de cláusula."
+    "en": "Compare players by average points per €1M of market value or clause price. Check the daily price change to see whose value is rising or falling.",
+    "es-ES": "Compara la media de puntos por cada millón de euros de valor de mercado o de cláusula. Consulta la variación diaria para ver qué jugadores suben o bajan de valor."
   },
   "feature.rival_cash.title": {
     "en": "Trace a rival’s estimated balance",
     "es-ES": "Consulta cómo se estima el saldo de un rival"
   },
   "feature.rival_cash.description": {
-    "en": "Follow opening cash, transfers and league rewards in a running ledger. See where the evidence is incomplete.",
-    "es-ES": "Sigue el saldo inicial, los traspasos y las primas de la liga en un registro acumulado. Comprueba dónde faltan datos."
+    "en": "Follow opening cash, transfers and league rewards in a running ledger.",
+    "es-ES": "Sigue el saldo inicial, los traspasos y las primas de la liga en un registro acumulado."
   },
   "feature.live_substitutions.title": {
     "en": "Review live bench substitutions",
@@ -2278,14 +2254,6 @@
   "feature.squad_value_trend.description": {
     "en": "See the net change for your squad or a rival’s and how many players rose or fell.",
     "es-ES": "Consulta la variación neta de tu plantilla o la de un rival y cuántos jugadores han subido o bajado de valor."
-  },
-  "feature.bulk_listing_preview.title": {
-    "en": "Price your squad for the market",
-    "es-ES": "Fija el precio de venta de tu plantilla"
-  },
-  "feature.bulk_listing_preview.description": {
-    "en": "Set a markup on market value or a locked clause. Preview each eligible player’s asking price and the squad total before you confirm the listings.",
-    "es-ES": "Aplica un recargo al valor de mercado o a la cláusula bloqueada. Revisa el precio de cada jugador que puedes poner en venta y el total antes de confirmar."
   },
   "feature.transfer_histogram.title": {
     "en": "See when your league is spending",

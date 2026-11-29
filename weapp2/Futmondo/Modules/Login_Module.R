@@ -7,10 +7,7 @@ login_feature_tiers <- function() {
       summary = fm_message_text("login.essentials_summary"),
       features = list(
         feature("scouting_filters"),
-        feature("kickoff_balance"),
         feature("clause_transfer_timing"),
-        feature("squad_listings"),
-        feature("squad_status"),
         feature("round_range_standings"),
         feature("league_charts"),
         feature("local_timezone")
@@ -19,19 +16,18 @@ login_feature_tiers <- function() {
       summary = fm_message_text("login.advanced_summary"),
       features = list(
         feature("lineup_optimizer"),
+        feature("scheduled_lineups"),
+        feature("scheduled_clauses"),
         feature("price_efficiency"),
         feature("rival_cash"),
         feature("live_substitutions"),
         feature("match_player_points"),
-        feature("scheduled_lineups"),
         feature("pick_round"),
         feature("round_award_rankings"),
         feature("recent_average"),
         feature("squad_value_trend"),
-        feature("bulk_listing_preview"),
         feature("transfer_histogram"),
-        feature("trading_profit"),
-        feature("scheduled_clauses")
+        feature("trading_profit")
       ))
   )
 }
