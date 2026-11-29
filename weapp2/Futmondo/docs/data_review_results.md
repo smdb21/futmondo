@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Browsing past league periods (2026-11-29)
+
+Synthetic PostgreSQL and R checks covered two successive restarts, a transfer exactly at a restart, a late standing, a historic team name, zero and negative values, a points tie broken by squad value, joint winners, and incomplete observations. Separate accounts could see only their own private cash observations. A saved financial summary remained readable after the manager’s team ID and scoring context changed. Worker tests checked own-team roster capture and retry after an unacknowledged write. Browser checks at 360 and 1440 pixels covered all four pages, populated English and Spanish content and returning to the current period. The offline Shiny lifecycle passed 14 checks plus nine tabs.
+
+With 10,000 additional standing observations, the mean local PGlite summary read took 17.6 ms. Standings and Rivals reuse the same asynchronous result. Transfers fetch up to 26 rows for 25 displayed, and the squad reads one row from each of two historical sources in parallel. The archive adds no polling timer or Futmondo request. The factual worker adds one normalized database write per successful own-team roster observation. The migration was verified on the hosted database with zero registered resets. The server role can execute the reader and the browser roles lack execution privileges. Production latency and the signed-in deployment have not been measured.
+
 ## League play periods (2026-11-29)
 
 The offline regression covers two restarts in one source season, independent leagues and seasons, a transfer at the exact cutoff, a late pre-reset movement, a negative team score and a reconstructed balance of 65 from an opening allocation of 80, a purchase of 20 and a sale of 5. It checks cold restoration of the durable transfer baseline and rejection of an earlier period's manager snapshot. PostgreSQL-compatible PGlite executed the full schema and verified same-day standings, retained raw observations, signed points and access restrictions. Existing transfer history, rival ledger, finance worker and Shiny lifecycle checks ran with synthetic data.

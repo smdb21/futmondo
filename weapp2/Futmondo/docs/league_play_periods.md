@@ -24,8 +24,21 @@ LEFT JOIN LATERAL (
 ) AS p ON true;
 ```
 
-The active cash ledger uses an observed team-specific opening allocation first, then the confirmed common allocation if supplied. Without either, opening cash is unknown. Public transfers, manager points and reward estimates use the current period. A dated payment that Futmondo actually made in the new period counts on its payment date. The current standings and ledger show the active period. Earlier periods remain available in the database.
+The active cash ledger uses an observed team-specific opening allocation first, then the confirmed common allocation if supplied. Without either, opening cash is unknown. A dated payment that Futmondo actually made in the new period counts on its payment date.
+
+## Viewing a previous period
+
+After the first registered restart, league members can use **Season period** on any of these four pages. The choice follows the member between pages for that league in the current session. Choose **Current period** to return to play. Dates appear in the account timezone.
+
+| Page | What the selected period shows |
+| --- | --- |
+| Standings | The dated team standings and the winner or joint leaders of the last complete saved classification. Official positions take precedence. When positions are missing, points determine rank and squad value breaks a points tie. Incomplete standings or missing values needed to break a first-place tie leave the winner unconfirmed. |
+| Rivals | Each team’s last recorded cash balance and observation time, recorded purchases and sales, and the saved ledger’s estimated balance and points, position, Best XI and MVP rewards. Cash and estimates have separate timestamps. |
+| My Team | The most recent saved squad for the member’s account within the period, with player names, values and the observation time. The read uses both complete lineup snapshots and the worker’s own-team roster history. |
+| League transfers | Transfers ordered by transaction time, newest first, in pages of 25. A missing buyer or seller identifies the Futmondo market. |
+
+`league_archive_server()` resolves the registered period in the authenticated championship and source season. `archive_read()` loads the visible page from the database. The server-only `league_period_results()` reader verifies the closing marker, resolves its immediate predecessor, selects standings observed within those boundaries, and aggregates recorded transfers. Historical standings retain team names from new directory observations. Older observations use the known directory name or team ID. A historical financial manifest supplies the original account team and scoring context, including when those changed at the restart. Each view identifies unavailable evidence. Individual player history continues across the full football season.
 
 ## Reads and rollout
 
-Apply `scripts/migrations/20261129090009_league_play_periods.sql` before deploying the app and factual worker. Existing installations need no backfill. The browser reads the latest marker alongside its existing database snapshot poll and before reading period-sensitive database history. The worker reads it when claiming league work. Short-lived checks reuse each lookup for 30 seconds in the app and 15 seconds in the worker. The existing worker cadence supplies replacement snapshots after a restart. Transfer baselines and calculated financial snapshots use period-specific durable identities. Individual player records retain their existing keys.
+Apply the restart registry migration and then `scripts/migrations/20261129142512_league_period_standings.sql` before deploying the app and factual worker. The archive migration adds a nullable historical team name and a restricted standings reader. Existing facts can be read immediately. The browser reads the registry alongside its existing database snapshot poll, in batches of up to 100 markers. Short-lived checks reuse each lookup for 30 seconds in the app and 15 seconds in the worker. Historical Refresh reloads the selected archive from the database. The worker stores the verified own-team roster from the existing acquisition with its observation time, account, championship, competition and source season. Transfer baselines and calculated financial snapshots use period-specific durable identities.

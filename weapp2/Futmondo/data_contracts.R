@@ -542,3 +542,4 @@ normalize_league_rules <- function(info, lineup = NULL, championship_id=NULL) {
 
 source("competition_context.R")
 source("league_period.R")
+source("league_period_archive.R")

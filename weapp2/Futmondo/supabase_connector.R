@@ -224,6 +224,8 @@ log_user_team_history <- function(teams_df, round_number = NULL, championship_id
     stringsAsFactors = FALSE
   )
 
+  label <- teams_df$teamname %||% teams_df$name
+  if(length(label)==nrow(payload))payload$team_name <- as.character(label)
   supabase_post("user_team_history", payload)
 }
 

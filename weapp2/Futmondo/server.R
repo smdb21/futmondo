@@ -71,6 +71,11 @@ function(input, output, session) {
       feedback(if (input$tabs == "games") "Reloading games." else "Reloading Pick of the Round.")
       return()
     }
+    if(archive$historical()){
+      archive$refresh()
+      feedback("Reloading the saved league period.")
+      return()
+    }
     if(isTRUE(fm_worker_mode(login_token_RV()[['userid']]))) {
       team <- tryCatch(user_team_id_RV(), shiny.silent.error = function(e) NULL)
       if (!nzchar(fm_scalar(team, ""))) {
@@ -130,6 +135,7 @@ function(input, output, session) {
   user_team_id_RV <- resource_display_source(session,function(){ req(championship_RV()); unname(championship_RV()["userteam.id"]) })
   user_team_name_RV <- resource_display_source(session,function(){ req(championship_RV()); unname(championship_RV()["userteam.name"]) })
   session$userData$league_context_source<-league_context_demand_source(session,login_token_RV,championship_id_RV,user_team_id_RV,refresh_trigger)
+  archive <- league_archive_server(input,output,session,login_token_RV,championship_id_RV,user_team_id_RV)
   observe({input$tabs;if(valid_login(login_token_RV()))session$userData$league_context_source()})
   bind_factual_reads(c("get_teams","get_finished_rounds"),session,
     login_token_RV,championship_id_RV,user_team_id_RV,is_active=function()valid_login(login_token_RV())&&isTRUE(startup_primary_ready()),refresh_trigger=refresh_trigger)
@@ -168,14 +174,14 @@ function(input, output, session) {
   # The global sync note owns roster/history clocks on the three player pages.
   # Worker mode replays durable snapshots; this never runs clause-summary work.
   roster_note_active <- reactive({
-    valid_login(login_token_RV())&&isTRUE(input$tabs%in%c("yourteam","today","players_in_championship"))&&
+    valid_login(login_token_RV())&&!archive$historical()&&isTRUE(input$tabs%in%c("yourteam","today","players_in_championship"))&&
       isTRUE(fm_worker_mode(login_token_RV()[["userid"]]))
   })
   clause_transfer_revision <- reactiveVal(0L)
   # One owner for these shared prerequisites. The note's narrower visibility
   # must not deactivate reads still needed by My Team or Lineup.
   roster_sources_active <- reactive({
-    valid_login(login_token_RV())&&
+    valid_login(login_token_RV())&&!archive$historical()&&
       isTRUE(input$tabs%in%c("login","yourteam","today","players_in_championship","lineup"))
   })
   home_visible <- reactive(valid_login(login_token_RV()) && identical(input$tabs, "login"))
@@ -198,7 +204,7 @@ function(input, output, session) {
   # One visibility projection keeps the same box mounted between target pages.
   # No league, schedule or financial read can prevent the shell from rendering.
   account_finance_visible <- resource_display_source(session,function(){
-    valid_login(login_token_RV()) && isTRUE(input$tabs %in% c("today","yourteam","players_in_championship"))
+    valid_login(login_token_RV()) && !archive$historical() && isTRUE(input$tabs %in% c("today","yourteam","players_in_championship"))
   })
   output$account_finance_summary <- renderUI({
     if (!isTRUE(account_finance_visible())) return(NULL)
@@ -580,7 +586,7 @@ function(input, output, session) {
   })
 selected_player_RV <- players_in_teams_Server(id = "players_in_teams",
                                                  is_module_active = reactive({
-                                                   input$tabs == "yourteam"
+                                                   input$tabs == "yourteam" && !archive$historical()
                                                  }),
                                                  login_token = login_token_RV,
                                                  championship_id = championship_id_RV,
@@ -612,7 +618,7 @@ selected_player_RV <- players_in_teams_Server(id = "players_in_teams",
                refresh_trigger = refresh_trigger,
                primary_sources = primary_sources)
 
-  league_transfers_Server("league_transfers", reactive(identical(input$tabs, "league_transfers")),
+  league_transfers_Server("league_transfers", reactive(identical(input$tabs, "league_transfers") && !archive$historical()),
     login_token_RV, championship_id_RV, user_team_id_RV, user_teams_RV,
     primary_market_state, refresh_trigger)
 
@@ -630,7 +636,7 @@ players_in_championship_Server(id = "players_in_championship",
 
   rivals_Server(id = "rivals",
                 is_module_active = reactive({
-                  input$tabs == "rivals"
+                  input$tabs == "rivals" && !archive$historical()
                 }),
                 login_token = login_token_RV,
                 championship_id = championship_id_RV,
@@ -644,7 +650,7 @@ players_in_championship_Server(id = "players_in_championship",
 
   classification <- classification_Server(id = "classification",
                         is_module_active = reactive({
-                          input$tabs == "classification"
+                          input$tabs == "classification" && !archive$historical()
                         }),
                         login_token = login_token_RV,
                         championship_id = championship_id_RV,

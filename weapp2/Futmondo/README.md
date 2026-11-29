@@ -2,7 +2,7 @@
 
 An R Shiny companion for inspecting players, squads, transfers, standings, league finances, official notifications, and historical results. Transactions are explicit manual actions.
 
-For midseason championship restarts, apply `scripts/migrations/20261129090009_league_play_periods.sql` before releasing the updated Shiny app and factual worker. The migration adds an empty restart registry and a daily standings reader. Register a completed reset from **Admin → League restart**. [League restart guide](docs/league_play_periods.md)
+For midseason championship restarts, apply `scripts/migrations/20261129090009_league_play_periods.sql` followed by `scripts/migrations/20261129142512_league_period_standings.sql`, then release the Shiny app and factual worker. Register a completed reset from **Admin → League restart**. League members can then choose **Season period** in Standings, Rivals, My Team and League transfers. [League restart guide](docs/league_play_periods.md)
 
 ## Run locally
 

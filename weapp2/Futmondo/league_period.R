@@ -2,6 +2,7 @@
 .fm_league_periods <- new.env(parent=emptyenv())
 .fm_period_revisions <- new.env(parent=emptyenv())
 .fm_period_checks <- new.env(parent=emptyenv())
+.fm_period_catalogues <- new.env(parent=emptyenv())
 
 watch_league_period <- function(league) {
   session <- shiny::getDefaultReactiveDomain()
@@ -30,14 +31,45 @@ read_league_period <- function(context,owner) {
   now <- as.numeric(Sys.time())
   if (now < (.fm_period_checks[[key]] %||% 0)) return(promises::promise_resolve(NULL))
   query <- list(championship_id=paste0('eq.',league),season=paste0('eq.',season),
-    select='season,effective_at,first_round,opening_cash,registered_at',order='effective_at.desc',limit='1')
-  url <- httr::modify_url(paste0(get_sb_url(),'/rest/v1/league_play_periods'),query=query)
+    select='season,effective_at,first_round,opening_cash,registered_at',order='effective_at.desc',limit=100L)
   headers <- c(apikey=get_sb_key(),Authorization=paste('Bearer',get_sb_key()))
-  promises::then(fm_async_read_http(url,'GET',NULL,headers,owner=owner),function(response) {
-    rows <- jsonlite::fromJSON(rawToChar(response$content),simplifyVector=FALSE)
-    if (!is.list(rows) || length(rows)>1L) stop('Invalid play period response')
-    if (length(rows)) remember_league_periods(setNames(rows,league))
-    if (length(.fm_period_checks)>=128L) rm(list=ls(.fm_period_checks),envir=.fm_period_checks)
+  page <- function(before=NULL,previous=list()){
+    if(!is.null(before))query$effective_at <- paste0("lt.",before)
+    url <- httr::modify_url(paste0(get_sb_url(),'/rest/v1/league_play_periods'),query=query)
+    promises::then(fm_async_read_http(url,'GET',NULL,headers,owner=owner),function(response){
+      batch <- jsonlite::fromJSON(rawToChar(response$content),simplifyVector=FALSE)
+      if(!is.list(batch)||length(batch)>100L)stop("Invalid play period response")
+      rows <- c(previous,batch)
+      if(length(batch)==100L)return(page(batch[[100L]]$effective_at,rows))
+      rows
+    })
+  }
+  promises::then(page(),function(rows){
+    old <- .fm_period_catalogues[[key]]
+    if(length(old)){
+      stamps <- function(items)vapply(items,function(row)row$effective_at,character(1))
+      # Overlapping polls can return out of order. Registered markers are append-only.
+      missing <- !stamps(old)%in%stamps(rows)
+      if(any(missing)){
+        rows <- c(rows,old[missing])
+        rows <- rows[order(fm_time(stamps(rows)),decreasing=TRUE)]
+      }
+    }
+    .fm_period_catalogues[[key]] <- rows
+    if (length(rows)) {
+      previous <- .fm_league_periods[[key]]
+      remember_league_periods(setNames(rows[1L],league))
+      revision <- .fm_period_revisions[[league]]$revision
+      if (!is.null(revision) && identical(previous,rows[[1]]) && !identical(old,rows))
+        revision(shiny::isolate(revision())+1L)
+    }
+    if (length(.fm_period_checks)>=128L) {
+      oldest <- names(which.min(unlist(as.list(.fm_period_checks))))
+      rm(list=oldest,envir=.fm_period_checks)
+      idle <- setdiff(ls(.fm_period_catalogues),c(key,ls(.fm_period_checks)))
+      idle <- idle[!sub("[|][^|]+$","",idle)%in%ls(.fm_period_revisions)]
+      if(length(idle))rm(list=idle,envir=.fm_period_catalogues)
+    }
     .fm_period_checks[[key]] <- now+30
     NULL
   })

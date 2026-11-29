@@ -230,27 +230,38 @@ rival_snapshot_payload <- function(cache,calculated,context) {
   }
   compact
 }
-read_rival_calculation_snapshot <- function(account_id,championship_id,season,user_team_id,competition_id=NULL,scoring_version=NULL,summary_only=FALSE) {
+read_rival_calculation_snapshot <- function(account_id,championship_id,season,user_team_id,competition_id=NULL,scoring_version=NULL,summary_only=FALSE,archive=NULL) {
   scope<-rival_snapshot_scope(list(account_id=account_id,championship_id=championship_id,competition_id=competition_id,season=season,scoring_version=scoring_version,user_team_id=user_team_id))
   if(is.null(scope))return(NULL)
   query<-list(account_id=paste0('eq.',account_id),championship_id=paste0('eq.',championship_id),competition_id=paste0('eq.',scope$competition_id),season=paste0('eq.',season),
     evidence_type='eq.eligibility',source_id=paste0('eq.',rival_snapshot_id(scope)),
     select='account_id,championship_id,competition_id,season,evidence_type,source_id,observed_at,payload',limit=1L)
+  table <- 'rival_finance_evidence_latest'
+  if(!is.null(archive)){
+    # A restart can issue a different team ID. Recover the original team and
+    # scoring system from the validated, account-owned historical snapshot.
+    table <- 'rival_finance_evidence'
+    suffix <- if(!is.null(archive$start))paste0(':period-',as.character(openssl::sha256(archive$start)))else ''
+    query$source_id <- paste0('like.rival-cache:*:context-v2',suffix,':*')
+    query$observed_at <- paste0('lt.',archive$end)
+    query$and <- if(is.null(archive$start))'(source_id.not.like.*:period-*)' else paste0('(observed_at.gte.',archive$start,')')
+    query$order <- 'observed_at.desc,source_id.asc'
+  }
   if(isTRUE(summary_only)){
     # Classification needs the numeric round projection, not the transaction
     # archive (which can require additional chunk reads).
     fields<-c('kind','encoding','data','sha256','json_bytes')
     query$select<-paste(c('account_id','championship_id','competition_id','season','evidence_type','source_id','observed_at',
       paste0(fields,':payload->',ifelse(fields=='json_bytes','','>'),fields)),collapse=',')
-    rows<-supabase_get('rival_finance_evidence_latest',query)
+    rows<-supabase_get(table,query)
     if(is.data.frame(rows)&&nrow(rows)==1L&&all(fields%in%names(rows)))
       rows$payload<-list(as.list(rows[1,fields,drop=FALSE]))
-  }else rows<-tryCatch(supabase_get('rival_finance_evidence_latest',query),error=function(e)NULL)
+  }else rows<-tryCatch(supabase_get(table,query),error=function(e)NULL)
   tryCatch({
     if(!is.data.frame(rows)||nrow(rows)!=1L)return(NULL)
     row<-rival_evidence_decode(rows)[[1]]
     if(!all(vapply(c('account_id','championship_id','competition_id','season'),function(field)identical(mvp_text(row[[field]]),scope[[field]]),logical(1)))||
-       !identical(mvp_text(row$source_id),rival_snapshot_id(scope))||!identical(mvp_text(row$evidence_type),'eligibility')||
+       (is.null(archive)&&!identical(mvp_text(row$source_id),rival_snapshot_id(scope)))||!identical(mvp_text(row$evidence_type),'eligibility')||
        is.na(history_baseline_stamp(row$observed_at)))return(NULL)
     payload<-row$payload
     if(!is.list(payload)||!identical(payload$kind,'rival_calculation_cache')||!identical(payload$encoding,'json-gzip-base64-v1')||
@@ -262,6 +273,14 @@ read_rival_calculation_snapshot <- function(account_id,championship_id,season,us
     raw<-history_baseline_decompress(bytes,payload$json_bytes)
     if(length(raw)!=payload$json_bytes)return(NULL)
     wire<-jsonlite::fromJSON(rawToChar(raw),simplifyVector=FALSE)
+    if(!is.null(archive)){
+      historical<-wire$scope
+      fields<-c('account_id','championship_id','competition_id','season')
+      if(!setequal(names(scope),names(historical))||!identical(historical[fields],scope[fields])||
+         !endsWith(historical$version,paste0(':context-v2',suffix))||
+         !identical(row$source_id,rival_snapshot_id(historical)))return(NULL)
+      scope<-historical
+    }
     if(!is.list(wire)||!identical(names(wire),c('format','scope','signature','summary','cache'))||
        !identical(wire$format,2L)||!identical(wire$scope,scope)||!is.character(wire$signature)||length(wire$signature)!=1L||
        !grepl('^[0-9a-f]{64}$',wire$signature))return(NULL)

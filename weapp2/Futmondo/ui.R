@@ -2,7 +2,9 @@
 fm_information_tab <- function(tabName, ...) {
   pages <- fm_navigation_pages(TRUE)
   titles <- c(login = "Home", setNames(pages$label, pages$tab))
-  tab <- shinydashboard::tabItem(tabName=tabName,fm_info_page_UI(unname(titles[[tabName]]),...))
+  content <- fm_info_page_UI(unname(titles[[tabName]]),...)
+  if(tabName%in%archive_pages)content <- conditionalPanel("!output.period_archive_open",content)
+  tab <- shinydashboard::tabItem(tabName=tabName,content)
   if (tabName %in% pages$tab[pages$parent == "games"]) tab$attribs$`data-fm-game` <- tabName
   tab
 }
@@ -70,6 +72,8 @@ body <- shinydashboard::dashboardBody(
   uiOutput("background_sync"),
   uiOutput("worker_status"),
   uiOutput("clause_results"),
+  uiOutput("period_selector"),
+  uiOutput("period_archive"),
   shinydashboard::tabItems(
     fm_information_tab(
       tabName = "login",

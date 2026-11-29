@@ -85,6 +85,20 @@ stopifnot(length(plan)==2L,all(handlers(plan)=='get_player_summary'),
 plan<-fm_worker_discover('get_players_from_team',roster,ctx,auth)
 stopifnot(length(plan)==3L,!anyDuplicated(vapply(plan,function(d)d$resource_key,character(1))))
 stopifnot(!length(fm_worker_discover('get_players_from_team',roster,rival,auth)))
+own_roster <- roster
+own_roster$name <- c('Outgoing','Stay')
+own_roster$value <- c(75,25)
+writes <- list()
+save_roster <- function(table,rows,conflict,ignore){
+ stopifnot(table=='rival_finance_evidence',ignore)
+ writes <<- c(writes,rows)
+ TRUE
+}
+invisible(fm_worker_discover('get_players_from_team',own_roster,ctx,auth,save_roster=save_roster))
+invisible(fm_worker_discover('get_players_from_team',own_roster,rival,auth,save_roster=save_roster))
+stopifnot(length(writes)==1L,writes[[1]]$account_id==ctx$account_id,
+ writes[[1]]$payload$roster[[1]]$name=='Outgoing',
+ inherits(try(fm_worker_discover('get_players_from_team',own_roster,ctx,auth,save_roster=function(...)FALSE),silent=TRUE),'try-error'))
 cat('PASS roster/history discover incoming and outgoing candidates and do not create redundant rival-team summary scopes\n')
 
 fm_worker_saved_resource<-function(handler,args,context)switch(handler,
