@@ -2,13 +2,15 @@
 
 Both password login and remembered login open Home. The dashboard tab `login` presents Welcome to visitors and Home to signed-in users. Home shows the active league selector, team, round, balance and squad size. The **Games** shortcut opens a second grid with the same responsive tiles. **Pick of the Round** is its first game. After a game visit, Home offers **Continue to Games**. Opening the directory preserves the last saved destination. The first three Home shortcuts are **Lineup**, **My team** and **Today's market**. Account settings contains display timezone, factual sync preferences and logout. The page controls adapt to the screen size and the Home control remains reachable with the sidebar collapsed. The server checks administrator access before offering Admin.
 
-## Floating Home and Refresh controls
+<a id="floating-home-and-refresh-controls"></a>
 
-On signed-in pages other than Home, the lower-right corner holds two labeled buttons, **Home** and **Refresh**. They share a width and a 48 px height and sit inside the device's safe area. Both stay visible on desktop, including when the sidebar is collapsed.
+## Floating page controls
 
-At viewport widths of 767 px or less, scrolling the page or a scrollable area within it reveals both buttons. They stay visible for three seconds after the last scroll, then fade. Tabbing to either button reveals the pair and keeps them visible while keyboard focus is inside. Reduced-motion mode changes visibility immediately when the idle delay ends. The public welcome and Home omit the floating row.
+On signed-in pages other than Home, the lower-right corner holds three labeled buttons, **Home**, **Games** and **Refresh**. They share a width and a 48 px height and sit inside the device's safe area. All three stay visible on desktop, including when the sidebar is collapsed.
 
-Home opens the top of the signed-in dashboard and moves focus to its heading. Pressing Refresh immediately shows “Requesting league refresh…” above the button and keeps the page open. The result stays visible for six seconds, including when scrolling stops. A queued refresh updates balances and players as new data arrives. If the request fails, the message explains how to retry. [League refresh behavior](database_first_sync.md#explicit-league-refresh)
+At viewport widths of 767 px or less, scrolling the page or a scrollable area within it reveals the buttons. They stay visible for three seconds after the last scroll, then fade. Tabbing to any button reveals the row and keeps them visible while keyboard focus is inside. Reduced-motion mode changes visibility immediately when the idle delay ends. The public welcome and Home omit the floating row.
+
+Home opens the top of the signed-in dashboard and moves focus to its heading. Games opens the game directory through the same sidebar destination as the Home shortcut. Pressing Refresh immediately shows “Requesting page refresh…” above the button and keeps the page open. The result stays visible for six seconds, including when scrolling stops. A queued refresh updates balances and players as new data arrives. If the request fails, the message explains how to retry. [League refresh behavior](database_first_sync.md#explicit-league-refresh)
 
 ## League overview and saved destination
 

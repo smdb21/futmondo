@@ -2,6 +2,10 @@
 
 From the signed-in Welcome page, open **Games** and choose **Pick of the Round**. The game tile shows the current round and entry status on desktop.
 
+The game opens on a four-tile menu. **Season standings** shows the league table. **Make picks** opens the selected round’s entry form. **Other managers’ picks** shows the reveal deadline for an open round and the saved entries and results for a closed round. **Configuration** opens league settings and round setup for league game admins. Other managers see a locked, disabled tile. **Game menu** returns to the four choices.
+
+The game tile, the open game and its surrounding navigation use lavender text in the dark theme and deep purple text in the light theme. Game tiles and pages share the game identifier in `data-fm-game` so the directory and the selected game use the same color.
+
 League admins set **Players per manager**, initially one. In each upcoming round they can inherit that value or override it. They choose real clubs, exclude individual players, preview the exact pool and publish. **Copy last round** copies the previous published round’s clubs, exclusions and explicit override. An inherited count follows the current league default. Missing clubs and exclusions are identified when copying. Players may appear in several managers’ entries.
 
 ## Different positions

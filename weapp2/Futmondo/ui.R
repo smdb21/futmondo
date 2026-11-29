@@ -2,7 +2,9 @@
 fm_information_tab <- function(tabName, ...) {
   pages <- fm_navigation_pages(TRUE)
   titles <- c(login = "Home", setNames(pages$label, pages$tab))
-  shinydashboard::tabItem(tabName=tabName,fm_info_page_UI(unname(titles[[tabName]]),...))
+  tab <- shinydashboard::tabItem(tabName=tabName,fm_info_page_UI(unname(titles[[tabName]]),...))
+  if (tabName %in% pages$tab[pages$parent == "games"]) tab$attribs$`data-fm-game` <- tabName
+  tab
 }
 
 fm_theme_control <- tags$div(class = "fm-theme-control",
@@ -142,6 +144,8 @@ body <- shinydashboard::dashboardBody(
     tags$div(id = "league-refresh-status", role = "status", `aria-atomic` = "true"),
     tags$button(type = "button", class = "btn fm-home-return", `data-fm-page` = "login",
       icon("house"), fm_msg("ui.home")),
+    tags$button(type = "button", class = "btn fm-games-return", `data-fm-page` = "games",
+      icon("gamepad"), fm_msg("home.games")),
     actionButton("refresh_all", fm_msg("ui.refresh"), icon = icon("rotate"),
       title = "Refresh data for this page",
       `aria-label` = "Refresh data for this page", `data-fm-aria-label` = "home.refresh")

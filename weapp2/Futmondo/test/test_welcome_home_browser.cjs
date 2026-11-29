@@ -8,7 +8,7 @@ const origin = 'http://127.0.0.1:' + (process.env.FUTMONDO_SUMMARY_TEST_PORT || 
 // Inspect actual paint and hit testing. A transparent fixed button can still
 // intercept taps, and the opacity transition may belong to its parent.
 function floatingControlsMatch(visible) {
-  return ['.fm-home-return', '#refresh_all'].every(selector => {
+  return ['.fm-home-return', '.fm-games-return', '#refresh_all'].every(selector => {
     const el = document.querySelector(selector);
     const rect = el.getBoundingClientRect();
     const painted = rect.width > 0 && rect.height > 0;
@@ -26,6 +26,7 @@ function floatingControlsMatch(visible) {
 async function verifyFloatingControls(page, width, openPage) {
   const mobile = width < 768;
   const home = page.locator('.fm-home-return');
+  const games = page.locator('.fm-games-return');
   const refresh = page.locator('#refresh_all');
   const waitForControls = visible => page.waitForFunction(floatingControlsMatch, visible, {timeout:4000});
   await openPage('yourteam');
@@ -50,6 +51,7 @@ async function verifyFloatingControls(page, width, openPage) {
   await page.evaluate(() => window.scrollBy(0, scrollY > 40 ? -32 : 32));
   await waitForControls(true);
   assert.equal(await home.innerText(), 'Home');
+  assert.equal(await games.innerText(), 'Games');
   assert.equal(await refresh.innerText(), 'Refresh');
   const a = await home.boundingBox(), b = await refresh.boundingBox();
   assert.ok(a && b && a.height >= 48 && a.width >= 48);
@@ -140,15 +142,31 @@ async function verifyFloatingControls(page, width, openPage) {
   assert.equal(await home.evaluate(el => el === document.activeElement), true);
   await waitForControls(true);
   await page.keyboard.press('Tab');
+  assert.equal(await games.evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Tab');
   assert.equal(await refresh.evaluate(el => el === document.activeElement), true);
   await page.keyboard.press('Shift+Tab');
   await page.locator('#fixture-before-floating').evaluate(el => el.remove());
   await page.keyboard.press('Enter');
+  await page.locator('#shiny-tab-games.active').waitFor();
+  await home.focus();
+  await page.keyboard.press('Enter');
   await page.locator('.fm-home-overview').waitFor();
   await waitForControls(false);
   assert.equal(await page.evaluate(() => window.fixtureFloatingRefreshes), 1);
-  console.log('PASS', width, 'Home and Refresh each', a.width + '×' + a.height + 'px;',
+  console.log('PASS', width, 'Home, Games and Refresh controls, Home target', a.width + '×' + a.height + 'px;',
     mobile ? 'idle after '+idleMs+'ms, page and nested scroll, touch/keyboard Home, one Refresh' : 'persistent controls, keyboard Home, one Refresh');
+}
+
+async function enterGame(page) {
+  const gameGrid = page.getByRole('navigation', {name: 'Games', exact:true});
+  const gameTile = gameGrid.getByRole('button', {name: /Pick of the Round/});
+  const color = await gameTile.evaluate(el => getComputedStyle(el).color);
+  await gameTile.click();
+  await page.locator('#shiny-tab-picks.active').waitFor();
+  assert.equal(await page.locator('.fm-games-return').evaluate(el => getComputedStyle(el).color), color);
+  assert.equal(await page.locator('#shiny-tab-picks h2').evaluate(el => getComputedStyle(el).color), color);
+  assert.equal(await page.locator('#shiny-tab-picks [data-section="entry"]').evaluate(el => getComputedStyle(el).color), color);
 }
 
 async function verify(browser, width, theme) {
@@ -198,6 +216,14 @@ async function verify(browser, width, theme) {
     await page.locator('#open_notifications').waitFor();
     const destinations = page.locator('#home_destinations [data-fm-page]');
     await destinations.first().waitFor();
+    const openPage = id => page.locator('#home_destinations [data-fm-page="' + id + '"]').click();
+    if (process.argv.includes('--games')) {
+      await verifyFloatingControls(page, width, openPage);
+      await openPage('games');
+      await enterGame(page);
+      assert.equal(await overflow(), false);
+      return;
+    }
     const ids = await destinations.evaluateAll(links => links.map(link => link.dataset.fmPage));
     const pages = ['today','league_transfers','yourteam','lineup','players_in_championship','rivals','classification',
       'round_mvps','plots','notifications','games'];
@@ -239,7 +265,6 @@ async function verify(browser, width, theme) {
     await page.screenshot({path:'/tmp/fm-home-' + width + '-' + theme + '.png'});
 
     const home = page.locator('.fm-home-return');
-    const openPage = id => page.locator('#home_destinations [data-fm-page="' + id + '"]').click();
     const returnHome = async () => {
       // The header remains available on short mobile pages, even at rest.
       if (width < 768) await page.locator('#open_welcome').click();
@@ -258,9 +283,7 @@ async function verify(browser, width, theme) {
       await openPage(id);
       await page.locator('#shiny-tab-' + id + '.active').waitFor();
       if (id === 'games') {
-        const gameGrid = page.getByRole('navigation', {name: 'Games', exact:true});
-        await gameGrid.getByRole('button', {name: /Pick of the Round/}).click();
-        await page.locator('#shiny-tab-picks.active').waitFor();
+        await enterGame(page);
       }
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await returnHome();

@@ -91,11 +91,36 @@ pick_report <- function(state, calendar) {
   list(rounds = details, standings = table[order(table$Rank, table$Manager), , drop = FALSE])
 }
 
+pick_section_tile <- function(ns, section, glyph, label, disabled = FALSE) {
+  tags$button(type = "button", class = "fm-home-tile", disabled = if (disabled) "disabled",
+    `data-input` = ns("open_section"), `data-section` = section,
+    onclick = "Shiny.setInputValue(this.dataset.input,this.dataset.section,{priority:'event'})",
+    tags$span(class = "fm-home-icon", `aria-hidden` = "true", icon(glyph)),
+    tags$span(class = "fm-home-tile-copy", tags$strong(fm_msg(label))))
+}
+
 picks_UI <- function(id) {
   ns <- NS(id)
-  tagList(tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")), actionButton(ns("retry"), fm_msg("picks.reload_game")),
-    uiOutput(ns("choose")), uiOutput(ns("entry")), uiOutput(ns("results")),
-    uiOutput(ns("settings")), uiOutput(ns("draft")))
+  tags$div(`data-fm-game` = "picks", tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
+    conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
+      tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text("picks.title"),
+        `data-fm-aria-label` = "picks.title",
+        pick_section_tile(ns, "standings", "trophy", "picks.season_standings"),
+        pick_section_tile(ns, "entry", "star", "picks.make_picks"),
+        pick_section_tile(ns, "results", "users", "picks.other_picks"),
+        uiOutput(ns("config_tile"), class = "fm-game-config-tile"))),
+    conditionalPanel("output.section && output.section !== 'menu'", ns = ns,
+      actionButton(ns("back"), fm_msg("picks.game_menu"), icon = icon("arrow-left")),
+      conditionalPanel("output.section !== 'standings'", ns = ns, uiOutput(ns("choose"))),
+      conditionalPanel("output.section === 'entry'", ns = ns,
+        tags$h3(fm_msg("picks.make_picks")), uiOutput(ns("entry"))),
+      conditionalPanel("output.section === 'results'", ns = ns,
+        tags$h3(fm_msg("picks.other_picks")), uiOutput(ns("results"))),
+      conditionalPanel("output.section === 'standings'", ns = ns,
+        tags$h3(fm_msg("picks.season_standings")), uiOutput(ns("standings"))),
+      conditionalPanel("output.section === 'config'", ns = ns,
+        tags$h3(fm_msg("picks.configuration")), uiOutput(ns("settings")), uiOutput(ns("draft")))),
+    actionButton(ns("retry"), fm_msg("picks.reload_game")))
 }
 
 picks_Server <- function(id, login, league, team, team_name, page, calendar, refresh, store = pick_rpc) {
@@ -117,6 +142,23 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     reload <- reactiveVal(0L)
     chosen <- reactiveVal(NULL)
     active <- reactive(identical(page(), "picks"))
+    selected_section <- reactiveVal("menu")
+    admin <- reactive(isTRUE(view()$admin) && !is.null(visited()) && identical(context(), visited()))
+    section <- reactive({
+      value <- selected_section()
+      if (!active() || (value == "config" && !admin())) "menu" else value
+    })
+    observeEvent(active(), { if (!active()) selected_section("menu") }, ignoreNULL = FALSE)
+    observeEvent(input$open_section, {
+      value <- input$open_section
+      req(active(), value %in% c("standings", "entry", "results", "config"), value != "config" || admin())
+      selected_section(value)
+    })
+    observeEvent(input$back, selected_section("menu"))
+    output$section <- renderText(section())
+    outputOptions(output, "section", suspendWhenHidden = FALSE)
+    output$config_tile <- renderUI(pick_section_tile(ns, "config", if (admin()) "gear" else "lock",
+      "picks.configuration", disabled = !admin()))
     owner <- paste0(session$token, ":picks")
     serial <- 0L
     closed <- FALSE
@@ -135,6 +177,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     }
     observeEvent(context(), {
       ctx <- context()
+      selected_section("menu")
       visited(NULL); view(NULL); summary(NULL); scoring(list()); chosen(NULL); busy(FALSE); message("")
       if (!is.null(ctx)) visit(ctx)
     }, ignoreNULL = FALSE)
@@ -214,14 +257,17 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     })
     output$choose <- renderUI({
       s <- current()
-      all <- setNames(pick_field(s$rounds, "round_id"), paste("Round", pick_field(s$rounds, "number"))[seq_along(s$rounds)])
-      if (isTRUE(s$admin)) {
+      configuring <- section() == "config" && admin()
+      rounds <- if (configuring) s$rounds else Filter(function(r) !is.null(r$required), s$rounds)
+      all <- setNames(pick_field(rounds, "round_id"), paste("Round", pick_field(rounds, "number"))[seq_along(rounds)])
+      if (configuring) {
         rows <- future_rounds()
         if (nrow(rows)) all <- c(all, setNames(rows$round_id, paste("Round", rows$round_number)))
       }
       all <- all[!duplicated(all)]
       if (!length(all)) return(tags$p(fm_msg("picks.no_published_round_yet")))
-      selectInput(ns("round"), fm_known_message("Round"), all, selected = chosen() %||% s$round_id %||% unname(all[1]))
+      preferred <- intersect(c(chosen(), s$round_id, unname(all)), unname(all))[1]
+      selectInput(ns("round"), fm_known_message("Round"), all, selected = preferred)
     })
     observeEvent(input$round, {
       if (active() && !identical(chosen(), input$round)) chosen(input$round)
@@ -269,25 +315,25 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     })
     report <- reactive({ pick_report(c(current(), scoring()), calendar()) })
     output$results <- renderUI({
-      s <- current(); r <- report(); detail <- r$rounds[[target()]]
-      locked <- isTRUE(s$locked) && identical(s$round_id,target())
-      tagList(if (locked) {
-        played <- pick_field(detail$lines, "account")
-        missed <- Filter(function(m) !(m$account %in% played) && fm_time(m$joined) <= fm_time(s$deadline), s$members)
-        tagList(tags$h3(fm_msg("picks.round_results")), if (!length(played)) tags$p(fm_msg("picks.no_entries")),
-          lapply(detail$lines, function(line) {
-            labels <- vapply(line$players, function(id) s$pool[[id]]$name, character(1))
-            tags$p(tags$strong(line$label), " · ", if (is.finite(line$total)) line$total else "Pending",
-              tags$br(), paste(labels, ifelse(is.finite(line$points), line$points, "Pending"), collapse = ", "))
-          }), lapply(missed, function(m) tags$p(m$label, " · ", fm_known_message("No pick"))),
-          if (isTRUE(detail$final)) {
-            result <- fm_msg("picks.result", round=s$number, winners=paste(detail$winners, collapse=" & "),
-              points=detail$lines[[1]]$total)
-            tagList(tags$p(result), tags$button(type="button", class="btn btn-default",
-              onclick="const result=this.previousElementSibling.textContent; (navigator.clipboard?navigator.clipboard.writeText(result):Promise.reject()).catch(()=>window.prompt(this.textContent,result))",
-              fm_known_message("Copy result")))
-          } else if (length(played)) tags$p(fm_msg("picks.provisional_results_winner_pending")))
-      }, tags$h3(fm_msg("picks.season_standings")), uiOutput(ns("standings")))
+      s <- current()
+      req(identical(s$round_id, target()), s$required)
+      if (!isTRUE(s$locked)) return(tags$p(fm_msg("picks.private_until", date = fm_date_arg(s$deadline))))
+      detail <- report()$rounds[[target()]]
+      played <- pick_field(detail$lines, "account")
+      missed <- Filter(function(m) !(m$account %in% played) && fm_time(m$joined) <= fm_time(s$deadline), s$members)
+      tagList(tags$h3(fm_msg("picks.round_results")), if (!length(played)) tags$p(fm_msg("picks.no_entries")),
+        lapply(detail$lines, function(line) {
+          labels <- vapply(line$players, function(id) s$pool[[id]]$name, character(1))
+          tags$p(tags$strong(line$label), " · ", if (is.finite(line$total)) line$total else "Pending",
+            tags$br(), paste(labels, ifelse(is.finite(line$points), line$points, "Pending"), collapse = ", "))
+        }), lapply(missed, function(m) tags$p(m$label, " · ", fm_known_message("No pick"))),
+        if (isTRUE(detail$final)) {
+          result <- fm_msg("picks.result", round=s$number, winners=paste(detail$winners, collapse=" & "),
+            points=detail$lines[[1]]$total)
+          tagList(tags$p(result), tags$button(type="button", class="btn btn-default",
+            onclick="const result=this.previousElementSibling.textContent; (navigator.clipboard?navigator.clipboard.writeText(result):Promise.reject()).catch(()=>window.prompt(this.textContent,result))",
+            fm_known_message("Copy result")))
+        } else if (length(played)) tags$p(fm_msg("picks.provisional_results_winner_pending")))
     })
 
     output$standings <- renderUI({
@@ -320,7 +366,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     catalog_read <- factual_read_adapter(session, "get_championship_players", login, league, team,
       is_active = active, state_only = TRUE)
     catalog_state <- reactive({
-      req(active(), isTRUE(current()$admin), is.null(rule()$required))
+      req(section() == "config", admin(), is.null(rule()$required))
       catalog_read(login = login(), championship_id = league())
     })
     catalog <- resource_display_source(session, function() pick_catalog(catalog_state()))
@@ -413,6 +459,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       cmd <- input$command; action <- cmd$action; ctx <- req(visited())
       req(active(), identical(ctx,context()), !busy(), is.character(action), identical(cmd$stamp, stamp(action)))
       s <- current()
+      req(if (identical(action, "entry")) section() == "entry" else section() == "config" && admin())
       payload <- switch(action,
         default = { req(pick_count_valid(input$default_count)); list(count=input$default_count,previous=s$default_count,
           distinct_positions=isTRUE(input$default_positions),previous_positions=isTRUE(s$default_positions)) },

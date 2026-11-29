@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Game navigation (2026-11-29)
+
+Offline Chromium at 360 px exercised all four game sections. A manager could save picks and read the reveal time before the cutoff. A closed round showed saved entries and the result. The admin fixture changed defaults and published a round. The member fixture showed a disabled Configuration tile and stayed out of settings when sent a direct section request. Moving from a saved entry to the same round’s reveal screen added zero game reads.
+
+The dashboard browser check (`test_welcome_home_browser.cjs --games`) passed at 320, 390 and 1440 px, including desktop light and dark themes. It checked the game tile, heading, section button and floating navigation colors, scroll visibility and hit testing, keyboard navigation, and one refresh per deliberate press. Games shares the existing scroll listener and idle timer. The game rules and storage checks in `test_pick_round.R`, the bilingual catalogue and the offline lifecycle (14 checks and nine tabs) passed. The broader Welcome browser run stopped at its existing Home kickoff timestamp assertion. The game checks used synthetic accounts locally.
+
 ## Independent league transfers page (2026-11-29)
 
 The offline Shiny lifecycle passed 14 checks and rendered nine pages, including Market and League transfers. In Spanish, Chromium opened the new table from Home at 390 and 1440 px, found its sidebar link, followed the saved return shortcut and measured zero horizontal overflow. The transfer fixture counted zero history reads while inactive, one on entry and no further history read when the rival ledger supplied a classification. Saved-page tests passed.

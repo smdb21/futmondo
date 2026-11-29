@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Game navigation (2026-11-29)
+
+Pick of the Round opens a color-themed menu for standings, entries, revealed picks and game administration. The floating Games shortcut opens the directory from signed-in destination pages. [Game navigation](pick_of_the_round.md) · [Floating controls](page_preferences.md#floating-page-controls)
+
 ## Independent league transfers page (2026-11-29)
 
 Moved completed league transfers from Today’s market to a dedicated sidebar destination and Home tile. The saved-page preference and page-specific refresh migration was applied to the configured database. [Verification](data_review_results.md#independent-league-transfers-page-2026-11-29)

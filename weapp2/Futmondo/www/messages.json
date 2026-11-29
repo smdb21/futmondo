@@ -1,4 +1,24 @@
 {
+  "picks.make_picks": {
+    "en": "Make picks",
+    "es-ES": "Hacer mis elecciones"
+  },
+  "picks.other_picks": {
+    "en": "Other managers’ picks",
+    "es-ES": "Elecciones de otros mánagers"
+  },
+  "picks.configuration": {
+    "en": "Configuration",
+    "es-ES": "Configuración"
+  },
+  "picks.game_menu": {
+    "en": "Game menu",
+    "es-ES": "Menú del juego"
+  },
+  "picks.private_until": {
+    "en": "Other managers’ picks will appear after the round closes on {date}.",
+    "es-ES": "Las elecciones de otros mánagers se mostrarán al cierre de la jornada el {date}."
+  },
   "picks.position_setting": {
     "en": "Require a different primary position for every pick",
     "es-ES": "Exigir una posición principal distinta para cada elegido"

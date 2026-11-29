@@ -354,6 +354,7 @@ function(input, output, session) {
       lapply(seq_len(nrow(pages)), function(i) {
         p <- pages[i, ]
         tags$button(type = "button", class = "fm-home-tile", `data-fm-page` = p$tab,
+          `data-fm-game` = if (parent == "games") p$tab,
           tags$span(class = "fm-home-icon", icon(p$icon)),
           tags$span(class = "fm-home-tile-copy",
             tags$strong(fm_known_message(p$label), if (p$tab == "notifications") uiOutput("home_notification_badge", inline = TRUE)),

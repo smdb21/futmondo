@@ -160,3 +160,25 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
   .fm-home-icon { height: 24px; width: 24px; }
   .fm-home-tile-copy strong { font-size: 13px; overflow-wrap: normal; }
 }
+
+:root { --fm-picks-color: #d5b8ff; }
+:root[data-fm-theme="light"] { --fm-picks-color: #633396; }
+[data-fm-game="picks"], :root:has(.tab-pane.active[data-fm-game="picks"]) {
+  --fm-game-color: var(--fm-picks-color);
+}
+[data-fm-game], :root:has(.tab-pane.active[data-fm-game]) {
+  --fm-text: var(--fm-game-color);
+  --fm-accent: var(--fm-game-color);
+  --fm-muted: var(--fm-game-color);
+  color: var(--fm-game-color);
+}
+.fm-game-config-tile { display: grid; min-width: 0; }
+[data-fm-game] .fm-home-tile:disabled { opacity: .65; cursor: not-allowed; border-style: dashed; }
+[data-fm-game] .fm-home-grid { margin-bottom: 16px; }
+@media (max-width: 420px) {
+  .fm-page-actions > .btn { min-width: 0; padding-inline: 7px; gap: 4px; }
+  .fm-signed-in:not(:has(#shiny-tab-login.active)) .fm-page-actions {
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+}

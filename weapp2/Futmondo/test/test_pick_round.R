@@ -45,6 +45,7 @@ cat("PASS official totals, corrections, ties, missing scores, completeness\n")
 
 # Drive the actual module with a synthetic storage boundary, including in Chromium.
 run_game <- function(input, output, session) {
+  admin <- !identical(isolate(session$clientData$url_search), "?member")
   default_positions <- FALSE
   rules <- c(history$rounds,list(rule("r2",2,3)))
   entry <- NULL; reads <- reactiveVal(0L); writes <- list()
@@ -64,7 +65,7 @@ run_game <- function(input, output, session) {
     reads(isolate(reads()) + 1L)
     id <- args$p_round %||% "r2"; r <- Filter(function(x) x$round_id==id, rules)
     current <- if(length(r)) r[[1]] else list()
-    value <- c(current[c("round_id","number","required","deadline")],list(admin=TRUE,locked=id=="r1",default_positions=default_positions,
+    value <- c(current[c("round_id","number","required","deadline")],list(admin=admin,locked=id=="r1",default_positions=default_positions,
       distinct_positions=if(id=="r2") TRUE else isTRUE(current$distinct_positions),
       own=if(id=="r2") entry,pool=pool,rounds=rules,members=members,default_count=2L,
       scores=history$scores,entries=history$entries))
@@ -103,5 +104,5 @@ cat("PASS Home, Games summary and full game read counts\n")
 
 if (identical(Sys.getenv("PICK_BROWSER_FIXTURE"),"true")) {
   shiny::runApp(shinyApp(fluidPage(tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
-    picks_UI("game"),textOutput("reads")),run_game),host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)
+    tags$style(HTML(fm_theme_css())), includeCSS("www/home.css"), picks_UI("game"),textOutput("reads")),run_game),host="127.0.0.1",port=as.integer(Sys.getenv("PICK_FIXTURE_PORT","17953")),launch.browser=FALSE)
 }
