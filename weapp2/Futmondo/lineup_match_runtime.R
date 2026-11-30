@@ -132,6 +132,7 @@ get_lineup_match_details <- function(login, championship_id) {
      !all(vapply(c('account_id','championship_id','competition_id','season'),
        function(field)identical(calendar$scope[[field]],ctx[[field]]),logical(1))))stop('Incomplete source acquisition')
 
+  bridge <- get0('fm_worker_stat_round',mode='function',inherits=TRUE)
   refs <- lineup_match_rounds(rounds,now)
   fixtures <- calendar$matches$rows
   windows <- Filter(Negate(is.null),refs)
@@ -142,7 +143,10 @@ get_lineup_match_details <- function(login, championship_id) {
     if(!is.null(ref$group))selected <- selected & !is.na(kickoff) & kickoff>=ref$starts_at & kickoff<=ref$ends_at
     visible <- visible | selected
   }
-  fixtures <- fixtures[visible,,drop=FALSE]
+  game <- if (!is.null(bridge)) bridge('work',list(visible=as.list(fixtures$match_id[visible])))
+  changes <- if (isTRUE(game$open) || length(game$rounds)) stat_worker_calendar(rounds,game,ctx,saved,bridge) else list()
+  recovery <- names(Filter(function(x) isTRUE(x$recover),game$matches))
+  fixtures <- fixtures[visible | fixtures$match_id %in% recovery,,drop=FALSE]
   fixtures <- fixtures[!duplicated(fixtures$match_id)&!duplicated(fixtures$match_id,fromLast=TRUE),,drop=FALSE]
   prior <- saved('get_lineup_match_details',args,ctx)
   old <- prior$matches
@@ -159,7 +163,8 @@ get_lineup_match_details <- function(login, championship_id) {
     if(is.na(kickoff[i])||kickoff[i]>as.numeric(now)||!nzchar(row$home_id)||!nzchar(row$away_id))next
     # Revisit finished results for provider corrections, then reuse indefinitely
     # while the round remains visible. Retry incomplete results on later sweeps.
-    if(isTRUE(previous$has_stat_fields)&&isTRUE(previous$complete)&&identical(previous$status,'F')){
+    need_stats <- id %in% recovery && !isTRUE(previous$game_stats$complete)
+    if(!need_stats && isTRUE(previous$has_stat_fields)&&isTRUE(previous$complete)&&identical(previous$status,'F')){
       observed <- as.numeric(fm_time(previous$observed_at))
       if(observed>=kickoff[i]+48*3600&&!isTRUE(previous$refresh_incomplete))next
       due[i] <- observed+6*3600
@@ -180,6 +185,8 @@ get_lineup_match_details <- function(login, championship_id) {
       request_answer=structure(list(),names=character()))
     stamp <- attr(response,'observed_at') %||% now
     detail <- if(identical(response$status,'ok'))lineup_match_parse(response$answer$match,row,stamp)
+    game_stats <- if(!is.null(detail) && id %in% names(game$matches))
+      stat_match_counts(response$answer$match,game$matches[[id]]$category)
     previous <- result$matches[[id]]
     if(!is.null(detail)&&(!isTRUE(previous$complete)||isTRUE(detail$complete))){
       result$matches[[id]] <- detail
@@ -191,6 +198,27 @@ get_lineup_match_details <- function(login, championship_id) {
         result$matches[[id]] <- previous
       }
     }
+    # Fantasy-point coverage is independent of event coverage, especially for bench bookings.
+    if (!is.null(game_stats)) {
+      game_stats$observed_at <- pick_stamp(stamp)
+      game_stats$source_at <- detail$source_updated_at
+      result$matches[[id]]$game_stats <- game_stats
+    }
+  }
+  updates <- list()
+  for (id in intersect(names(result$matches),names(game$matches))) {
+    detail <- result$matches[[id]]
+    stats <- detail$game_stats
+    stored <- game$matches[[id]]$at
+    if (is.null(stats) || (!is.null(stored) && isTRUE(fm_time(stored)>=fm_time(stats$observed_at)))) next
+    source <- fm_time(stats$source_at)
+    updates[[id]] <- c(list(id=id,round=detail$round_id,kickoff=detail$kickoff,
+      observed_at=stats$observed_at,source_at=if(length(source) && !is.na(source)) pick_stamp(source)),
+      stats[c('players','complete','final')])
+  }
+  if (length(updates) || length(changes)) {
+    bridge('record',list(matches=unname(updates),calendar=unname(changes),
+      calendar_at=attr(rounds,'snapshot_observed_at')))
   }
   attr(result,'complete') <- all(vapply(fixtures$match_id[!is.na(kickoff)&kickoff<=as.numeric(now)],
     function(id)isTRUE(result$matches[[id]]$complete)&&!isTRUE(result$matches[[id]]$refresh_incomplete),logical(1)))
@@ -225,6 +253,7 @@ lineup_match_fetch <- function(auth,row,owner,current) {
       detail<-lineup_match_parse(answer$match,row,stamp)
       if(is.null(detail)||(!length(detail$home)&&!length(detail$away)&&!all(is.finite(detail$score))))
         stop('Missing match observation')
+      detail$stat_events <- stat_match_counts(answer$match)
       detail
     })
 }
@@ -247,9 +276,13 @@ lineup_match_store <- function(ctx,row,owner,detail=NULL) {
         value
       }))
   }
+  events <- detail$stat_events
+  detail$stat_events <- NULL
+  if (!is.null(events)) events$kickoff <- row$kickoff
   data<-c(scope,list(observed_at=rival_finance_stamp(detail$observed_at),
     valid_until=rival_finance_stamp(fm_time(lineup_match_expiry(detail))),
-    complete=isTRUE(detail$complete),payload=fm_worker_encode(detail)))
+    complete=isTRUE(detail$complete),payload=fm_worker_encode(detail),stat_events=events,
+    stat_source_at=if(length(events) && isTRUE(!is.na(fm_time(detail$source_updated_at)))) pick_stamp(detail$source_updated_at)))
   promises::then(fm_async_http(httr::modify_url(url,query=list(on_conflict=paste(names(scope),collapse=','))),
     'POST',fm_worker_json(data),c(headers,Prefer='resolution=merge-duplicates,return=minimal'),
     owner=owner,priority='interactive',timeout=8),function(response)TRUE)

@@ -1,0 +1,120 @@
+options(futmondo.offline=TRUE)
+suppressPackageStartupMessages(source("global.R"))
+side <- function(prefix) list(ps=lapply(1:13,function(i) list(p=list(`_id`=paste0(prefix,i)),s=list(
+  st=if(i<=11) "st" else if(i==12) "b" else "nc",
+  data=if(i<=12) list(goals=0L,goal_assist=0L,yellow_card=0L,red_card=0L)))))
+m <- list(st="F",h=side("h"),a=side("a"))
+m$h$ps[[1]]$s$data <- list(goals=2L,goal_assist=1L,yellow_card=2L,red_card=1L)
+m$a$ps[[12]]$s$data$yellow_card <- 1L
+for (i in 0:3) {
+  obs <- stat_match_counts(m,i)
+  stopifnot(obs$complete,sum(obs$players$h1[i+1],obs$players$a12[i+1])==c(2,1,4,7)[i+1],
+    obs$players$h13[i+1]==0)
+}
+m$h$ps[[2]]$s$data$goal_assist <- NULL
+stopifnot(!stat_match_counts(m,1)$complete,stat_match_counts(m,2)$complete)
+m$a$ps <- m$a$ps[-1]
+stopifnot(is.null(stat_match_counts(m,3)))
+cat("PASS known event totals, bench booking, explicit zeroes, missing counts and incomplete teams\n")
+
+ctx <- list(account_id="tester",championship_id="league",season="26",competition_id="comp",scoring_version="s")
+id <- "future"
+now <- Sys.time()
+kickoff <- pick_stamp(now+86400)
+calendar <- data.frame(round_id=id,round_number=1L,is_finished=FALSE,partially_played=FALSE,first_kickoff=kickoff)
+facts <- list(rows=data.frame(round_id=id,match_id="fixture",kickoff=kickoff),rounds=data.frame(round_id=id,complete=TRUE))
+attr(calendar,"fixture_calendar") <- list(status="ok",matches=facts,scope=ctx,valid_until=as.numeric(now+3600))
+attr(calendar,"catalog_complete") <- TRUE
+snapshot <- function(data) {
+  attr(data,"complete") <- TRUE
+  attr(data,"snapshot_observed_at") <- pick_stamp(now-5)
+  attr(data,"snapshot_valid_until") <- pick_stamp(now+3600)
+  data
+}
+calendar <- snapshot(calendar)
+catalog <- snapshot(data.frame(id=letters[1:5],name=c("Ana","Berta","Celia","Diana","Elena"),
+  teamId=c("home","away","home","away","home"),role="forward"))
+clubs <- snapshot(data.frame(teamId=c("home","away"),team=c("Real Madrid","Barcelona"),logo=""))
+reads <- 0L
+saved <- function(handler,...) {
+  reads <<- reads+1L
+  switch(handler,get_championship_players=catalog,get_real_clubs=clubs,stop("Unexpected read"))
+}
+opened <- NULL
+bridge <- function(action,data) {stopifnot(action=="open"); opened <<- data; list(ok=TRUE)}
+invisible(stat_worker_calendar(calendar,list(open=TRUE),ctx,saved,bridge))
+stopifnot(length(opened$pool)==5,opened$round==id,reads==2)
+invisible(stat_worker_calendar(calendar,list(open=FALSE,rounds=list(future=opened)),ctx,saved,bridge))
+stopifnot(reads==2)
+cat("PASS automatic publication from scoped saved observations, catalog read only when opening\n")
+
+# The rolling lineup window has moved on. One outstanding fixture brings the old
+# match back into the same worker lane. A lost database acknowledgement replays
+# the saved event projection on the next sweep without another source request.
+local({
+  e <- new.env(parent=globalenv())
+  handler <- attr(get_lineup_match_details,"worker_original")
+  environment(handler) <- e
+  at <- now-4*86400
+  fixture <- list(`_id`="m",st="F",h=list(`_id`="home",name="Home"),a=list(`_id`="away",name="Away"),
+    info=list(date=pick_stamp(at)))
+  games <- league_fixture_matches(list(list(`_id`="old",matches=list(fixture))))
+  old_round <- snapshot(data.frame(round_id="old",round_number=1L,is_finished=TRUE,partially_played=FALSE,
+    first_kickoff=pick_stamp(at)))
+  attr(old_round,"fixture_calendar") <- list(status="ok",matches=games,scope=ctx,valid_until=as.numeric(now+3600))
+  match <- list(`_id`="m",r=list(`_id`="old"),st="F",info=list(min=90),uAt=pick_stamp(now-5))
+  for (club in c("h","a")) {
+    players <- side(club)$ps
+    for(i in seq_along(players)) {
+      players[[i]]$p$name <- paste(club,i)
+      players[[i]]$s$po <- list(list(mode="stats",r="forward",p=0L))
+    }
+    match[[club]] <- list(id=list(`_id`=fixture[[club]]$`_id`),score=0,ps=players)
+  }
+  match$h$ps[[12]]$s$data$red_card <- 1L
+  requests <- 0L; records <- list(); prior <- NULL; ack <- FALSE
+  e$resource_context <- function(...) ctx
+  e$lineup_match_rounds <- function(...) list()
+  e$fm_worker_saved_resource <- function(handler,...) switch(handler,get_finished_rounds=old_round,get_lineup_match_details=prior)
+  e$fm_worker_stat_round <- function(action,data) {
+    if (action=="work") return(list(matches=if(!ack) list(m=list(category=2L,recover=TRUE))))
+    stopifnot(action=="record")
+    records[[length(records)+1L]] <<- data$matches
+    list(ok=ack)
+  }
+  e$mvp_api_answer <- function(...) {
+    requests <<- requests+1L
+    structure(list(status="ok",answer=list(match=match)),observed_at=now)
+  }
+  prior <- handler(NULL,"league")
+  prior <- fm_worker_decode(jsonlite::fromJSON(fm_worker_json(fm_worker_encode(prior)),simplifyVector=FALSE))
+  prior <- handler(NULL,"league")
+  stopifnot(length(records)==2L,requests==1L,records[[2]][[1]]$players$h12[3]==1L,
+    isTRUE(records[[2]][[1]]$complete),identical(records[[1]],records[[2]]))
+  ack <- TRUE
+  invisible(handler(NULL,"league"))
+  stopifnot(length(records)==2L,requests==1L)
+})
+cat("PASS old fixture recovery, lost-acknowledgement replay, no acquisition after settlement\n")
+
+if ("--browser" %in% commandArgs(TRUE)) {
+  ui <- fluidPage(fm_language_assets(),includeCSS("www/home.css"),includeScript("www/worker-state.js"),
+    stat_round_UI("game"),textOutput("reads"))
+  app <- shinyApp(ui,function(input,output,session) {
+    count <- reactiveVal(0L); ids <- character()
+    store <- function(name,args,owner) {
+      count(isolate(count())+1L)
+      if (name=="stat_change") {
+        ids <<- union(ids,pick_ids(args$p_data$players))
+        return(promises::promise_resolve(list(ok=TRUE)))
+      }
+      round <- list(id=id,category=0L,number=1L,kickoff=kickoff,required=4L,saved=length(ids),
+        mine=as.list(ids),closed=FALSE,reveal=length(ids)==4L,pool=opened$pool,names=list(a="Ana"))
+      promises::promise_resolve(list(enabled=TRUE,admin=TRUE,required=4L,round=round,upcoming=round,
+        rounds=list(round),entries=if(round$reveal) list(list(label="Rival",players=list(a=NULL)))))
+    }
+    stat_round_Server("game",function()"stats_round",function()ctx,function()calendar,store)
+    output$reads <- renderText(count())
+  })
+  runApp(app,host="127.0.0.1",port=as.integer(Sys.getenv("STAT_FIXTURE_PORT","17977")),launch.browser=FALSE)
+}

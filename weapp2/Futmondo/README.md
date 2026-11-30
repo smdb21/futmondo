@@ -1,5 +1,7 @@
 # LigaRadar
 
+Apply `scripts/migrations/20261130013616_stats_round.sql` after the league administration and Squad Duels migrations and before releasing the Shiny app and factual worker. The league administrator can then enable **Ronda de estadísticas** under Games. [Game rules and storage](docs/stats_round.md)
+
 Apply `scripts/migrations/20261129161105_league_administration.sql` before releasing the updated Shiny app. The existing `admin` environment variable identifies the super admin by login email. League ownership, transfer offers and Pick of the Round assignments are stored in PostgreSQL. Members see their league administrator under **Admin**. [League administration](docs/admin_module.md#league-administration)
 
 An R Shiny companion for inspecting players, squads, transfers, standings, league finances, official notifications, and historical results. Transactions are explicit manual actions.

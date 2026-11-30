@@ -367,8 +367,18 @@ fm_worker_run<-function(descriptor){
   saved<-fm_pipe_exchange(list(type='discovery_resource',descriptor=child))
   if(is.null(saved$value)||!isTRUE(saved$discovery_only))return(NULL)
   value<-fm_worker_decode(saved$value)
-  if(period_snapshot_matches(handler,context,value))value else NULL
+  if(!period_snapshot_matches(handler,context,value))return(NULL)
+  if(identical(descriptor$handler,'get_lineup_match_details')){
+   attr(value,'snapshot_observed_at')<-saved$observed_at
+   attr(value,'snapshot_valid_until')<-saved$valid_until
+  }
+  value
  }
+ env$fm_worker_stat_round<-function(action,data=list())
+  tryCatch(fm_pipe_exchange(list(type='stat_round',action=action,data=data)),error=function(e){
+   message('Stats Round database operation pending: ',action)
+   list()
+  })
  env$fm_worker_club_xi_request <- function()fm_pipe_exchange(list(type='club_xi_request'))$request
  env$fm_worker_club_xi <- function(fixture,players,clubs)
   fm_pipe_exchange(list(type='club_xi',fixture=fixture,players=players,clubs=clubs))

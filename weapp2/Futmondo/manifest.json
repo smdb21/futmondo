@@ -2237,6 +2237,15 @@
     }
   },
   "files": {
+    "Modules/Duels_Module.R": {
+      "checksum": "0012f7fc415971958bcda2ff5eb1808f"
+    },
+    "stat_round_runtime.R": {
+      "checksum": "2fbf1e02f39c04f6a74301c05449e356"
+    },
+    "Modules/Stats_Round_Module.R": {
+      "checksum": "f55954ba4ed76e5dcf3ad05375322393"
+    },
     "timezone_preferences.R": {
       "checksum": "b02e470de174f6f19a6d4008d9b87f37"
     },
@@ -2292,7 +2301,7 @@
       "checksum": "1bb9ed6b173db6df62caf9be6c52b6c3"
     },
     "global.R": {
-      "checksum": "1f91820d7b40a4c24a713b468b4ef2fa"
+      "checksum": "2a0930c5ed13193373cb86a3d02f6044"
     },
     "history_baseline_store.R": {
       "checksum": "fae2bbeb23335fe69729f675970cc655"
@@ -2310,7 +2319,7 @@
       "checksum": "6710dd8d36a7243e4cff684b6d93b51a"
     },
     "lineup_match_runtime.R": {
-      "checksum": "1935e446063bf7fce129b9b6896848f0"
+      "checksum": "06226dc02161355e7c1a52d88ad177bd"
     },
     "lineup_runtime.R": {
       "checksum": "e814e244d88f8ee9388a642a696b31fd"
@@ -2337,7 +2346,7 @@
       "checksum": "0367051e6d54e7fa6297653d0da87d4c"
     },
     "Modules/Login_Module.R": {
-      "checksum": "d898b9ba45408734d1891f481a82feed"
+      "checksum": "09b68d6850c813f869a8ded5cf81729d"
     },
     "Modules/Market_Module.R": {
       "checksum": "676429892e2008352ddce0a3a4a2e32b"
@@ -2346,7 +2355,7 @@
       "checksum": "b2d530199a3e8af20ef02e2f9bd40e43"
     },
     "Modules/Picks_Module.R": {
-      "checksum": "cc8ae1bc3978cd757207ead7b37d6a15"
+      "checksum": "2134aab96fccd41d8351b5a855dc5de8"
     },
     "Modules/Players_in_Championship_Module.R": {
       "checksum": "1350a3d807f5b9dba5150ba9668691c1"
@@ -2376,7 +2385,7 @@
       "checksum": "99b859171a08453d220abef588beb875"
     },
     "page_preferences.R": {
-      "checksum": "b7f7bcb3aae0415dccf9543ad3770c9d"
+      "checksum": "41f623a161d0d0c8c38cca4b5fc550b7"
     },
     "player_columns_to_hide.txt": {
       "checksum": "b37073ca56555c199582ecd6e09168e2"
@@ -2403,7 +2412,7 @@
       "checksum": "6941ec3d550551d6c41a20b6a4d2ff3e"
     },
     "server.R": {
-      "checksum": "c39ed4e67cac5ffe2c20c7de25263894"
+      "checksum": "0fdc252456ee8fbe108826c1dc197bd9"
     },
     "supabase_connector.R": {
       "checksum": "f49117c4a21dd8d417a32070c206f2cf"
@@ -2412,7 +2421,7 @@
       "checksum": "d27c0d69c8f1f25be0ca87f5a1912085"
     },
     "ui.R": {
-      "checksum": "569e36809dffe4196916d7c089401e39"
+      "checksum": "656095b80c407448a9f2cbc49b735888"
     },
     "utils.R": {
       "checksum": "b0cc5084b225aaec12a2c150edc1d4e1"
@@ -2430,7 +2439,7 @@
       "checksum": "a5cfc42c4bb5834985fc53e6fbfb5c3d"
     },
     "www/home.css": {
-      "checksum": "c8b7bf439b5cfe2dae51490890946788"
+      "checksum": "3e2a5985730d9608a22fcf042f35a2ac"
     },
     "www/home.js": {
       "checksum": "cedaed207263a6665f620d4a7bc2f3d6"
@@ -2490,7 +2499,7 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "5547b654ee57fec6212e8e4a70f870e4"
+      "checksum": "3e11864096e7a020d4e485df4df235c1"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

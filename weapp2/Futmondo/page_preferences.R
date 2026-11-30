@@ -2,15 +2,15 @@
 fm_navigation_pages <- function(is_admin = FALSE) {
   pages <- data.frame(
     tab = c("today", "league_transfers", "yourteam", "lineup", "players_in_championship", "rivals",
-      "classification", "plots", "round_mvps", "notifications", "games", "picks", "duels", "admin"),
+      "classification", "plots", "round_mvps", "notifications", "games", "picks", "duels", "stats_round", "admin"),
     label = c("Today's market", "League transfers", "My team", "Lineup", "Players", "Rivals",
-      "Classification", "Trends", "Round awards", "Notifications", "Games", "Pick of the Round", "Squad Duels", "Admin"),
+      "Classification", "Trends", "Round awards", "Notifications", "Games", "Pick of the Round", "Squad Duels", "Stats Round", "Admin"),
     icon = c("bolt", "right-left", "users", "futbol", "table", "users-viewfinder", "trophy",
-      "chart-column", "medal", "bell", "gamepad", "star", "people-arrows", "gears"),
+      "chart-column", "medal", "bell", "gamepad", "star", "people-arrows", "list-ol", "gears"),
     detail = c("Current market listings", "Completed signings and sales", "Squad and offers", "Formation and fixtures",
       "Compare league players", "Squads and finances", "Standings by round",
-      "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "Compare full squads by player points", "League administration"))
-  pages$parent <- ifelse(pages$tab %in% c("picks","duels"), "games", "login")
+      "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "Compare full squads by player points", "Pick players for goals, assists and cards", "League administration"))
+  pages$parent <- ifelse(pages$tab %in% c("picks","duels","stats_round"), "games", "login")
   pages
 }
 

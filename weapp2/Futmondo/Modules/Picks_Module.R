@@ -101,6 +101,29 @@ pick_role_option <- function(role, selected=FALSE) {
   tags$option(value=role, selected=if (selected) NA, `data-fm-msg`=key, fm_message_text(key))
 }
 
+pick_map_input <- function(ns, rows, display, saved, limit, mode, draft_key) {
+  tags$div(class="fm-pick-layout",
+        tags$details(class="fm-pick-geography", open=NA,
+          tags$summary(fm_msg("picks.club_map")), tags$div(class="fm-pick-map"),
+          tags$div(class="fm-pick-cluster", role="group", hidden=NA)),
+        tags$div(class="fm-pick-controls",
+          tags$div(class="fm-pick-filters",
+            tags$label(fm_msg("filter.club"), tags$select(class="fm-pick-club form-control",
+              tags$option(value="", `data-fm-msg`="picks.all_clubs", fm_message_text("picks.all_clubs")))),
+            tags$label(fm_msg("filter.position"), tags$select(class="fm-pick-role form-control",
+              disabled=if (mode %in% pick_roles) NA,
+              if (mode %in% pick_roles) pick_role_option(mode, TRUE) else tagList(
+                tags$option(value="", `data-fm-msg`="filter.positions_all", fm_message_text("filter.positions_all")),
+                lapply(pick_roles, pick_role_option))))),
+          selectizeInput(ns("players"), fm_msg("picks.your_players"),
+            setNames(rows$id, rows$name), selected=saved, multiple=TRUE,
+            options=c(pick_select_options(display), list(maxItems=limit,
+              mode="multi", plugins=list("remove_button"), pickSaved=as.list(saved),
+              placeholder=fm_message_text("picks.find_player"), draftKey=draft_key, onInitialize=I("function() { fmPickMap(this); }")))),
+          tags$p(class="fm-pick-empty", hidden=NA, role="status", fm_msg("picks.no_matching")),
+          uiOutput(ns("submit"))))
+}
+
 pick_positions_valid <- function(pool, ids) {
   positions <- vapply(pool[ids], function(p) fm_scalar(p$position, ""), character(1))
   all(positions %in% c("GK","DEF","MID","FWD")) && !anyDuplicated(positions)
@@ -536,26 +559,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
       if (isTRUE(s$locked)) return(tagList(info, tags$p(fm_msg("picks.entries_closed")),
         if (length(saved)) tags$div(fm_msg("picks.saved_entry"), named_players(saved))))
       rows <- published_rows()
-      tagList(info, tags$div(class="fm-pick-layout",
-        tags$details(class="fm-pick-geography", open=NA,
-          tags$summary(fm_msg("picks.club_map")), tags$div(class="fm-pick-map"),
-          tags$div(class="fm-pick-cluster", role="group", hidden=NA)),
-        tags$div(class="fm-pick-controls",
-          tags$div(class="fm-pick-filters",
-            tags$label(fm_msg("filter.club"), tags$select(class="fm-pick-club form-control",
-              tags$option(value="", `data-fm-msg`="picks.all_clubs", fm_message_text("picks.all_clubs")))),
-            tags$label(fm_msg("filter.position"), tags$select(class="fm-pick-role form-control",
-              disabled=if (mode %in% pick_roles) NA,
-              if (mode %in% pick_roles) pick_role_option(mode, TRUE) else tagList(
-                tags$option(value="", `data-fm-msg`="filter.positions_all", fm_message_text("filter.positions_all")),
-                lapply(pick_roles, pick_role_option))))),
-          selectizeInput(ns("players"), fm_msg("picks.your_players"),
-            setNames(rows$id, rows$name), selected=saved, multiple=TRUE,
-            options=c(pick_select_options(published_display()), list(maxItems=s$required,
-              mode="multi", plugins=list("remove_button"), pickSaved=as.list(saved),
-              placeholder=fm_message_text("picks.find_player"), draftKey=stamp("entry"), onInitialize=I("function() { fmPickMap(this); }")))),
-          tags$p(class="fm-pick-empty", hidden=NA, role="status", fm_msg("picks.no_matching")),
-          uiOutput(ns("submit")))))
+      tagList(info, pick_map_input(ns, rows, published_display(), saved, s$required, mode, stamp("entry")))
     })
     output$submit <- renderUI({
       s <- current(); req(section()=="entry", identical(s$round_id,target()), s$required, !isTRUE(s$locked))

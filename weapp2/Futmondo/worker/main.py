@@ -482,7 +482,7 @@ class Helper:
                     safe_diagnostic = isinstance(code, str) and (code in diagnostic_codes or re.fullmatch(
                         r'resource_parse_(?:http|network|parser|schema|read_budget|unknown)_(?:' + resources + r')(?:_[1-5][0-9]{2})?', code, flags=re.ASCII))
                     raise WorkerFailure(code if safe_timeout or safe_diagnostic else 'resource_parse')
-                if message.get('type') not in ('http', 'database', 'persist', 'resource', 'discovery_resource', 'progress', 'history_ack', 'clause_observation', 'club_xi_request', 'club_xi'):
+                if message.get('type') not in ('http', 'database', 'persist', 'resource', 'discovery_resource', 'progress', 'history_ack', 'clause_observation', 'club_xi_request', 'club_xi', 'stat_round'):
                     raise WorkerFailure('helper_protocol')
                 try:
                     response = await exchange(message)
@@ -790,6 +790,15 @@ class Worker:
             if ready:
                 self.progress_ready.add(owner)
             return {'ok': True, 'published': True}
+        if message['type'] == 'stat_round':
+            scope = job['descriptor']['context']
+            if job['descriptor']['handler'] != 'get_lineup_match_details' or message['action'] not in ('work', 'open', 'record'):
+                raise WorkerFailure('helper_protocol')
+            if any(scope.get(k) in (None, '', 'unknown') for k in ('competition_id', 'scoring_version', 'season')):
+                return {}
+            return await self.store.request('POST', 'rpc/stat_sync', json=dict(p_league=scope['championship_id'],
+                p_season=scope['season'], p_competition=scope['competition_id'], p_scoring=scope['scoring_version'],
+                p_action=message['action'], p_data=message['data']))
         if message['type'] in ('club_xi_request', 'club_xi'):
             descriptor = job['descriptor']
             if descriptor['handler'] != 'get_club_lineups' or descriptor['args'].get('manual_only') is not True:
@@ -831,7 +840,7 @@ class Worker:
                 raise WorkerFailure('resource_context')
             discovery = message['type'] == 'discovery_resource'
             match_snapshot = (discovery and job['descriptor']['handler'] == 'get_lineup_match_details'
-                              and descriptor.get('handler') in ('get_finished_rounds', 'get_lineup_match_details'))
+                              and descriptor.get('handler') in ('get_finished_rounds', 'get_lineup_match_details', 'get_championship_players', 'get_real_clubs'))
             xi_snapshot = (discovery and job['descriptor']['handler'] == 'get_club_lineups' and
                            descriptor.get('handler') in ('get_finished_rounds', 'get_club_lineups', 'get_championship_players'))
             # Player-only saved profiles can disambiguate a named footballer from the club roster.
@@ -876,7 +885,7 @@ class Worker:
                                 datetime.fromisoformat(manifest['observed_at'].replace('Z', '+00:00')).timestamp() > time.time()):
                             continue
                         return {'value': unpack_snapshot(manifest, item['chunks']),
-                                'observed_at': manifest['observed_at'], 'discovery_only': True}
+                                'observed_at': manifest['observed_at'], 'valid_until': manifest.get('valid_until'), 'discovery_only': True}
                     if datetime.fromisoformat(manifest['valid_until'].replace('Z', '+00:00')).timestamp() <= time.time():
                         continue
                     refresh_at = job.get('league_refresh_at')

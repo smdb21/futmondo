@@ -169,6 +169,13 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
 [data-fm-game="duels"], :root:has(.tab-pane.active[data-fm-game="duels"]) {
   --fm-game-color: var(--fm-duels-color);
 }
+[data-fm-game="stats_round"], :root:has(.tab-pane.active[data-fm-game="stats_round"]) {
+  --fm-game-color: #ffd384;
+}
+:root[data-fm-theme="light"] [data-fm-game="stats_round"],
+:root[data-fm-theme="light"]:has(.tab-pane.active[data-fm-game="stats_round"]) {
+  --fm-game-color: #754700;
+}
 [data-fm-game], :root:has(.tab-pane.active[data-fm-game]) {
   --fm-text: var(--fm-game-color);
   --fm-accent: var(--fm-game-color);
