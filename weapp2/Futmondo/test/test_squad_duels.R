@@ -67,16 +67,23 @@ view <- function(status,rounds=list(),team="a",now=instant) {
 stopifnot(grepl("has not been activated",message_html(view("never"))),
   grepl("is deactivated",message_html(view("disabled"))),
   grepl("2d 03h",message_html(view("enabled"))),
-  identical(view("enabled",list(draw))$rivals,c("Beta","Gamma")),
-  identical(view("enabled",list(draw),"b")$rivals,"Alpha"),
-  isTRUE(view("disabled",list(draw))$live), !view("enabled",list(draw),now=instant-1)$live,
+  identical(view("enabled",list(draw))$current$rivals,c("Beta","Gamma")),
+  identical(view("enabled",list(draw),"b")$current$rivals,"Alpha"),
+  !is.null(view("disabled",list(draw))$current), is.null(view("enabled",list(draw),now=instant-1)$current),
   grepl("did not participate|not in this draw",message_html(view("enabled",list(draw),"absent"))))
 # A skipped draw has no opponents. A future draw never displaces a live one.
 skip <- list(round_id="r2",pairs=list())
-upcoming <- draw; upcoming$kickoff <- instant+3600; upcoming$number <- 2L
-stopifnot(isTRUE(view("enabled",list(skip))$complete),
-  view("enabled",list(draw,upcoming))$number==1L)
-cat("PASS distinct activation states, kickoff boundary, countdown, one and two opponents, skipped and overlapping rounds\n")
+upcoming <- modifyList(draw,list(round_id="r2",kickoff=instant+3600,number=2L))
+overlap <- view("enabled",list(draw,upcoming))
+before <- view("enabled",list(draw))
+opens <- instant+27*3600
+stopifnot(is.null(view("enabled",list(skip))$upcoming),isTRUE(view("enabled",list(skip))$complete),
+  overlap$current$number==1L,overlap$upcoming$number==2L,isTRUE(overlap$upcoming$published),
+  identical(before$upcoming$opens,opens),grepl("1d 03h",message_html(before)),
+  grepl("awaiting publication",as.character(duel_summary_ui(before,opens))),
+  !grepl("until the round 2 draw",as.character(duel_summary_ui(before,opens))),
+  is.null(view("disabled",list(draw))$upcoming),is.null(view("never")$upcoming))
+cat("PASS draw opening 24 hours before kickoff, pending publication, overlapping live and future draws and paused games\n")
 testServer(function(input,output,session) {
   calls <- new.env()
   calls$reads <- 0L
@@ -142,16 +149,16 @@ if("--browser" %in% commandArgs(TRUE)) {
       enabled <- TRUE
       count_summary <- reactiveVal(0L)
       scenario <- sub("^\\?","",isolate(session$clientData$url_search) %||% "")
-      kickoff <- Sys.time()+switch(scenario,clock=51*3600+10,edge=4,-3600)
+      kickoff <- Sys.time()+switch(scenario,clock=51*3600+10,window=86400+5,edge=4,-3600)
       fixture_calendar <- data.frame(round_id="next",round_number=2L,is_finished=FALSE,first_kickoff=kickoff)
       attr(fixture_calendar,"fixture_calendar") <- list(status="ok",scope=scope,valid_until=as.numeric(Sys.time())+3600,
         matches=list(rounds=data.frame(round_id="next",complete=TRUE)))
       summary_store <- function(scope,owner) {
         count_summary(isolate(count_summary())+1L)
         live <- draw
-        live$kickoff <- kickoff
+        live$kickoff <- if (scenario=="clock") Sys.time()-3600 else kickoff
         promises::promise_resolve(list(status=if (scenario=="never") "never" else if(enabled) "enabled" else "disabled",
-          rounds=if (scenario %in% c("never","clock")) list() else list(live)))
+          rounds=if (scenario %in% c("never","window")) list() else list(live)))
       }
       store <- function(name,args,owner) {
         if (name=="duel_enable") {

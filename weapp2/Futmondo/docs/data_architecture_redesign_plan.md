@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Squad Duels draw availability · 2026-11-30
+
+The game summary tracks the next draw window and first kickoff alongside any ongoing duel. [Checks and timing](data_review_results.md#squad-duels-draw-availability--2026-11-30)
+
 ## Stats Round loading and league configuration · 2026-11-30
 
 The game opens from the signed-in league context and reads the saved role with its summary. League administrators can open Configuration while the game is inactive. [Verification](data_review_results.md#stats-round-loading-and-league-configuration--2026-11-30)

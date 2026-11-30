@@ -93,47 +93,62 @@ duel_summary_view <- function(saved, team, schedule, now=Sys.time()) {
   draws <- Filter(function(r) length(r$pairs)>0L, saved$rounds)
   times <- vapply(draws,function(r) as.numeric(fm_time(r$kickoff)),numeric(1))
   started <- which(times<=as.numeric(now))
-  if (length(started)) {
-    assigned <- started[vapply(draws[started],function(r) team %in% pick_ids(r$pairs),logical(1))]
-    if (length(assigned)) started <- assigned
-    draw <- draws[[started[which.max(times[started])]]]
-  } else if (length(times)) {
-    draw <- draws[[which.min(times)]]
-  } else {
-    draw <- NULL
-  }
-  if (!is.null(draw)) {
+  published <- function(draw) {
     rivals <- unlist(lapply(draw$pairs,function(pair) {
       ids <- pick_ids(pair)
       if (team %in% ids) setdiff(ids,team)
     }),use.names=FALSE)
-    return(list(status=saved$status,number=draw$number,kickoff=fm_time(draw$kickoff),
-      published=TRUE,live=length(started)>0L,rivals=unname(unlist(draw$teams[rivals],use.names=FALSE))))
+    list(number=draw$number,kickoff=fm_time(draw$kickoff),published=TRUE,
+      rivals=unname(unlist(draw$teams[rivals],use.names=FALSE)))
   }
-  if (saved$status!="enabled") return(list(status=saved$status))
-  next_rounds <- schedule$rows
+  view <- list(status=saved$status)
+  if (length(started)) {
+    assigned <- started[vapply(draws[started],function(r) team %in% pick_ids(r$pairs),logical(1))]
+    if (length(assigned)) started <- assigned
+    view$current <- published(draws[[started[which.max(times[started])]]])
+  }
+  future <- which(times>as.numeric(now))
+  if (length(future)) view$upcoming <- published(draws[[future[which.min(times[future])]]])
+  if (saved$status!="enabled") return(view)
+
+  scheduled <- schedule$rows
   skip <- vapply(saved$rounds,function(r) r$round_id,character(1))
-  next_rounds <- next_rounds[!next_rounds$id %in% skip & fm_time(next_rounds$kickoff)>now,,drop=FALSE]
-  if (!nrow(next_rounds)) return(list(status="enabled",complete=isTRUE(schedule$complete)))
-  next_round <- next_rounds[which.min(fm_time(next_rounds$kickoff)),]
-  list(status="enabled",number=next_round$number,kickoff=fm_time(next_round$kickoff),published=FALSE,live=FALSE)
+  scheduled <- scheduled[!scheduled$id %in% skip & fm_time(scheduled$kickoff)>now,,drop=FALSE]
+  view$complete <- isTRUE(schedule$complete)
+  if (nrow(scheduled)) {
+    row <- scheduled[which.min(fm_time(scheduled$kickoff)),,drop=FALSE]
+    kickoff <- fm_time(row$kickoff)
+    if (is.null(view$upcoming) || kickoff<view$upcoming$kickoff)
+      view$upcoming <- list(number=row$number,kickoff=kickoff,opens=kickoff-86400,published=FALSE)
+  }
+  view
 }
 
 duel_summary_ui <- function(view, now=Sys.time()) {
+  countdown <- function(key,round,deadline) tags$div(
+    tags$strong(fm_msg(key,round=round)), " ",
+    tags$span(class="fm-browser-countdown", `data-deadline`=as.numeric(deadline),
+      `data-server-now`=as.numeric(now),format_round_countdown(deadline,now)))
+  opponents <- function(draw) tags$div(switch(as.character(length(draw$rivals)),
+    "0"=fm_msg("duel.no_match"),
+    "1"=fm_msg("duel.against_one",team=draw$rivals[1]),
+    "2"=fm_msg("duel.against_two",first=draw$rivals[1],second=draw$rivals[2])))
+  upcoming <- view$upcoming
   content <- if (is.null(view)) fm_msg("ui.loading")
     else if (view$status=="error") fm_msg("duel.read_error")
     else tagList(
       if (view$status=="never") fm_msg("duel.never_enabled"),
       if (view$status=="disabled") fm_msg("duel.deactivated"),
-      if (!is.null(view$kickoff)) tagList(
-        tags$strong(fm_msg(if (view$live) "duel.live_round" else "duel.until_round", round=view$number)),
-        if (!view$live) tags$span(class="fm-browser-countdown", `data-deadline`=as.numeric(view$kickoff),
-          `data-server-now`=as.numeric(now), format_round_countdown(view$kickoff,now)),
-        if (view$published) tags$div(switch(as.character(length(view$rivals)),
-          "0"=fm_msg("duel.no_match"),
-          "1"=fm_msg("duel.against_one",team=view$rivals[1]),
-          "2"=fm_msg("duel.against_two",first=view$rivals[1],second=view$rivals[2])))
+      if (!is.null(view$current)) tags$div(
+        tags$strong(fm_msg("duel.live_round",round=view$current$number)),opponents(view$current)),
+      if (!is.null(upcoming)) tagList(
+        if (upcoming$published) tagList(
+          tags$strong(fm_msg("duel.draw_available",round=upcoming$number)),opponents(upcoming))
+        else if (upcoming$opens>now) countdown("duel.until_draw",upcoming$number,upcoming$opens)
+        else fm_msg("duel.draw_pending",round=upcoming$number),
+        countdown("duel.until_round",upcoming$number,upcoming$kickoff)
       ) else if (view$status=="enabled") fm_msg(if (isTRUE(view$complete)) "picks.no_upcoming" else "picks.unconfirmed"))
+
   tags$div(class="well well-sm fm-duel-summary",content)
 }
 
@@ -272,7 +287,6 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc,cal
       if (failure()) return(list(status="error"))
       saved <- summary_data()
       if (is.null(saved) || saved$status=="error") return(saved)
-      # The calendar is needed only before a draw has been published.
       now <- Sys.time()
       duel_summary_view(saved,team(),
         pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),
@@ -284,11 +298,15 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc,cal
     observe({
       req(ctx(),summary_access())
       view <- req(summary_view())
-      if (is.null(view$kickoff)) return()
       checked <- as.numeric(summary_data()$checked)
-      kickoff <- as.numeric(view$kickoff)
-      due <- if (view$published) checked+300 else max(checked+60,kickoff-86400)
-      if (!view$live) due <- min(due,kickoff)
+      due <- if (!is.null(view$current)) checked+300 else Inf
+      upcoming <- view$upcoming
+      if (!is.null(upcoming)) {
+        publication <- if (upcoming$published) checked+300
+          else if (as.numeric(upcoming$opens)>checked) as.numeric(upcoming$opens) else checked+60
+        due <- min(due,publication,as.numeric(upcoming$kickoff))
+      }
+      if (!is.finite(due)) return()
       remaining <- due-as.numeric(Sys.time())
       if (remaining>0) invalidateLater(min(.Machine$integer.max,ceiling(remaining*1000)),session)
       else summary_revision(isolate(summary_revision())+1L)

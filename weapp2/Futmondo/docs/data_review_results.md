@@ -1,5 +1,9 @@
 # Futmondo data review and implementation results
 
+## Squad Duels draw availability · 2026-11-30
+
+With the next verified kickoff 51 hours away, the new summary showed 27 hours to the draw and 51 hours to kickoff while displaying both opponents from the live round. The offline R checks covered skipped, paused, published and overlapping rounds. Chromium checked the English and Spanish rendering, the 320 px layout and the transition to pending publication at the draw window. Countdown ticks left the summary read count at one. Crossing the publication boundary triggered one further read. Both timers reuse the existing browser clock, durable calendar, saved pairings and page-level refresh schedule. The bilingual catalogue passed. Game timing checks used synthetic fixtures.
+
 ## Stats Round loading and league configuration · 2026-11-30
 
 The page previously waited for Pick of the Round’s session visit to succeed before issuing its first game read. A missing acknowledgement left the summary at “Cargando…” and the administrator tile empty. A read-only production check found a recent Stats Round visitor with a persisted, readable league administrator membership. The game now uses the selected account, league and season to read its summary and role together. The database continues to enforce read and write permissions.
