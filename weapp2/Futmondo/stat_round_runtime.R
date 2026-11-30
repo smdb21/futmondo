@@ -26,7 +26,7 @@ stat_match_counts <- function(match, category=NULL) {
       missed <- values[["penalty_missed"]]
       own <- values[["own_goals"]]
       conceded <- values[["penalty_conceded"]]
-      adverse <- 4*own + 3*direct + yellows + 3*conceded + missed
+      adverse <- 4*own + 3*direct + yellows + 3*conceded + 2*missed
       unname(c(values["goals"],values["goal_assist"],adverse,sum(values[1:4]),missed,own,conceded,direct,yellows))
     }),ids)
   }

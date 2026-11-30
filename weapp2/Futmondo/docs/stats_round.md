@@ -8,14 +8,14 @@ The league administrator enables the game and sets the number of players per man
 |---|---|
 | 1 | 1 per goal |
 | 2 | 1 per assist |
-| 3 | 4 per own goal, 3 per straight red, 3 per penalty conceded, 1 per yellow and 1 per missed penalty |
+| 3 | 4 per own goal, 3 per straight red, 3 per penalty conceded, 2 per missed penalty and 1 per yellow |
 | 4 | 1 per goal, assist, yellow card or red card |
 
 Use the map, club filter, primary position or player search to choose from the championship. Several managers can pick the same player. **Save and lock** shows how many players will be added. Each saved pick is permanent for the round. A manager may return before first kickoff to fill any remaining slots.
 
 Filling every slot reveals other managers’ saved choices, including partial entries. Refresh shows additional saves. The first kickoff closes selection and reveals all saved entries to league members. A manager who saves two of four players earns the points from those two players. The results show each contribution and the entry total. Season standings accumulate scored entries, mark unresolved entries as pending, and share ranks for equal scores.
 
-In round three the defender earns three points for conceding a penalty even if the taker misses. The taker earns one point for the miss. Two yellows leading to a dismissal earn two points. An own goal, a straight red, three yellows, a penalty conceded and a missed penalty add up to 14 points.
+In round three the defender earns three points for conceding a penalty even if the taker misses. The taker earns two points for the miss. Two yellows leading to a dismissal earn two points. An own goal, a straight red, three yellows, a penalty conceded and a missed penalty add up to 15 points.
 
 ## Storage and acquisition
 

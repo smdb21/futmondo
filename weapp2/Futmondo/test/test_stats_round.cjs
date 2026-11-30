@@ -8,7 +8,10 @@ const {PGlite} = require('@electric-sql/pglite');
   const rpc = async (sql,args) => (await query('select '+sql+' as value',args))[0].value;
   try {
     await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
-    await db.exec(fs.readFileSync('scripts/schema.sql','utf8'));
+    const schema=fs.readFileSync('scripts/schema.sql','utf8');
+    const upgrade=fs.readFileSync('scripts/migrations/20261130021031_stats_round_taker_penalty.sql','utf8');
+    assert.ok(schema.includes(upgrade));
+    await db.exec(schema.replace(upgrade,''));
     await db.exec('set role service_role');
     const ctx = {league:{season:'26',competition_id:'comp',scoring_version:'s'}};
     await query("insert into worker_accounts(account_id,verified_leagues) values ('owner',$1),('rival',$1),('viewer',$1)",[ctx]);
@@ -73,18 +76,25 @@ const {PGlite} = require('@electric-sql/pglite');
       assert.equal((await read('viewer','results',round)).entries[0].points,null);
       await sync('record',{matches:[match(round,'delayed'+round,{})]});
       if (i===3) {
-        await sync('record',{matches:[match(round,'m'+round,{a:[2,1,4,7]},future)]});
         assert.equal((await read('viewer','results',round)).entries[0].points,14);
+        await db.exec('reset role');
+        await db.exec(upgrade);
+        await db.exec('set role service_role');
+        assert.equal((await read('viewer','results',round)).entries[0].points,15);
+        // Replaying a previous worker's +1 subtotal must still produce +2 per miss.
+        await sync('record',{matches:[match(round,'m'+round,stats,future)]});
+        await sync('record',{matches:[match(round,'m'+round,{a:[2,1,4,7]},future)]});
+        assert.equal((await read('viewer','results',round)).entries[0].points,15);
       }
       result = await read('viewer','results',round);
-      for(const e of result.entries) assert.equal(e.points,[2,1,14,7,2][i-1]);
+      for(const e of result.entries) assert.equal(e.points,[2,1,15,7,2][i-1]);
     }
     await query("insert into lineup_match_details(account_id,championship_id,competition_id,season,scoring_version,round_id,match_id,observed_at,valid_until,complete,payload,stat_events) values ('owner','league','comp','26','s','5','m5',$1,$1,true,'{}',$2)",[future,
       {kickoff:now,final:true,players:{a:[3,1,4,8]}}]);
     await sync('record',{matches:[match('5','m5',{a:[2,1,4,7]})]});
     const start=performance.now();
     const standings=await read('viewer','standings');
-    assert.deepEqual(standings.standings.map(x=>[x.rank,x.points]),[[1,27],[1,27],[3,0]]);
+    assert.deepEqual(standings.standings.map(x=>[x.rank,x.points]),[[1,28],[1,28],[3,0]]);
     assert.equal(standings.round,null);
     console.log('PASS 5-round rotation, incremental saves, privacy, partial scoring, delayed fixtures, corrections, shared ranks.');
     console.log('Season read:',Math.round(performance.now()-start),'ms;',JSON.stringify(standings).length,'bytes.');

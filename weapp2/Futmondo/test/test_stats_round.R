@@ -8,13 +8,15 @@ m$h$ps[[1]]$s$data <- list(goals=2L,goal_assist=1L,yellow_card=1L,red_card=1L,at
 m$a$ps[[12]]$s$data$yellow_card <- 2L
 for (i in 0:3) {
   obs <- stat_match_counts(m,i)
-  stopifnot(obs$complete,sum(obs$players$h1[i+1],obs$players$a12[i+1])==c(2,1,14,7)[i+1],
+  stopifnot(obs$complete,sum(obs$players$h1[i+1],obs$players$a12[i+1])==c(2,1,15,7)[i+1],
     obs$players$h13[i+1]==0)
 }
+m$h$ps[[1]]$s$data$penalty_missed <- 2L
+stopifnot(stat_match_counts(m,2)$players$h1[3]==15L)
 m$h$ps[[1]]$s$data$penalty_missed <- 1L
-stopifnot(stat_match_counts(m,2)$players$h1[3]==12L)
+stopifnot(stat_match_counts(m,2)$players$h1[3]==13L)
 m$h$ps[[1]]$s$data$att_pen_miss <- NULL
-stopifnot(stat_match_counts(m,2)$players$h1[3]==12L)
+stopifnot(stat_match_counts(m,2)$players$h1[3]==13L)
 m$h$ps[[1]]$s$data$penalty_missed <- NULL
 stopifnot(!stat_match_counts(m,2)$complete,stat_match_counts(m,3)$complete)
 m$h$ps[[1]]$s$data$att_pen_miss <- 1L
