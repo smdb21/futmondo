@@ -1,5 +1,19 @@
 # Futmondo data review and implementation results
 
+## Stats Round production database rollout · 2026-11-30 UTC
+
+Production Supabase recorded these migrations in order. The base migration enabled row-level security on all four game tables and added `stats_round` to the saved-page constraint. Both scoring triggers were enabled.
+
+| Migration | Production version |
+|---|---|
+| `stats_round` | `20261130043626` |
+| `stats_round_weighted_events` | `20261130043636` |
+| `stats_round_taker_penalty` | `20261130043644` |
+
+A service-role transaction saved and read back the game as the last page. The synthetic league owner received configuration access and saved settings. A regular member received a permission denial for the same change. A new league defaulted to disabled with four picks. The round results RPC returned two points for a taker with one missed penalty, both for the player and for the entry. The transaction rolled back, and a separate read confirmed removal of its accounts, preference and settings. The app’s production PostgREST route returned HTTP 200 with the expected permission denial for an unenrolled synthetic account.
+
+Verification used database calls and one HTTP read. It issued no Futmondo requests and activated no real leagues. This release record changes no runtime behavior. A signed-in browser check using the reporting manager’s account was outside this verification.
+
 ## Sign-in banner translation (2026-11-29)
 
 The offline Chromium test selected Spanish before sign-in at 320 px and delayed the league response past five seconds. It verified the complete Spanish caption including “Aún cargando los datos de LigaRadar...”, then switched to English and checked both sentences while the same request was pending. Startup completed at 320 and 1440 px with zero external HTTP attempts. The bilingual catalogue passed for 1,576 message pairs, the browser language checks passed, and the offline Shiny lifecycle passed 14 checks plus nine tabs.

@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Stats Round production database rollout · 2026-11-30 UTC
+
+All three game migrations are live. Production verification covered saved-page persistence, league-owner configuration, regular-member restrictions, the disabled four-pick default and the two-point taker award. [Migration versions and checks](data_review_results.md#stats-round-production-database-rollout--2026-11-30-utc)
+
 ## Sign-in banner translation (2026-11-29)
 
 The Home startup banner uses the shared English and Spanish catalogue for league and market loading, the slow-loading notice and startup outcomes. The short Spanish notice reads “Aún cargando los datos de LigaRadar...”. [Login behavior](login_module.md#public-welcome-and-signed-in-home-2026-11-25)
