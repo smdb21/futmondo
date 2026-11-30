@@ -928,9 +928,9 @@ async function appChecks(browser) {
     const english = 'Signed in. Loading your leagues…';
     await caption.getByText(width === 320 ? spanish : english, {exact: true}).waitFor();
     if (width === 320) {
-      await caption.getByText('Todavía se están cargando los datos de LigaRadar…', {exact: true}).waitFor();
+      await caption.getByText('Aún cargando los datos de LigaRadar...', {exact: true}).waitFor();
       assert.equal((await caption.innerText()).replace(/\s+/g, ' ').trim(),
-        spanish + ' Todavía se están cargando los datos de LigaRadar…');
+        spanish + ' Aún cargando los datos de LigaRadar...');
       await chooseLanguage(control, 'en');
       assert.equal((await caption.innerText()).replace(/\s+/g, ' ').trim(),
         english + ' Still loading data from LigaRadar…');

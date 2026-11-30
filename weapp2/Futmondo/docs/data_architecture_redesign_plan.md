@@ -2,7 +2,7 @@
 
 ## Sign-in banner translation (2026-11-29)
 
-The Home startup banner uses the shared English and Spanish catalogue for league and market loading, the slow-loading notice and startup outcomes. [Login behavior](login_module.md#public-welcome-and-signed-in-home-2026-11-25)
+The Home startup banner uses the shared English and Spanish catalogue for league and market loading, the slow-loading notice and startup outcomes. The short Spanish notice reads “Aún cargando los datos de LigaRadar...”. [Login behavior](login_module.md#public-welcome-and-signed-in-home-2026-11-25)
 
 ## League ownership and round administrators (2026-11-29)
 

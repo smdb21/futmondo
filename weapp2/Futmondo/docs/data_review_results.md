@@ -2,7 +2,7 @@
 
 ## Sign-in banner translation (2026-11-29)
 
-The offline Chromium test selected Spanish before sign-in at 320 px and delayed the league response past five seconds. It verified the complete Spanish caption, then switched to English and checked both sentences while the same request was pending. Startup completed at 320 and 1440 px with zero external HTTP attempts. The bilingual catalogue passed for 1,576 message pairs, the browser language checks passed, and the offline Shiny lifecycle passed 14 checks plus nine tabs.
+The offline Chromium test selected Spanish before sign-in at 320 px and delayed the league response past five seconds. It verified the complete Spanish caption including “Aún cargando los datos de LigaRadar...”, then switched to English and checked both sentences while the same request was pending. Startup completed at 320 and 1440 px with zero external HTTP attempts. The bilingual catalogue passed for 1,576 message pairs, the browser language checks passed, and the offline Shiny lifecycle passed 14 checks plus nine tabs.
 
 The banner reuses the existing slow-loading timer and client-side translation updates. The change adds five catalogue entries and no API calls, database reads or reactive inputs. Verification used synthetic accounts locally.
 

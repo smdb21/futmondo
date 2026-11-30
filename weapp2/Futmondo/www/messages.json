@@ -669,7 +669,7 @@
   },
   "startup.still_loading": {
     "en": "Still loading data from LigaRadar…",
-    "es-ES": "Todavía se están cargando los datos de LigaRadar…"
+    "es-ES": "Aún cargando los datos de LigaRadar..."
   },
   "startup.empty": {
     "en": "Signed in. No supported leagues are available.",
