@@ -148,25 +148,39 @@ duel_summary_ui <- function(view, now=Sys.time()) {
 duels_UI <- function(id) {
   ns <- NS(id)
   section_tile <- function(value, glyph, label) {
-    tags$label(class="fm-home-tile",
+    tags$label(class="fm-home-tile", `data-section`=value,
       tags$input(type="radio", name=ns("mode"), value=value,
         checked=if (value=="mine") "checked", class="sr-only"),
       game_tile_label(glyph, label))
   }
-  tagList(
-    uiOutput(ns("summary")),
-    tags$div(id=ns("mode"), class="shiny-input-radiogroup", role="radiogroup",
-      `aria-label`=fm_message_text("duel.title"), `data-fm-aria-label`="duel.title",
-      tags$div(class="shiny-options-group fm-home-grid fm-duel-sections",
-        section_tile("mine","people-arrows","duel.mine"),
-        section_tile("league","users","duel.league"),
-        section_tile("standings","trophy","picks.season_standings"),
-        conditionalPanel("output.can_manage === 'TRUE'", ns=ns, class="fm-game-config-tile",
-          section_tile("admin","gear","nav.admin")))),
-    conditionalPanel("output.section === 'admin'", ns=ns, class="fm-duel-settings",
-      uiOutput(ns("setting"))),
-    conditionalPanel("output.section !== 'admin'", ns=ns,
-      uiOutput(ns("rounds")), uiOutput(ns("opponents")), uiOutput(ns("detail"))))
+  tags$div(class="fm-game-page", `data-fm-game`="duels", `data-fm-section-output`=ns("open_section"),
+    fm_game_navigation_assets(),
+    tags$div(class="fm-game-menu",
+      uiOutput(ns("summary")),
+      tags$div(id=ns("mode"), class="shiny-input-radiogroup", role="radiogroup",
+        `aria-label`=fm_message_text("duel.title"), `data-fm-aria-label`="duel.title",
+        `data-open`=ns("open_tile"),
+        # Selecting the already checked radio still opens its section from the phone menu.
+        onclick="const section = this.closest('.fm-game-page').dataset.fmSection || 'menu';
+          if (event.target.type === 'radio' && section === 'menu') {
+            Shiny.setInputValue(this.dataset.open, event.target.value, {priority: 'event'});
+          }",
+        onkeydown="if (event.target.type === 'radio' && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          if (!event.repeat) event.target.click();
+        }",
+        tags$div(class="shiny-options-group fm-home-grid fm-duel-sections",
+          section_tile("mine","people-arrows","duel.mine"),
+          section_tile("league","users","duel.league"),
+          section_tile("standings","trophy","picks.season_standings"),
+          conditionalPanel("output.can_manage === 'TRUE'", ns=ns, class="fm-game-config-tile",
+            section_tile("admin","gear","nav.admin"))))),
+    tags$div(class="fm-game-detail",
+      fm_game_back_button(ns),
+      conditionalPanel("output.section === 'admin'", ns=ns, class="fm-duel-settings",
+        uiOutput(ns("setting"))),
+      conditionalPanel("output.section !== 'admin'", ns=ns,
+        uiOutput(ns("rounds")), uiOutput(ns("opponents")), uiOutput(ns("detail")))))
 }
 
 # The activation button can use the exact snapshots already hydrated by the factual reader.
@@ -211,13 +225,20 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc,cal
     failure <- reactiveVal(FALSE)
     bump <- function() rev(isolate(rev())+1L)
     mode <- reactiveVal("mine")
-    observeEvent(input$mode,{
-      if (input$mode %in% c("mine","league","standings") ||
-          (identical(input$mode,"admin") && can_manage())) mode(input$mode)
+    section_open <- reactiveVal(FALSE)
+    allowed_mode <- function(value) length(value)==1L && is.character(value) &&
+      (value %in% c("mine","league","standings") || (identical(value,"admin") && can_manage()))
+    observeEvent(input$mode,{ if (allowed_mode(input$mode)) mode(input$mode) })
+    observeEvent(input$open_tile,{
+      req(identical(page(),"duels"), allowed_mode(input$open_tile))
+      mode(input$open_tile)
+      section_open(TRUE)
     })
+    observeEvent(input$back, section_open(FALSE))
     observeEvent(page(),{
       if(identical(page(),"duels")) {
         mode("mine")
+        section_open(FALSE)
         updateRadioButtons(session,"mode",selected="mine")
       }
     },priority=110)
@@ -312,9 +333,12 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc,cal
     can_manage <- reactive(identical(page(),"duels") && isTRUE(state()$admin))
     output$section <- renderText(mode())
     outputOptions(output,"section",suspendWhenHidden=FALSE)
+    output$open_section <- renderText(if (section_open()) mode() else "menu")
+    outputOptions(output,"open_section",suspendWhenHidden=FALSE)
     observeEvent(state(), {
       if (mode()=="admin" && !can_manage() && !failure()) {
         mode("mine")
+        section_open(FALSE)
         updateRadioButtons(session,"mode",selected="mine")
       }
     })

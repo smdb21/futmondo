@@ -2,7 +2,9 @@
 
 Both password login and remembered login open Home. The dashboard tab `login` presents Welcome to visitors and Home to signed-in users. Home shows the active league selector, team, round, balance and squad size. The **Games** shortcut opens a second grid with the same responsive tiles. **Pick of the Round** is its first game. After a game visit, Home offers **Continue to Games**. Opening the directory preserves the last saved destination. The first three Home shortcuts are **Lineup**, **My team** and **Today's market**. Account settings contains display timezone, factual sync preferences and logout. The page controls adapt to the screen size and the Home control remains reachable with the sidebar collapsed. Admin appears for all signed-in users. The server checks each league or site privilege before displaying its controls and when handling a change.
 
-At viewport widths of 768 px and above, Home, the Games directory and each game’s section menu align their navigation tiles in three equal columns. They share a centered grid area capped at 1024 px including its side padding. Smaller screens use two columns.
+At viewport widths of 768 px and above, Home, the Games directory and each game’s section menu align their navigation tiles in three equal columns. They share a centered area capped at 1024 px including its side padding. Selecting a section keeps the game summary and tiles in view and displays the section below them across the grid width. Another tile switches sections directly.
+
+On phones the game menu uses two columns. Selecting a tile opens a dedicated section view. **Game menu** returns to that game’s summary and tiles and restores keyboard focus to the tile. Resizing the window keeps the current selection.
 
 <a id="floating-home-and-refresh-controls"></a>
 

@@ -208,10 +208,42 @@ async function verifyGameTileWidths(page, width) {
     const game = page.locator('#shiny-tab-' + id + '.active');
     if (id === 'stats_round') await game.locator('[data-section="config"]').waitFor();
     await measure(game, id, desktopWidth);
+    const menu = game.locator('.fm-game-menu');
+    const tile = menu.locator('[data-section="' + (id === 'duels' ? 'mine' : 'instructions') + '"]');
+    const detail = game.locator('.fm-game-detail');
+    const back = detail.getByRole('button', {name:'Game menu',exact:true});
+    const gridEdges = await menu.locator('.fm-home-tile:visible').evaluateAll(tiles => {
+      const rects = tiles.map(tile => tile.getBoundingClientRect());
+      return [Math.min(...rects.map(r => r.left)), Math.max(...rects.map(r => r.right))];
+    });
+    await tile.click();
+    await detail.waitFor();
+    if (width < 768) {
+      await back.waitFor();
+      assert.equal(await menu.isVisible(), false, id + ' phone section replaces its menu');
+      await page.waitForFunction(() => document.activeElement.matches('.fm-game-back'));
+      await back.press('Enter');
+      await tile.waitFor();
+      assert.equal(await detail.isVisible(), false, id + ' returns to its own menu');
+      await page.waitForFunction(el => el.contains(document.activeElement), await tile.elementHandle());
+    } else {
+      assert.ok(await tile.isVisible(), id + ' retains its desktop menu');
+      assert.equal(await back.isVisible(), false);
+      const grid = await menu.locator('.fm-home-grid').boundingBox();
+      const area = await detail.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {top:rect.top, left:rect.left + parseFloat(style.paddingLeft),
+          right:rect.right - parseFloat(style.paddingRight)};
+      });
+      assert.ok(area.top >= grid.y + grid.height - 1, id + ' section is below the tiles');
+      assert.ok(Math.abs(area.left - gridEdges[0]) < 1 && Math.abs(area.right - gridEdges[1]) < 1,
+        id + ' section lines up with both outside tile edges');
+    }
     await page.locator('#open_welcome').click();
     await openGames.click();
   }
-  console.log('PASS', width, 'px,', columns, 'columns in Home, Games and all three game menus;',
+  console.log('PASS', width, 'px,', columns, 'columns, all three game menus and section layouts;',
     'Home tile', homeWidth, 'px');
 }
 

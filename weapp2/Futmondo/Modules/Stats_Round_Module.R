@@ -4,15 +4,18 @@ stat_category <- function(value) {
 
 stat_round_UI <- function(id) {
   ns <- NS(id)
-  tags$div(`data-fm-game`="stats_round",
+  tags$div(class="fm-game-page", `data-fm-game`="stats_round", `data-fm-section-output`=ns("section"),
+    fm_game_navigation_assets(),
     htmltools::htmlDependency("fm-pick-picker","1.0.0",src=normalizePath("www/pick-picker"),
       script="pick-picker.js",stylesheet="pick-picker.css"),
-    uiOutput(ns("summary")),
-    tags$nav(class="fm-home-grid",`aria-label`=fm_message_text("stat.title"),`data-fm-aria-label`="stat.title",
-      pick_section_tile(ns,"entry","star","picks.make_picks"),pick_section_tile(ns,"results","users","picks.other_picks"),
-      pick_section_tile(ns,"standings","trophy","picks.season_standings"),
-      pick_section_tile(ns,"instructions","book-open","picks.instructions"),uiOutput(ns("admin_tile"),class="fm-game-config-tile")),
-    uiOutput(ns("notice")),uiOutput(ns("body")))
+    tags$div(class="fm-game-menu", uiOutput(ns("summary")),
+      tags$nav(class="fm-home-grid",`aria-label`=fm_message_text("stat.title"),`data-fm-aria-label`="stat.title",
+        pick_section_tile(ns,"entry","star","picks.make_picks"),pick_section_tile(ns,"results","users","picks.other_picks"),
+        pick_section_tile(ns,"standings","trophy","picks.season_standings"),
+        pick_section_tile(ns,"instructions","book-open","picks.instructions"),uiOutput(ns("admin_tile"),class="fm-game-config-tile"))),
+    uiOutput(ns("notice")),
+    conditionalPanel("output.section && output.section !== 'menu'", ns=ns, class="fm-game-detail",
+      fm_game_back_button(ns),uiOutput(ns("body"))))
 }
 
 stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=function() NULL,retry_enrollment=NULL) {
@@ -43,27 +46,43 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
     },priority=100,ignoreNULL=FALSE)
     observeEvent(input$open_section,{
       dest <- input$open_section
-      req(active(),dest %in% c("entry","results","standings","instructions","config"))
+      req(active(),scope(),dest %in% c("entry","results","standings","instructions","config"))
       if (dest=="config") req(isTRUE(state()$admin))
       chosen(NULL); mode(dest); notice(NULL)
     })
+    observeEvent(input$back,{ mode("menu"); chosen(NULL) })
+    output$section <- renderText(mode())
+    outputOptions(output,"section",suspendWhenHidden=FALSE)
     projection <- reactive(if(mode() %in% c("entry","results","standings")) mode() else "menu")
     observe({
       args <- req(scope())
       confirmed <- identical(args,rpc_scope(isolate(enrolled())))
       view <- projection()
       round <- chosen()
-      revision()
+      request_revision <- revision()
       generation <<- generation+1L
       ticket <- generation
+      # Every successful detail response already contains the menu summary and role.
+      saved <- isolate(state())
+      if (view=="menu" && !is.null(saved) && is.null(saved$error) &&
+          identical(saved$revision,request_revision)) {
+        if (saved$view!="menu") {
+          saved[c("round","rounds","entries","standings")] <- NULL
+          saved$view <- "menu"
+          state(saved)
+        }
+        return()
+      }
       current <- function() !session$isClosed() && active() && ticket==generation && identical(isolate(scope()),args)
       accept <- function(v) {
         if (current()) {
           v$check_after_visit <- !confirmed && (identical(v$error,"permission") ||
             (is.null(v$error) && !isTRUE(v$admin)))
           v$view <- view
+          v$revision <- request_revision
           v$checked <- Sys.time()
           state(v)
+          if (is.null(v$error) && !isTRUE(v$admin) && isolate(mode())=="config") mode("menu")
         }
         NULL
       }
@@ -133,6 +152,8 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
       if (view=="menu") return(NULL)
       if (view=="instructions") return(tags$section(tags$h3(fm_msg("picks.instructions")),
         lapply(c("stat.rules_cycle","stat.rules_save","stat.rules_reveal","stat.rules_score"),function(k) tags$p(fm_msg(k)))))
+      if (!is.null(state()$error)) return(fm_msg(
+        if (identical(state()$error,"permission")) "stat.membership" else "stat.read_error"))
       s <- current()
       if (view=="config") {
         req(s$admin)

@@ -30,7 +30,7 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
   padding-block: clamp(14px, 3.5vw, 42px);
 }
 @media (min-width: 768px) {
-  .fm-home, #game_destinations, [data-fm-game] .fm-home-grid {
+  .fm-home, #game_destinations, .fm-game-page {
     max-width: 1024px;
     margin-inline: auto;
     padding-inline: clamp(2px, 1.5vw, 20px);
@@ -192,6 +192,14 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
 .fm-game-config-tile { display: grid; min-width: 0; }
 [data-fm-game] .fm-home-tile:disabled { opacity: .65; cursor: not-allowed; border-style: dashed; }
 [data-fm-game] .fm-home-grid { margin-bottom: 16px; }
+.fm-game-back { display: none; }
+.fm-game-menu button[aria-current="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+@media (max-width: 767px) {
+  .fm-game-page:not([data-fm-section]) > .fm-game-detail,
+  .fm-game-page[data-fm-section="menu"] > .fm-game-detail,
+  .fm-game-page[data-fm-section]:not([data-fm-section="menu"]) > .fm-game-menu { display: none; }
+  .fm-game-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+}
 @media (max-width: 420px) {
   .fm-page-actions > .btn { min-width: 0; padding-inline: 7px; gap: 4px; }
   .fm-signed-in:not(:has(#shiny-tab-login.active)) .fm-page-actions {
@@ -212,7 +220,6 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
   .fm-game-summary-row { grid-template-columns: minmax(0, 1fr); gap: .1em; }
 }
 .fm-duel-settings .btn { max-width: 100%; white-space: normal; }
-.fm-duel { max-width: 48rem; }
 .fm-duel-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: baseline; overflow-wrap: anywhere; }
 .fm-duel-sides > :last-child { text-align: end; }
 .fm-duel-row, .fm-duel-total { padding: .65rem 0; border-top: 1px solid var(--fm-border); }

@@ -173,6 +173,15 @@ pick_report <- function(state, calendar) {
   list(rounds = details, standings = table[order(table$Rank, table$Manager), , drop = FALSE])
 }
 
+fm_game_navigation_assets <- function() {
+  singleton(tags$head(includeScript("www/game-navigation.js")))
+}
+
+fm_game_back_button <- function(ns) {
+  actionButton(ns("back"), fm_msg("picks.game_menu"),
+    icon=icon("arrow-left", `aria-hidden`="true"), class="fm-game-back")
+}
+
 game_tile_label <- function(glyph, label) {
   tagList(tags$span(class = "fm-home-icon", `aria-hidden` = "true", icon(glyph)),
     tags$span(class = "fm-home-tile-copy", tags$strong(fm_msg(label))))
@@ -264,12 +273,15 @@ pick_upcoming_UI <- function(state, complete) {
 
 picks_UI <- function(id, setup_only=FALSE) {
   ns <- NS(id)
-  tags$div(`data-fm-game` = "picks", singleton(tags$head(includeScript("www/pick-exclusions.js"))),
+  tags$div(`data-fm-game` = "picks", class = if (!setup_only) "fm-game-page",
+    `data-fm-section-output` = if (!setup_only) ns("section"),
+    if (!setup_only) fm_game_navigation_assets(),
+    singleton(tags$head(includeScript("www/pick-exclusions.js"))),
     htmltools::htmlDependency("fm-pick-picker", "1.0.0", src=normalizePath("www/pick-picker"),
       script="pick-picker.js", stylesheet="pick-picker.css"),
     tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
-    if (!setup_only) uiOutput(ns("upcoming")),
-    if (!setup_only) conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
+    if (!setup_only) tags$div(class = "fm-game-menu",
+      uiOutput(ns("upcoming")),
       tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text("picks.title"),
         `data-fm-aria-label` = "picks.title",
         pick_section_tile(ns, "standings", "trophy", "picks.season_standings"),
@@ -278,7 +290,8 @@ picks_UI <- function(id, setup_only=FALSE) {
         uiOutput(ns("config_tile"), class = "fm-game-config-tile"),
         pick_section_tile(ns, "instructions", "book-open", "picks.instructions"))),
     conditionalPanel("output.section && output.section !== 'menu'", ns = ns,
-      if (!setup_only) actionButton(ns("back"), fm_msg("picks.game_menu"), icon = icon("arrow-left")),
+      class = if (!setup_only) "fm-game-detail",
+      if (!setup_only) fm_game_back_button(ns),
       conditionalPanel("['entry', 'results', 'config'].includes(output.section)", ns = ns, uiOutput(ns("choose"))),
       conditionalPanel("output.section === 'entry'", ns = ns,
         tags$h3(fm_msg("picks.make_picks")), uiOutput(ns("entry"))),

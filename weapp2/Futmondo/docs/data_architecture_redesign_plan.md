@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Responsive game sections · 2026-11-30
+
+Pick of the Round, Squad Duels and Stats Round keep desktop navigation above the selected section. Phones open one section at a time and provide a return to the same game menu. [Navigation layout](page_preferences.md#home-and-saved-pages) · [Local verification](data_review_results.md#responsive-game-sections--2026-11-30)
+
 ## Pick of the Round membership and Configuration · 2026-11-30
 
 Applied the league administration migration in production. Reload can now register the visit, read the saved role and open Configuration for eligible managers. [Production and browser checks](data_review_results.md#pick-of-the-round-membership-and-configuration--2026-11-30)

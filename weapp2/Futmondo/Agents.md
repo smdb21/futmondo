@@ -72,6 +72,8 @@ Review every new or changed user-facing string for translation, including table 
 
 Organize the main sections inside every game as a responsive grid of labeled, keyboard-accessible navigation tiles. Keep league administration inside its game and enforce its existing permissions.
 
+At viewport widths of 768 px and above, use the same centered width, padding and tile columns as Home. Keep the game menu visible when a tile is selected and show that section directly below the tiles, aligned to the grid edges. On phones, open the selected section as a dedicated view with a labeled **Game menu** button that returns to that game’s tiles and restores focus to the tile that opened it. Preserve the selected section when the viewport changes.
+
 Give each game its own distinct accent color. Use it consistently on the Games tile and inside the game, with readable variants for light and dark themes.
 
 Use responsive Bootstrap structures and mobile-safe CSS; avoid fixed-width controls that overflow narrow screens.

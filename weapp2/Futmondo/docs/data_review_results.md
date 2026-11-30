@@ -1,5 +1,13 @@
 # Futmondo data review and implementation results
 
+## Responsive game sections · 2026-11-30
+
+The Games directory and each game share Home’s desktop tile width. Each game’s selected section begins below the tiles and aligns with the grid’s left and right edges. On phones, the summary and tiles give way to the selected section. **Game menu** restores focus to the tile that opened it. Resizing uses the existing selection. The shared browser script listens for section changes from Shiny. It adds no timer or resize requests.
+
+The local Stats Round fixture counted one initial menu read across Instructions, Configuration and both returns to the menu. Explicit refresh added one read. Opening standings added one standings read and returning added none. Delayed standings responses were discarded after leaving the section or changing leagues. Squad Duels kept one round read across My duel, Admin, Back and reopening My duel. Pick of the Round reused its game data when opening Instructions or resizing. All checks used synthetic accounts.
+
+Chromium checked all three games at 320, 768, 1024 and 1440 px. On desktop every tile matched Home and the section aligned with both outside tile edges within one pixel. On phones, opening each game section moved focus to **Game menu** and returning restored it to the original tile. The populated game fixtures also checked English and Spanish controls, configuration permissions and keyboard navigation. The offline lifecycle passed 14 checks and 10 tab renders, and the deployment package checks passed.
+
 ## Pick of the Round membership and Configuration · 2026-11-30
 
 Production returned HTTP 404 (`PGRST202`) for both the membership visit and the game read. The app sent six named arguments to `pick_change` and seven to `pick_read`. The database still exposed their five-argument versions, so every Retry failed before the game could read Configuration permissions. Applying the existing `league_administration` migration (production version `20261130162800`) restored both routes. Each returned HTTP 200 with the expected membership denial for an unenrolled synthetic identity. The existing league owner and saved round were preserved.
