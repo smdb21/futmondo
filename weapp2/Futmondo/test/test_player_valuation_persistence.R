@@ -6,7 +6,8 @@ ctx<-resource_context(account_id='price-fixture',championship_id='league',user_t
  competition_id='competition',season='2025-2026',scoring_version='scoring',session_id='fixture-session')
 profile<-list(player=list(id='player'),league=list(`_id`='competition',season=ctx$season),
  prices=data.frame(date=format(as.POSIXct('2026-09-01',tz='UTC')+0:30*86400,'%Y-%m-%dT%H:%M:%OS6Z',tz='UTC'),social=1e6+0:30*1000,classic=2e6+0:30*1000))
-attr(profile,'observed_at')<-fm_time('2026-11-15T08:00:00Z')
+profile$prices$date<-sub('[.]000000Z$', '.574123Z', profile$prices$date)
+attr(profile,'observed_at')<-fm_time('2026-11-15T08:00:00.574123Z')
 get_sb_url<-function()'https://valuation.fixture.invalid';get_sb_key<-function()'synthetic-database-key'
 futmondo_post<-function(...)stop('No source acquisition belongs to saved-history replay')
 posts<-list();attempts<-0L;.persistence_retry_base_seconds<-0
@@ -22,8 +23,8 @@ deadline<-Sys.time()+3
 while(background_sync_status(ctx$account_id)$pending&&Sys.time()<deadline){later::run_now(.005);Sys.sleep(.001)}
 stopifnot(attempts==2L,identical(posts[[1]]$body,posts[[2]]$body),length(.persistence_state$acknowledged)==1L,
  is.null(background_sync_status(ctx$account_id)$error))
-row<-jsonlite::fromJSON(posts[[2]]$body,simplifyVector=FALSE)[[1]]
-stopifnot(row$payload$profile$complete,identical(row$payload$scope,player_valuation_scope(ctx)),
+row<-jsonlite::fromJSON(posts[[2]]$body,simplifyVector=FALSE)$p_payload[[1]]
+stopifnot(identical(row$observed_at,'2026-11-15T08:00:00.574123Z'),row$payload$profile$complete,identical(row$payload$scope,player_valuation_scope(ctx)),
  !grepl('synthetic-database-key|token|password|authorization|cookie',posts[[2]]$body,ignore.case=TRUE))
 stopifnot(persist_player_valuation_profile(profile,ctx),!length(.persistence_state$queue),attempts==2L)
 cat('PASS source snapshot retries identically, acknowledges completed writes only, and skips acknowledged duplicates\n')
@@ -49,7 +50,7 @@ while(!done&&Sys.time()<deadline){later::run_now(.005);Sys.sleep(.001)}
 stopifnot(done,is.null(failure),heartbeat,length(reads)==2L)
 summary<-list(prices=data.frame(date=tail(profile$prices$date,7),price=tail(profile$prices$social,7)))
 values<-normalize_card_valuation(result,summary,context=ctx)
-stopifnot(nrow(values)==31L,all(values$value==profile$prices$social),
+stopifnot(identical(values$recorded_at,profile$prices$date),nrow(values)==31L,all(values$value==profile$prices$social),
  identical(attr(attr(result,'valuation_profile'),'fetch_status'),'stale'))
 cat(sprintf('PASS cold saved-history replay: %d DB reads, zero source reads, heartbeat before completion, %.3fs including 50ms injected DB delay\n',
  length(reads),proc.time()[['elapsed']]-started))

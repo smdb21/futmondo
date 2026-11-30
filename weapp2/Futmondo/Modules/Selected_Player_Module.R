@@ -369,7 +369,8 @@ selected_player_UI <- function(id, player = NULL, team = NULL, toolbar = player_
         div(class = "player-chart-heading",
           h3(fm_msg("ui.value_and_points_history")),
           actionButton(ns("refresh_history"), NULL, icon = icon("rotate"),
-            title = "Refresh history", `aria-label` = "Refresh history", `data-fm-aria-label` = "stat.refresh_history")
+            title = "Reload this player’s saved history", `data-fm-title` = "card.reload_saved_history",
+            `aria-label` = "Refresh history", `data-fm-aria-label` = "stat.refresh_history")
         ),
         uiOutput(ns("player_chart_info")),
         uiOutput(ns("player_chart_container"))

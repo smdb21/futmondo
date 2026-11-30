@@ -101,6 +101,17 @@ fm_time <- function(x) {
   as.POSIXct(values, origin="1970-01-01", tz="UTC")
 }
 
+# %OS6 truncates binary fractions and can shift the same instant on each replay.
+fm_utc_microsecond_stamp <- function(stamp) {
+  micros <- round(as.numeric(stamp) * 1e6)
+  seconds <- floor(micros / 1e6)
+  out <- rep(NA_character_, length(micros))
+  valid <- is.finite(micros)
+  out[valid] <- paste0(format(as.POSIXct(seconds[valid], origin="1970-01-01", tz="UTC"),
+    "%Y-%m-%dT%H:%M:%S", tz="UTC"), sprintf(".%06dZ", as.integer(micros[valid] %% 1e6)))
+  out
+}
+
 # Temporary borrowing follows configuration$mnmp, with no assumed percentage.
 # `withheld` is the API's reservation for active outgoing offers. When the
 # market endpoint reports the same offers, both fields describe the same held

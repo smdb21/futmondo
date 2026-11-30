@@ -36,6 +36,22 @@ check('mismatches unknown dates and ambiguous modes never manufacture older pric
  s$prices$date<-format(fm_time(s$prices$date)+86400*100,'%Y-%m-%dT%H:%M:%SZ',tz='UTC')
  stopifnot(nrow(normalize_card_valuation(data.frame(),s,profile,ctx))==7L)
 })
+check('fractional source timestamps survive profile normalization and match only the same instant',{
+ p<-profile
+ p$prices<-data.frame(date=c('2026-07-06T02:25:25.222Z','2026-11-24T03:25:42.574Z',
+    '2026-11-30T03:25:40.984001Z','2026-11-30T03:25:40.984002Z'),
+    social=c(100,120,140,160),classic=c(10,12,14,16))
+ expected<-c('2026-07-06T02:25:25.222000Z','2026-11-24T03:25:42.574000Z',
+    '2026-11-30T03:25:40.984001Z','2026-11-30T03:25:40.984002Z')
+ s<-list(prices=data.frame(date='2026-11-24T04:25:42.574+01:00',price=120))
+ values<-normalize_card_valuation(data.frame(),s,p,ctx)
+ stopifnot(identical(values$recorded_at,expected),identical(values$value,p$prices$social),
+    identical(values$source,c('futmondo_profile','futmondo','futmondo_profile','futmondo_profile')))
+ s$prices$date<-'2026-11-24T03:25:42.574001Z'
+ values<-normalize_card_valuation(data.frame(),s,p,ctx)
+ warning<-player_trend_information(list(valuation=values),list(value=120,points=1))
+ stopifnot(nrow(values)==1L,grepl('data-fm-msg="card.valuation_no_overlap"',as.character(warning),fixed=TRUE))
+})
 check('database observations and exact fractional source dates retain their provenance',{
  stored<-data.frame(recorded_at=c('2026-07-01T12:00:00.123456Z',tail(dates,1)),value=c(850000,99),observed_at='2026-11-01T00:00:00Z')
  values<-normalize_card_valuation(stored,summary,profile,ctx)

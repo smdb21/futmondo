@@ -441,3 +441,11 @@ private payloads and authentication material are not recorded in fixtures/docs.
 ## Stable player trend chart — 2026-11-16 Pacific
 
 The chart remains mounted when the selected player's surrounding record changes but its account, league, team and player context stays the same. A chart-specific reactive value publishes history and match inputs only when they differ; an empty loading state retains the previous curve until a replacement arrives. Context changes clear it, and actual history changes and explicit refresh still update it. The valuation trace is a line without markers; points use a solid orange line. Existing scoped database history, persistence, freshness and acquisition policies are unchanged.
+
+## Blanco’s valuation history and the two refresh controls (2026-11-30)
+
+Futmondo’s player summary supplies the league price for each of its recent timestamps. The full profile supplies dated Social and Classic price series. The card compares the prices at the same instant before extending the chart. Blanco’s two saved responses contained seven exact matches. R’s `%OS6` formatter truncated some fractions when the profile dates were converted to text. For example, the profile’s `.574Z` became `.573999Z`, which prevented a match with the summary’s original timestamp.
+
+`fm_utc_microsecond_stamp()` formats parsed instants at database precision by rounding to whole microseconds before formatting UTC. The profile, summary, stored observations and persisted profile clocks use the same representation throughout valuation replay. A one-microsecond difference still identifies distinct observations. All eight valuation diagnostics have English and Spanish messages in the shared catalogue.
+
+In database-first mode, **Refresh history** rereads the selected player’s saved card resources. The floating **Refresh** applies to the current page. On Players it queues a worker update for the championship player catalogue, team directory and own team information. Game pages and archived periods have their own reload handlers. [Page-specific refresh behavior](database_first_sync.md#refreshing-the-current-page)

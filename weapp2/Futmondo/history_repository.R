@@ -167,7 +167,7 @@ normalize_card_valuation<-function(stored,summary,profile=NULL,context=NULL){
     date<-if("recorded_at"%in%names(rows))rows$recorded_at else rows$date;value<-if("value"%in%names(rows))rows$value else rows$price
     if(is.null(date)||is.null(value))return(data.frame())
     parsed<-player_valuation_time(date)
-    out<-data.frame(recorded_at=format(parsed,"%Y-%m-%dT%H:%M:%OS6Z",tz="UTC"),value=suppressWarnings(as.numeric(value)),source=source,
+    out<-data.frame(recorded_at=fm_utc_microsecond_stamp(parsed),value=suppressWarnings(as.numeric(value)),source=source,
       observed_at=if("observed_at"%in%names(rows))as.character(rows$observed_at)else rep(NA_character_,nrow(rows)),stringsAsFactors=FALSE)
     out[!is.na(parsed)&is.finite(out$value),,drop=FALSE]
   }

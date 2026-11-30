@@ -4376,6 +4376,15 @@
     "en": "Official Best XI",
     "es-ES": "Once ideal oficial"
   },
+  "card.reload_saved_history": {"en":"Reload this player’s saved history","es-ES":"Volver a cargar el historial guardado de este jugador"},
+  "card.valuation_context": {"en":"Longer valuation history could not be matched to this player, competition or season.","es-ES":"No se ha podido vincular el historial de precios con este jugador, esta competición o esta temporada."},
+  "card.valuation_limit": {"en":"Longer valuation history exceeds the supported source-history limit.","es-ES":"El historial de precios supera el número de registros que se pueden mostrar."},
+  "card.valuation_waiting": {"en":"Longer valuation history is waiting for league price evidence.","es-ES":"Faltan precios de la liga para comprobar qué historial corresponde al jugador."},
+  "card.valuation_no_overlap": {"en":"Longer valuation history has no shared dates with league prices to verify its valuation type.","es-ES":"Los precios recientes de la liga y los del perfil del jugador no tienen ninguna fecha y hora en común. No se puede confirmar qué serie de precios usa la liga."},
+  "card.valuation_mismatch": {"en":"Longer valuation history does not match this league's reported prices.","es-ES":"Los precios del historial no coinciden con los que indica esta liga."},
+  "card.valuation_ambiguous": {"en":"Longer valuation history has an ambiguous social/classic valuation type.","es-ES":"Los precios recientes coinciden en los modos Social y Clásico, pero los anteriores son distintos. No se puede confirmar qué serie usa la liga."},
+  "card.valuation_missing": {"en":"Some source history prices are unavailable for this league's valuation type.","es-ES":"Faltan algunos precios históricos del modo de valoración que usa esta liga."},
+  "card.valuation_partial": {"en":"Futmondo returned partial valuation history; some dated source prices are unavailable.","es-ES":"Futmondo ha devuelto un historial incompleto. Faltan precios de algunas fechas."},
   "stat.refresh_history": {
     "en": "Refresh history",
     "es-ES": "Actualizar historial"

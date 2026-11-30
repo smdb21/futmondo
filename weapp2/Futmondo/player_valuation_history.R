@@ -34,22 +34,19 @@ player_valuation_profile <- function(profile,context) {
   if(is.list(prices)&&!is.data.frame(prices))prices<-tryCatch(dplyr::bind_rows(prices),error=function(e)NULL)
   if(!is.data.frame(prices)||!nrow(prices)||nrow(prices)>5000L||
      !all(c("date","social","classic")%in%names(prices)))return(NULL)
-  rows<-data.frame(date=format(player_valuation_time(prices$date),"%Y-%m-%dT%H:%M:%OS6Z",tz="UTC"),
-    social=suppressWarnings(as.numeric(prices$social)),classic=suppressWarnings(as.numeric(prices$classic)))
-  valid<-!is.na(rows$date)&(is.finite(rows$social)|is.finite(rows$classic))
-  complete<-all(valid)&&!anyDuplicated(rows$date)&&!identical(profile$complete,FALSE)
-  rows<-rows[valid,,drop=FALSE];if(!nrow(rows))return(NULL)
-  rows<-rows[order(rows$date),,drop=FALSE];rows<-rows[!duplicated(rows$date,fromLast=TRUE),,drop=FALSE]
   stamp<-fm_time(attr(profile,"observed_at"))
   if(length(stamp)!=1L||is.na(stamp)||stamp>Sys.time()+60)return(NULL)
   source_stamps<-if("source_observed_at"%in%names(prices))player_valuation_time(prices$source_observed_at)else rep(stamp,nrow(prices))
   if(anyNA(source_stamps)||any(source_stamps>stamp))return(NULL)
-  # Reorder source clocks with their exact price dates, including duplicates.
-  source_rows<-data.frame(date=format(player_valuation_time(prices$date),"%Y-%m-%dT%H:%M:%OS6Z",tz="UTC"),
-    source_observed_at=unname(format(source_stamps,"%Y-%m-%dT%H:%M:%OS6Z",tz="UTC")))
-  rows$source_observed_at<-source_rows$source_observed_at[match(rows$date,source_rows$date)]
+  rows<-data.frame(date=fm_utc_microsecond_stamp(player_valuation_time(prices$date)),
+    social=suppressWarnings(as.numeric(prices$social)),classic=suppressWarnings(as.numeric(prices$classic)),
+    source_observed_at=fm_utc_microsecond_stamp(source_stamps))
+  valid<-!is.na(rows$date)&(is.finite(rows$social)|is.finite(rows$classic))
+  complete<-all(valid)&&!anyDuplicated(rows$date)&&!identical(profile$complete,FALSE)
+  rows<-rows[valid,,drop=FALSE];if(!nrow(rows))return(NULL)
+  rows<-rows[order(rows$date,rows$source_observed_at),,drop=FALSE];rows<-rows[!duplicated(rows$date,fromLast=TRUE),,drop=FALSE]
   list(player=list(id=id),league=list(`_id`=competition,season=season),prices=rows,
-    observed_at=unname(format(stamp,"%Y-%m-%dT%H:%M:%OS6Z",tz="UTC")),complete=complete,
+    observed_at=fm_utc_microsecond_stamp(stamp),complete=complete,
     freshness=if(identical(attr(profile,"fetch_status"),"stale"))"stale"else"fresh")
 }
 read_player_valuation_profile <- function(context) {
@@ -94,7 +91,7 @@ persist_player_valuation_profile <- function(profile,context,previous=NULL) {
   if(nchar(jsonlite::toJSON(payload,auto_unbox=TRUE,na="null",null="null"),type="bytes")>220L*1024L)return(invisible(FALSE))
   evidence<-rival_finance_evidence(scope$account_id,scope$championship_id,scope$season,"eligibility",
     player_valuation_id(scope),payload,clean$observed_at,competition_id=scope$competition_id)
-  evidence$observed_at<-unname(evidence$observed_at)
+  evidence$observed_at<-clean$observed_at
   # A deterministic source time and ignore-on-conflict make retries idempotent.
   # The existing queue acknowledges only completed writes, and reports failures.
   if(!exists("defer_persistence",mode="function"))return(invisible(FALSE))
@@ -120,7 +117,7 @@ player_profile_valuation <- function(summary,profile,saved,context) {
   }
   # Match timestamps exactly, retaining fractional seconds; never fit an
   # arbitrary ratio or infer the league's mode from the latest player value.
-  index<-match(as.numeric(player_valuation_time(recent$date)),as.numeric(player_valuation_time(prices$date)))
+  index<-match(fm_utc_microsecond_stamp(player_valuation_time(recent$date)),prices$date)
   actual<-suppressWarnings(as.numeric(recent$price));overlap<-which(!is.na(index)&is.finite(actual))
   if(!length(overlap)){empty$note<-"Longer valuation history has no shared dates with league prices to verify its valuation type.";return(empty)}
   divider<-fm_number(summary$championship$divider)

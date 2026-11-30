@@ -3042,3 +3042,7 @@ Implemented and verified locally. Games supports league-wide automatic entry, a 
 Implemented and verified locally. The four-category game uses permanent incremental picks, a full-entry early reveal, the championship map picker, and league-admin activation and pick count. Postponed matches and source corrections feed shared scores through the factual worker. Production migration and deployment are separate release steps. [Game rules and storage](stats_round.md) · [Verification](data_review_results.md#stats-round--2026-11-29)
 
 The cards round awards four points per own goal, three per straight red or penalty conceded, two per missed penalty by the taker, and one per yellow. Stored cards-only match totals become eligible for factual recovery. The combined round continues to count goals, assists and cards. [Scoring rules](stats_round.md)
+
+## Player valuation timestamp precision (2026-11-30)
+
+Implemented and verified locally against Blanco’s saved worker observations. The player card recovers all 148 dated prices and translates valuation diagnostics into Spanish. [Card behavior](selected_player_module.md#blancos-valuation-history-and-the-two-refresh-controls-2026-11-30) · [Verification](data_review_results.md#blanco-valuation-replay-2026-11-30)

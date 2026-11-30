@@ -485,13 +485,7 @@ pressroom_transaction_dates <- function(created) {
     values[day_only] <- paste0(values[day_only], "T00:00:00Z")
     return(values)
   }
-  micros <- round(as.numeric(fm_time(created)) * 1e6)
-  seconds <- floor(micros / 1e6)
-  out <- rep(NA_character_, length(micros))
-  valid <- is.finite(micros)
-  out[valid] <- paste0(format(as.POSIXct(seconds[valid], origin="1970-01-01", tz="UTC"),
-    "%Y-%m-%dT%H:%M:%S", tz="UTC"), sprintf(".%06dZ", as.integer(micros[valid] %% 1e6)))
-  out
+  fm_utc_microsecond_stamp(fm_time(created))
 }
 
 sync_pressroom_transactions_to_supabase<-function(pressroom_df,championship_id,deferred=FALSE){
