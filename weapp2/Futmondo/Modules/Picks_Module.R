@@ -202,23 +202,40 @@ pick_member_choices <- function(members) {
   setNames(ids, labels)
 }
 
-pick_future_calendar <- function(rows, ctx) {
+pick_future_calendar <- function(rows, ctx, display_last_confirmed=FALSE) {
   empty <- data.frame(id=character(), number=integer(), kickoff=character())
   result <- list(rows=empty, complete=FALSE)
   evidence <- attr(rows, "fixture_calendar")
   fields <- c("account_id","championship_id","competition_id","season")
   if (!is.data.frame(rows) || !nrow(rows) || !all(c("round_id","round_number","is_finished","first_kickoff") %in% names(rows)) ||
       !identical(evidence$status, "ok") || !all(vapply(fields,function(k)
-        identical(evidence$scope[[k]], ctx[[k]]),logical(1))) ||
-      !isTRUE(evidence$valid_until > as.numeric(Sys.time())) || nzchar(fm_scalar(evidence$refresh_error,""))) return(result)
+        identical(evidence$scope[[k]], ctx[[k]]),logical(1)))) return(result)
+  now <- Sys.time()
+  expires <- as.numeric(fm_time(evidence$valid_until))
+  fresh <- isTRUE(expires > as.numeric(now)) && !nzchar(fm_scalar(evidence$refresh_error,""))
+  if (!fresh) {
+    if (!display_last_confirmed) return(result)
+    observed <- fm_time(evidence$observed_at)
+    if (!all(vapply(fields,function(k) fm_context_known(ctx[[k]]),logical(1))) ||
+        !isTRUE(is.finite(observed) & observed <= now) || !isTRUE(is.finite(expires) & expires >= as.numeric(observed))) return(result)
+    result$confirmed_at <- observed
+  } else if (display_last_confirmed) result$valid_until <- expires
   coverage <- evidence$matches$rounds
   pending <- !rows$is_finished %in% TRUE & !(rows$partially_played %||% rep(FALSE,nrow(rows))) %in% TRUE
+  kickoff <- fm_time(rows$first_kickoff)
   verified <- rows$round_id %in% coverage$round_id[coverage$complete %in% TRUE] &
-    !is.na(fm_time(rows$first_kickoff)) & is.finite(rows$round_number)
-  use <- which(pending & verified & fm_time(rows$first_kickoff) > Sys.time())
+    !is.na(kickoff) & is.finite(rows$round_number)
+  use <- which(pending & verified & kickoff > now)
   result$rows <- data.frame(id=rows$round_id[use], number=rows$round_number[use], kickoff=rows$first_kickoff[use])
-  result$complete <- isTRUE(attr(rows,"catalog_complete")) && all(verified[pending])
+  result$complete <- fresh && isTRUE(attr(rows,"catalog_complete")) && all(verified[pending])
   result
+}
+
+stat_next_fixture <- function(rows, preferred=NULL) {
+  if (!nrow(rows)) return(rows)
+  # An advanced match from another round can precede the round open in Pick of the Round.
+  selected <- if (is.null(preferred)) which.min(fm_time(rows$kickoff)) else which(rows$id==preferred$id)
+  rows[head(selected,1L),,drop=FALSE]
 }
 
 fm_game_summary_row <- function(key,value,...) {
@@ -231,13 +248,13 @@ fm_game_countdown <- function(deadline,now) {
     `data-server-now`=as.numeric(now),format_round_countdown(deadline,now))
 }
 
-fm_game_summary <- function(...,status=NULL,round=NULL,complete=FALSE,show_round=TRUE,message=NULL,now=Sys.time()) {
+fm_game_summary <- function(...,status=NULL,round=NULL,complete=FALSE,show_round=TRUE,message=NULL,now=Sys.time(),round_note=NULL) {
   tags$section(class="well well-sm fm-game-summary",`aria-label`=fm_message_text("games.summary"),
     `data-fm-aria-label`="games.summary",
     if (!is.null(message)) message else tags$dl(
       if (!is.null(status)) fm_game_summary_row("table.status",status),
       if (!is.null(round)) tagList(
-        fm_game_summary_row("games.next_round",fm_msg("picks.starts",round=round$number,date=fm_date_arg(round$kickoff))),
+        fm_game_summary_row("games.next_round",tagList(fm_msg("picks.starts",round=round$number,date=fm_date_arg(round$kickoff)),round_note)),
         fm_game_summary_row("duel.until_round",fm_game_countdown(round$kickoff,now),round=round$number))
       else if (show_round) fm_game_summary_row("games.next_round",
         fm_msg(if (isTRUE(complete)) "picks.no_upcoming" else "picks.unconfirmed")),

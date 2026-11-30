@@ -10,8 +10,10 @@ const {PGlite} = require('@electric-sql/pglite');
     await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
     const schema=fs.readFileSync('scripts/schema.sql','utf8');
     const upgrade=fs.readFileSync('scripts/migrations/20261130021031_stats_round_taker_penalty.sql','utf8');
+    const schedule=fs.readFileSync('scripts/migrations/20261130175854_stats_round_pick_schedule.sql','utf8');
     assert.ok(schema.includes(upgrade));
-    await db.exec(schema.replace(upgrade,''));
+    assert.ok(schema.includes(schedule));
+    await db.exec(schema.replace(upgrade,'').replace(schedule,''));
     await db.exec('set role service_role');
     const ctx = {league:{season:'26',competition_id:'comp',scoring_version:'s'}};
     await query("insert into worker_accounts(account_id,verified_leagues) values ('owner',$1),('rival',$1),('viewer',$1)",[ctx]);
@@ -31,7 +33,31 @@ const {PGlite} = require('@electric-sql/pglite');
     assert.ok((await read('outsider','entry')).error);
     assert.ok((await configure('rival',true,3)).error);
     await configure('owner',true,4);
+    // Upgrade an enabled league with an existing published Pick and a nearer advanced fixture.
+    await query(`insert into pick_rounds(league,season,round_id,competition,scoring,number,deadline,clubs,exclusions,required)
+      values ('league','26','1','comp','s',1,$1,'{}','{}',1),
+             ('league','26','draft','comp','s',2,now()+interval '1 hour','{}','{}',null),
+             ('league','26','foreign','other','s',3,now()+interval '1 hour','{}','{}',2),
+             ('league','26','other-scoring','comp','other',4,now()+interval '1 hour','{}','{}',2),
+             ('league','25','other-season','comp','s',5,now()+interval '1 hour','{}','{}',2)`,[future]);
+    await db.exec('reset role');
+    await db.exec(schedule);
+    assert.equal((await query("select has_function_privilege('authenticated','stat_preferred_pick(text,text,text,text)','EXECUTE') as allowed"))[0].allowed,false);
+    await db.exec('set role service_role');
+    assert.equal((await sync('work')).preferred.id,'1');
+    assert.equal((await read('owner','entry')).preferred.id,'1');
+    assert.deepEqual(await read('outsider','entry'),{error:'permission'});
+    await open('23');
+    assert.equal((await read('owner','entry')).round,null);
     await open('1');
+    assert.equal((await read('owner','entry')).round.required,4);
+    assert.equal((await read('owner','menu')).preferred,null);
+    const rosterSweep=await sync('work',{feed:'get_championship_players'});
+    assert.equal(rosterSweep.open,false);
+    assert.equal(rosterSweep.rounds,null);
+    const fixtureSweep=await sync('work',{feed:'get_finished_rounds'});
+    assert.ok(fixtureSweep.rounds['1']);
+    assert.equal(fixtureSweep.matches,null);
     await add('rival','1','a');
     await add('owner','1','b');
     await add('owner','1','a','b'); // retry overlaps a locked pick
@@ -50,6 +76,7 @@ const {PGlite} = require('@electric-sql/pglite');
     await configure('owner',false,2);
     assert.equal((await read('owner','entry')).round.required,4);
     await close('1');
+    assert.equal((await read('owner','entry')).preferred,null);
     await open('2');
     assert.equal((await read('viewer','results')).rounds.length,1);
     assert.ok((await add('rival','1','e')).error);

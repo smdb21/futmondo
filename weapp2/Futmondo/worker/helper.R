@@ -678,6 +678,13 @@ repeat{
  tryCatch({
   command<-jsonlite::fromJSON(line,simplifyVector=FALSE)
   if(command$type!='run')stop('Invalid command')
-  fm_pipe_send(fm_worker_run(command$descriptor))
+  d<-command$descriptor
+  if(identical(d$handler,'stat_published_feeds')){
+   sources<-if(isTRUE(d$work$open))c('get_finished_rounds','get_championship_players','get_real_clubs')else 'get_finished_rounds'
+   keys<-setNames(lapply(sources,function(h)
+    fm_worker_descriptor(h,list(championship_id=d$context$championship_id),d$context)$resource_key),sources)
+   snapshots<-fm_pipe_exchange(list(type='stat_round',action='read_feeds',data=keys))
+   fm_pipe_send(stat_published_feeds(snapshots,d$context,d$work))
+  }else fm_pipe_send(fm_worker_run(d))
  },error=function(e)fm_pipe_send(list(type='failure',code=fm_worker_failure_code(e))))
 }

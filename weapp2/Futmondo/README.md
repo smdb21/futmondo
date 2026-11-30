@@ -1,6 +1,13 @@
 # LigaRadar
 
-Apply `scripts/migrations/20261130013616_stats_round.sql`, `scripts/migrations/20261130015647_stats_round_weighted_events.sql`, and `scripts/migrations/20261130021031_stats_round_taker_penalty.sql` in order after the league administration and Squad Duels migrations and before releasing the Shiny app and factual worker. The league administrator can then enable **Ronda de estadísticas** under Games. [Game rules and storage](docs/stats_round.md)
+After the league administration and Squad Duels migrations, apply the Stats Round migrations in order before deploying the Shiny app and factual worker.
+
+1. `scripts/migrations/20261130013616_stats_round.sql`
+2. `scripts/migrations/20261130015647_stats_round_weighted_events.sql`
+3. `scripts/migrations/20261130021031_stats_round_taker_penalty.sql`
+4. `scripts/migrations/20261130175854_stats_round_pick_schedule.sql`
+
+The league administrator can then enable **Ronda de estadísticas** under Games. [Game rules and storage](docs/stats_round.md)
 
 Apply `scripts/migrations/20261129161105_league_administration.sql` before releasing the updated Shiny app. The existing `admin` environment variable identifies the super admin by login email. League ownership, transfer offers and Pick of the Round assignments are stored in PostgreSQL. Members see their league administrator under **Admin**. [League administration](docs/admin_module.md#league-administration)
 

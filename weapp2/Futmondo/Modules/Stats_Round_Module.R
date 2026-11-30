@@ -33,6 +33,7 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
     },priority=150)
     mode <- reactiveVal("menu")
     chosen <- reactiveVal(NULL)
+    preferred <- reactiveVal(NULL)
     state <- reactiveVal(NULL)
     busy <- reactiveVal(FALSE)
     notice <- reactiveVal(NULL)
@@ -42,7 +43,7 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
     active <- function() identical(isolate(page()),"stats_round")
     observeEvent(scope(),{
       generation <<- generation+1L
-      state(NULL); chosen(NULL); mode("menu"); busy(FALSE); notice(NULL)
+      state(NULL); chosen(NULL); preferred(NULL); mode("menu"); busy(FALSE); notice(NULL)
     },priority=100,ignoreNULL=FALSE)
     observeEvent(input$open_section,{
       dest <- input$open_section
@@ -81,6 +82,7 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
           v$view <- view
           v$revision <- request_revision
           v$checked <- Sys.time()
+          preferred(v$preferred)
           state(v)
           if (is.null(v$error) && !isTRUE(v$admin) && isolate(mode())=="config") mode("menu")
         }
@@ -104,6 +106,23 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
       if (wait<=0) { refresh(); return() }
       invalidateLater(min(.Machine$integer.max,ceiling(1000*wait)+5),session)
     })
+    next_fixture <- reactive({
+      schedule <- pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),context(),
+        display_last_confirmed=TRUE)
+      target <- preferred()
+      selected <- stat_next_fixture(schedule$rows,target)
+      round <- if (nrow(selected)) selected
+      due <- schedule$valid_until
+      if (!is.null(round)) due <- min(c(due,as.numeric(fm_time(round$kickoff))))
+      # Advance the display at expiry or kickoff without polling the game or reading the calendar again.
+      if (length(due)) {
+        delay <- max(1,ceiling((due-as.numeric(Sys.time()))*1000)+1)
+        invalidateLater(min(.Machine$integer.max,delay),session)
+      }
+      note <- if (!is.null(round) && !is.null(schedule$confirmed_at))
+        tags$div(tags$small(fm_msg("stat.kickoff_confirmed_at",date=fm_date_arg(schedule$confirmed_at))))
+      list(round=round,complete=is.null(target) && schedule$complete,note=note)
+    })
     output$summary <- renderUI({
       req(identical(page(),"stats_round"))
       if (is.null(scope())) return(fm_game_summary(message=fm_msg("stat.need_league")))
@@ -112,19 +131,15 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
       if (!is.null(s$error)) return(fm_game_summary(message=fm_msg(
         if (identical(s$error,"permission")) "stat.membership" else "stat.read_error")))
       r <- s$upcoming
-      next_round <- r
-      schedule <- NULL
-      if (is.null(r) && isTRUE(s$enabled)) {
-        schedule <- pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),context())
-        if (nrow(schedule$rows))
-          next_round <- schedule$rows[which.min(fm_time(schedule$rows$kickoff)),,drop=FALSE]
-      }
+      schedule <- if (is.null(r)) next_fixture()
+      next_round <- r %||% schedule$round
       fm_game_summary(status=fm_msg(if (s$enabled) "stat.active" else "stat.inactive"),
-        round=next_round,complete=schedule$complete,show_round=s$enabled,
-        if (!is.null(next_round)) fm_game_summary_row("games.category",stat_category(r$category %||% s$next_category)),
+        round=next_round,complete=schedule$complete,round_note=schedule$note,
+        if (!is.null(r) || (!is.null(next_round) && isTRUE(s$enabled)))
+          fm_game_summary_row("games.category",stat_category(r$category %||% s$next_category)),
         if (!is.null(r)) fm_game_picks_row(r$saved,r$required,
           if (r$saved==r$required) fm_msg("stat.unlocked") else fm_msg("stat.remaining",n=r$required-r$saved))
-        else if (!is.null(next_round)) fm_game_picks_row(0L,s$required,fm_msg("stat.preparing"))
+        else if (isTRUE(s$enabled) && !is.null(next_round)) fm_game_picks_row(0L,s$required,fm_msg("stat.preparing"))
         else fm_game_summary_row("games.your_picks",fm_msg("stat.no_action")))
 
     })
@@ -141,9 +156,21 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
     command <- function(action,label,disabled=FALSE,r=NULL) tags$button(type="button",class="btn btn-primary",
       disabled=if(disabled) "disabled",`data-input`=ns("command"),`data-action`=action,`data-stamp`=stamp(r),
       onclick="Shiny.setInputValue(this.dataset.input,{action:this.dataset.action,stamp:this.dataset.stamp},{priority:'event'})",label)
+    # Allow the verified next fixture to be viewed before the worker freezes its player pool.
+    pending_entry <- reactive({
+      s <- current()
+      if (mode()!="entry" || !is.null(s$upcoming)) return(NULL)
+      candidate <- next_fixture()$round
+      if (is.null(candidate) && !is.null(s$preferred))
+        candidate <- list(id=s$preferred$id,number=s$preferred$number)
+      if (!is.null(candidate) && !candidate$id %in% pick_field(s$rounds,"id")) candidate
+    })
     observeEvent(input$round,{
-      r <- current()$round
-      if (!is.null(r) && input$round %in% pick_field(current()$rounds,"id") && input$round!=r$id) chosen(input$round)
+      s <- current()
+      pending <- pending_entry()
+      if (!is.null(pending) && identical(input$round,pending$id)) chosen(NULL)
+      else if (input$round %in% pick_field(s$rounds,"id") &&
+               (!is.null(pending) || !identical(input$round,s$round$id))) chosen(input$round)
     })
     digits <- function(x) if (is.null(x)) fm_msg("picks.pending") else x
     output$body <- renderUI({
@@ -168,10 +195,22 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
               if(isTRUE(row$pending)) tagList(" · ",fm_msg("picks.pending"))))))))
       }
       r <- s$round
-      if (is.null(r)) return(fm_msg("picks.no_published_round_yet"))
-      selector <- selectInput(ns("round"),fm_msg("plot.round"),
-        setNames(pick_field(s$rounds,"id"),pick_field(s$rounds,"number")),selected=r$id,selectize=FALSE)
-      heading <- tagList(tags$h3(stat_category(r$category)),
+      pending <- pending_entry()
+      preview <- !is.null(pending) && is.null(chosen())
+      shown <- if (preview) pending else r
+      if (is.null(shown)) {
+        if (view!="entry") return(fm_msg("picks.no_published_round_yet"))
+        return(tagList(tags$p(fm_msg(if (isTRUE(next_fixture()$complete)) "picks.no_upcoming" else "picks.unconfirmed")),
+          fm_msg(if (s$enabled) "picks.no_published_round_yet" else "stat.inactive")))
+      }
+      choices <- setNames(pick_field(s$rounds,"id"),pick_field(s$rounds,"number"))
+      if (!is.null(pending)) choices <- c(setNames(pending$id,as.character(pending$number)),choices)
+      selector <- selectInput(ns("round"),fm_msg("plot.round"),choices,selected=shown$id,selectize=FALSE)
+      start <- tags$p(if (is.null(shown$kickoff)) fm_msg("picks.unconfirmed") else
+        fm_msg("picks.starts",round=shown$number,date=fm_date_arg(shown$kickoff)))
+      if (preview) return(tagList(selector,start,next_fixture()$note,
+        fm_msg(if (s$enabled) "stat.preparing" else "stat.inactive")))
+      heading <- tagList(if (view=="entry") start,tags$h3(stat_category(r$category)),
         if (r$category==2L) tags$p(fm_msg("stat.weights")))
       if (view=="results") return(tagList(selector,heading,
         if (!isTRUE(r$reveal)) fm_msg("stat.private") else if (!length(s$entries)) fm_msg("stat.no_entries")

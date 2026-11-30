@@ -2241,10 +2241,10 @@
       "checksum": "0eefb2d23ab74f378144396c3d11c0d4"
     },
     "stat_round_runtime.R": {
-      "checksum": "c809983cd226642460df20d4c0c3099b"
+      "checksum": "58fcbef5a07d033ef8dfd4ff427af529"
     },
     "Modules/Stats_Round_Module.R": {
-      "checksum": "a82d8f85ff01ff19e071bf9b6404e1d2"
+      "checksum": "f33b00370494262333180ca0a7559762"
     },
     "timezone_preferences.R": {
       "checksum": "b02e470de174f6f19a6d4008d9b87f37"
@@ -2355,7 +2355,7 @@
       "checksum": "b2d530199a3e8af20ef02e2f9bd40e43"
     },
     "Modules/Picks_Module.R": {
-      "checksum": "162a44c5f9691ae9dbf4c3e962da80d1"
+      "checksum": "eb8952465f2e8fbf621b45b5ed485bfa"
     },
     "Modules/Players_in_Championship_Module.R": {
       "checksum": "1350a3d807f5b9dba5150ba9668691c1"
@@ -2502,7 +2502,7 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "d73db5da7a6c41c6e2c3d6134a5ee78a"
+      "checksum": "fce6e3b059da58852999793a6cc78015"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

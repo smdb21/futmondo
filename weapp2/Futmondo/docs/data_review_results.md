@@ -1,5 +1,15 @@
 # Futmondo data review and implementation results
 
+## Stats Round kickoff and pick availability · 2026-11-30
+
+The enabled production league had a published Pick of the Round and zero Stats rounds. Its saved calendar covered all 38 rounds and 380 fixtures. Publication had depended on the match-report job, which had failed 108 consecutive attempts. The fixture calendar was valid for five minutes while the worker schedule allowed 45 minutes between runs. The two advanced fixtures from Round 23 on December 2 also gave it an earlier first kickoff than the league’s published Round 15.
+
+At 17:58 UTC, after refreshing the expired calendar through its existing factual job, the publication check verified all ten Round 15 fixtures and 527 eligible players across 20 clubs. The production member-entry response then confirmed Round 15 was open for four selections with the same first kickoff as Pick of the Round, December 4 at 20:00 UTC. Production migration `20261130180117` preserves that round and gives subsequent publications the same round preference. Verification read the member-facing game state. All test saves used synthetic accounts.
+
+Successful fixture, player and club updates check whether the game needs to open. A published round reuses its saved pool. A calendar update can reconcile changed kickoffs even during a match-report outage. Checking these feeds adds one scoped game lookup per successful primary feed update, skips match-score recovery, and reads sibling snapshots together only when preparing a new round. It sends no additional Futmondo requests. The picker uses the existing game read and browser countdown. A paused screen changed to the last-confirmed date when the calendar expired with one game read across the transition.
+
+The offline browser checked English and Spanish, 320 px and 1280 px, the round preview, history selection, selecting players and locking picks. Regression fixtures covered an advanced match, incomplete confirmation, a foreign league context, expiry and a fresh calendar moving an existing cutoff. The database upgrade fixture checked role restrictions, retries, historical scoring and the four-player Stats setting alongside a one-player Pick round. The worker suite passed 48 checks. Five synthetic runs with 38 rounds, 380 fixtures and 527 players took a median of 56 ms for the full R publication check. The season projection took 3 ms in isolated PGlite. The offline lifecycle passed 14 checks and 10 tabs.
+
 ## Responsive game sections · 2026-11-30
 
 The Games directory and each game share Home’s desktop tile width. Each game’s selected section begins below the tiles and aligns with the grid’s left and right edges. On phones, the summary and tiles give way to the selected section. **Game menu** restores focus to the tile that opened it. Resizing uses the existing selection. The shared browser script listens for section changes from Shiny. It adds no timer or resize requests.

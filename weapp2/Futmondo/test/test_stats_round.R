@@ -120,9 +120,35 @@ local({
 })
 cat("PASS old fixture recovery, lost-acknowledgement replay, no acquisition after settlement\n")
 
+expired_calendar <- calendar
+attr(expired_calendar,"fixture_calendar")$observed_at <- now-2700
+attr(expired_calendar,"fixture_calendar")$valid_until <- as.numeric(now-2400)
+local({
+  display <- function(rows,scope=ctx) pick_future_calendar(rows,scope,display_last_confirmed=TRUE)
+  stale <- display(expired_calendar)
+  stopifnot(identical(stale$rows$id,id),!stale$complete,stale$confirmed_at==now-2700,
+    nrow(pick_future_calendar(expired_calendar,ctx)$rows)==0L,
+    !nrow(display(expired_calendar,modifyList(ctx,list(championship_id="other")))$rows))
+  changed <- expired_calendar
+  attr(changed,"fixture_calendar")$matches$rounds$complete <- FALSE
+  stopifnot(!nrow(display(changed)$rows),!display(changed)$complete)
+  changed <- expired_calendar
+  attr(changed,"fixture_calendar")$observed_at <- NULL
+  stopifnot(!nrow(display(changed)$rows))
+  changed <- expired_calendar
+  changed$first_kickoff <- pick_stamp(now-1)
+  stopifnot(!nrow(display(changed)$rows),!display(changed)$complete)
+  early <- data.frame(id="advanced",number=23L,kickoff=pick_stamp(now+60))
+  choices <- rbind(stale$rows,early)
+  stopifnot(stat_next_fixture(choices)$id=="advanced",stat_next_fixture(choices,list(id=id))$id==id,
+    !nrow(stat_next_fixture(choices,list(id="unverified"))))
+})
+cat("PASS time-stamped display of the last confirmed future fixture, with strict publication, identity and coverage checks\n")
+
 # Exercise navigation with a saved league role before the independent visit is acknowledged.
 shiny::testServer(function(input,output,session) {
   selected <- reactiveVal(NULL)
+  fixtures <- reactiveVal(expired_calendar)
   enrolled <- reactiveVal(NULL)
   calls <- reactiveVal(0L)
   store <- function(name,args,owner) {
@@ -133,7 +159,7 @@ shiny::testServer(function(input,output,session) {
     promises::promise_resolve(value)
   }
   acknowledged <- function() enrolled(isolate(selected()))
-  game <- stat_round_Server("game",reactive(input$tabs),selected,function()calendar,store,enrolled,acknowledged)
+  game <- stat_round_Server("game",reactive(input$tabs),selected,fixtures,store,enrolled,acknowledged)
 }, {
   flush <- function() { for (i in 1:5) { session$flushReact(); later::run_now(0) }; session$flushReact() }
   rendered <- function(key) as.character(output[[paste0("game-",key)]]$html)
@@ -144,6 +170,20 @@ shiny::testServer(function(input,output,session) {
   session$setInputs(tabs="stats_round")
   flush()
   stopifnot(calls()==1L,grepl("Game inactive",rendered("summary")),grepl("configuration",rendered("admin_tile")))
+  stopifnot(grepl("Round 1 starts",rendered("summary")),grepl("Kickoff last confirmed",rendered("summary")),
+    !grepl("Picks open when",rendered("summary")))
+  # The date acquires its confirmation label at expiry, including while the paused game is left open.
+  expiring <- calendar
+  expires <- as.numeric(Sys.time())+1
+  attr(expiring,"fixture_calendar")$observed_at <- now
+  attr(expiring,"fixture_calendar")$valid_until <- expires
+  fixtures(expiring)
+  flush()
+  stopifnot(!grepl("Kickoff last confirmed",rendered("summary")))
+  Sys.sleep(max(0,expires-as.numeric(Sys.time()))+0.01)
+  session$elapse(1100)
+  flush()
+  stopifnot(grepl("Kickoff last confirmed",rendered("summary")),calls()==1L)
   changed <- ctx
   changed$scoring_version <- "updated"
   selected(changed)
@@ -170,7 +210,19 @@ if ("--browser" %in% commandArgs(TRUE)) {
   ui <- fluidPage(fm_language_assets(),includeCSS("www/home.css"),includeScript("www/worker-state.js"),
     stat_round_UI("game"),textOutput("reads"))
   app <- shinyApp(ui,function(input,output,session) {
-    count <- reactiveVal(0L); ids <- character(); required <- 4L; enabled <- TRUE
+    count <- reactiveVal(0L); ids <- character(); required <- 4L
+    scenario <- isolate(session$clientData$url_search) %||% ""
+    preview <- scenario %in% c("?preview","?paused","?unconfirmed")
+    enabled <- !identical(scenario,"?paused")
+    schedule <- if (preview) expired_calendar else calendar
+    if (preview) {
+      evidence <- attr(schedule,"fixture_calendar")
+      earlier <- transform(schedule,round_id="advanced",round_number=23L,first_kickoff=pick_stamp(now+3600))
+      schedule <- rbind(schedule,earlier)
+      evidence$matches$rounds <- rbind(evidence$matches$rounds,data.frame(round_id="advanced",complete=TRUE))
+      if (identical(scenario,"?unconfirmed")) evidence$matches$rounds$complete[1] <- FALSE
+      attr(schedule,"fixture_calendar") <- evidence
+    }
     store <- function(name,args,owner) {
       count(isolate(count())+1L)
       if (name=="stat_change") {
@@ -182,10 +234,16 @@ if ("--browser" %in% commandArgs(TRUE)) {
       }
       round <- list(id=id,category=if(identical(isolate(session$clientData$url_search),"?cards")) 2L else 0L,number=1L,kickoff=kickoff,required=4L,saved=length(ids),
         mine=as.list(ids),closed=FALSE,reveal=length(ids)==4L,pool=opened$pool,names=list(a="Ana"))
-      promises::promise_resolve(list(enabled=enabled,admin=TRUE,required=required,round=round,upcoming=round,
-        rounds=list(round),entries=if(round$reveal) list(list(label="Rival",players=list(a=NULL)))))
+      upcoming <- if (!preview) round
+      if (preview) {
+        round$id <- "previous"; round$number <- 0L; round$closed <- TRUE
+        round$kickoff <- pick_stamp(now-86400)
+      }
+      promises::promise_resolve(list(enabled=enabled,admin=TRUE,required=required,round=round,upcoming=upcoming,
+        preferred=if (preview) list(id=id,number=1L,kickoff=kickoff),
+        next_category=0L,rounds=list(round),entries=if(round$reveal) list(list(label="Rival",players=list(a=NULL)))))
     }
-    stat_round_Server("game",function()"stats_round",function()ctx,function()calendar,store)
+    stat_round_Server("game",function()"stats_round",function()ctx,function()schedule,store)
     output$reads <- renderText(count())
   })
   runApp(app,host="127.0.0.1",port=as.integer(Sys.getenv("STAT_FIXTURE_PORT","17977")),launch.browser=FALSE)

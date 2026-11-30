@@ -190,6 +190,115 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         await self.worker.publish(job, 'owner', dict(result, score_check_at=time.time()+86400))
         self.assertFalse(any(table == 'worker_jobs' for table, _ in self.store.calls))
 
+    async def test_stats_open_on_last_saved_feed_and_reconcile_without_match_acquisition(self):
+        scope = dict(CONTEXT, competition_id='comp', season='2025-2026', scoring_version='stats')
+        helper = self.worker.helpers[0]
+        keys = {}
+        async def identify(message):
+            keys.update(message['data'])
+            return {}
+        await helper.run(dict(handler='stat_published_feeds', context=scope, work=dict(open=True)), identify)
+        def field(value):
+            values = value if isinstance(value, list) else [value]
+            kind = {str:'character', bool:'logical', int:'integer', float:'double'}[type(values[0])]
+            return dict(kind=kind, values=values)
+        def frame(**columns):
+            encoded = {k:field(v) for k,v in columns.items()}
+            return dict(kind='frame', count=len(next(iter(encoded.values()))['values']), columns=encoded, column_names=list(encoded))
+        def record(**fields):
+            return dict(kind='list', names=list(fields), values=list(fields.values()))
+        kickoff = stamp(time.time()+5*86400)
+        earlier = stamp(time.time()+3*86400)
+        scope_node = record(**{k:field(v) for k,v in scope.items()})
+        rounds = ['r15','r23']
+        coverage = frame(round_id=rounds, fixture_count=[1,1], complete=[True,True])
+        fixtures = record(version=field(1),
+                          rows=frame(round_id=rounds, match_id=['m','advanced'], home_id=['a','b'], home_name=['A','B'],
+                                     away_id=['b','a'], away_name=['B','A'], kickoff=[kickoff,earlier], status=['P','P']),
+                          rounds=coverage)
+        calendar = frame(round_id=rounds, round_number=[15,23], first_kickoff=[kickoff,earlier],
+                         is_finished=[False,False], partially_played=[False,False])
+        calendar['meta'] = dict(catalog_complete=field(True), fixture_calendar=record(status=field('ok'),
+            valid_until=field(time.time()+300), scope=scope_node, matches=fixtures))
+        players = frame(id='p', name='Player', teamId='club', role='forward')
+        players['meta'] = dict(complete=field(True))
+        work = dict(open=True, rounds={}, preferred=dict(id='r15', number=15, kickoff=earlier))
+        operations = []
+        original_rpc = self.store.rpc
+        expire_on_publish = None
+        async def rpc(name, **params):
+            result = await original_rpc(name, **params)
+            if name == 'publish':
+                key = params['p_key']
+                handler = next(h for h, k in keys.items() if k == key)
+                self.store.snapshots[key].update(handler=handler, resource_key=key)
+                if handler == expire_on_publish:
+                    self.store.snapshots[key]['valid_until'] = stamp(time.time()-1)
+            return result
+        self.store.rpc = rpc
+        original_request = self.store.request
+        async def request(method, table, **kwargs):
+            if table == 'rpc/stat_sync':
+                action = kwargs['json']['p_action']
+                data = kwargs['json']['p_data']
+                if action == 'work':
+                    self.assertIn(data['feed'], keys)
+                operations.append((action, data))
+                return work if action == 'work' else {'ok': True}
+            return await original_request(method, table, **kwargs)
+        self.store.request = request
+        async def publish(handler, value):
+            d = dict(descriptor(handler), context=scope, resource_key=keys[handler])
+            job = dict(self.job, descriptor=d, resource_key=d['resource_key'])
+            await self.worker.publish(job, 'owner', dict(value=value, status='ok'), helper=helper)
+        await publish('get_championship_players', players)
+        await publish('get_finished_rounds', calendar)
+        self.assertEqual([action for action, _ in operations], ['work', 'work'])
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        opening = operations[-1]
+        self.assertEqual((opening[0], opening[1]['round'], list(opening[1]['pool'])), ('open', 'r15', ['p']))
+        self.assertEqual(opening[1]['kickoff'], kickoff)
+        self.assertEqual(len(self.requests), 0)
+        reads = [args['p_versions'] for name,args in self.store.calls if name == 'read']
+        self.assertEqual(len(reads), 3)
+        self.assertTrue(all(len(batch) == 3 for batch in reads))
+
+        work = dict(open=False, rounds=dict(r15=dict(kickoff=stamp(time.time()+4*86400), fixtures=['old'])))
+        self.store.calls.clear()
+        await publish('get_finished_rounds', calendar)
+        self.assertEqual(operations[-1][0], 'record')
+        self.assertEqual(operations[-1][1]['calendar'][0], dict(round='r15', fixtures=['m'], kickoff=kickoff))
+        self.assertEqual([args['p_versions'] for name,args in self.store.calls if name == 'read'],
+                         [{keys['get_finished_rounds']: ''}])
+
+        work = dict(open=True, rounds={})
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        self.assertEqual((operations[-1][0], operations[-1][1]['round']), ('open', 'r23'))
+        work['preferred'] = dict(id='unverified')
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        self.assertEqual(operations[-1][0], 'work')
+        work.pop('preferred')
+        # A simultaneous explicit refresh can invalidate the triggering feed at commit.
+        expire_on_publish = 'get_real_clubs'
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        self.assertEqual(operations[-1][0], 'work')
+        expire_on_publish = None
+        # Fresh clubs cannot authorize an expired or foreign sibling calendar.
+        stored = self.store.snapshots[keys['get_finished_rounds']]
+        stored['valid_until'] = stamp(time.time()-1)
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        self.assertEqual(operations[-1][0], 'work')
+        stored.update(valid_until=stamp(time.time()+300), context=dict(scope, account_id='other'))
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        self.assertEqual(operations[-1][0], 'work')
+        coverage['columns']['fixture_count']['values'][0] = 2
+        await publish('get_finished_rounds', calendar)
+        self.assertEqual(operations[-1][0], 'work')
+        work = dict(open=False, rounds={})
+        self.store.calls.clear()
+        await publish('get_real_clubs', frame(teamId='club', team='Club', logo=''))
+        self.assertFalse(any(name == 'read' for name, _ in self.store.calls))
+
     async def test_snapshot_chunk_batches_are_bounded_and_publish_last(self):
         value={'kind':'character','values':[os.urandom(750000).hex()]}
         await self.worker.publish(self.job,'owner',dict(value=value,observed_at=stamp(),status='ok'))

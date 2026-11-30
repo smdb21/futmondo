@@ -40,20 +40,43 @@ stat_match_counts <- function(match, category=NULL) {
   result
 }
 
+# Reuse the match lane's validation after a calendar, player or club feed is durably stored.
+stat_published_feeds <- function(snapshots, ctx, work) {
+  saved <- function(handler, ...) {
+    snapshot <- snapshots[[handler]]
+    if (is.null(snapshot$value)) return(NULL)
+    value <- fm_worker_decode(snapshot$value)
+    if (!period_snapshot_matches(handler,ctx,value)) return(NULL)
+    attr(value,"snapshot_observed_at") <- snapshot$observed_at
+    attr(value,"snapshot_valid_until") <- snapshot$valid_until
+    value
+  }
+  rounds <- saved("get_finished_rounds")
+  if (!league_fixture_matches_valid(attr(rounds,"fixture_calendar")$matches)) return(list(type="result"))
+  opening <- NULL
+  capture <- function(action, data) { opening <<- data }
+  changes <- stat_worker_calendar(rounds,work,ctx,saved,capture)
+  list(type="result",opening=opening,calendar=unname(changes),calendar_at=attr(rounds,"snapshot_observed_at"))
+}
+
 stat_worker_calendar <- function(rounds, work, ctx, saved, bridge) {
   calendar <- attr(rounds,"fixture_calendar")
-  future <- pick_future_calendar(rounds,ctx)
   rows <- calendar$matches$rows
   verified <- calendar$matches$rounds
+  if (!identical(calendar$status,"ok") || !is.data.frame(rows) || !is.data.frame(verified) ||
+      !all(c("round_id","match_id","kickoff") %in% names(rows)) || !all(c("round_id","complete") %in% names(verified)) ||
+      !all(vapply(c("account_id","championship_id","competition_id","season"),function(k)
+        identical(calendar$scope[[k]],ctx[[k]]),logical(1)))) return(list())
   stamp <- attr(rounds,"snapshot_observed_at")
   fresh <- isTRUE(fm_time(attr(rounds,"snapshot_valid_until"))>Sys.time()) &&
     isTRUE(calendar$valid_until>as.numeric(Sys.time())) && !nzchar(fm_scalar(calendar$refresh_error,""))
   changes <- list()
   if (!fresh || !length(stamp)) return(changes)
   check <- function(id) {
-    fixtures <- rows[rows$round_id==id,,drop=FALSE]
+    fixtures <- rows[which(rows$round_id==id),,drop=FALSE]
     if (!id %in% verified$round_id[verified$complete %in% TRUE] || !nrow(fixtures) ||
-        anyNA(fm_time(fixtures$kickoff)) || anyDuplicated(fixtures$match_id)) return(NULL)
+        anyNA(fm_time(fixtures$kickoff)) || anyNA(fixtures$match_id) ||
+        any(!nzchar(fixtures$match_id)) || anyDuplicated(fixtures$match_id)) return(NULL)
     list(round=id,fixtures=as.list(sort(fixtures$match_id)),kickoff=as.character(fixtures$kickoff[which.min(fm_time(fixtures$kickoff))]))
   }
   for (id in names(work$rounds)) {
@@ -63,8 +86,10 @@ stat_worker_calendar <- function(rounds, work, ctx, saved, bridge) {
         (!isTRUE(fm_time(fact$kickoff)==fm_time(old$kickoff)) &&
          (fm_time(old$kickoff)>Sys.time() || fm_time(fact$kickoff)<fm_time(old$kickoff))))) changes[[id]] <- fact
   }
-  if (!isTRUE(work$open) || !nrow(future$rows) || !isTRUE(attr(rounds,"catalog_complete"))) return(changes)
-  next_round <- future$rows[which.min(fm_time(future$rows$kickoff)),,drop=FALSE]
+  if (!isTRUE(work$open) || !isTRUE(attr(rounds,"catalog_complete"))) return(changes)
+  future <- pick_future_calendar(rounds,ctx)
+  next_round <- stat_next_fixture(future$rows,work$preferred)
+  if (!nrow(next_round)) return(changes)
   id <- next_round$id
   fact <- check(id)
   if (is.null(fact) || id %in% names(work$rounds) || !isTRUE(fm_time(fact$kickoff)==fm_time(next_round$kickoff))) return(changes)

@@ -81,7 +81,36 @@ const {chromium}=require('playwright-core');
     await page.getByText(/Roja directa \+3 · Penalti cometido \+3 · Amarilla \+1 · Penalti fallado \+2/).waitFor();
     await page.evaluate(()=>window.fmLanguage.switchTo('en'));
     await page.getByText(/Own goal \+4 · Straight red \+3 · Penalty conceded \+3 · Yellow \+1 · Missed penalty \+2/).waitFor();
+    await page.locator('#game-body').getByText(/^Round 1 starts/).waitFor();
+    for (const scenario of ['preview','paused']) {
+      await page.goto('http://127.0.0.1:'+(process.env.STAT_FIXTURE_PORT||'17977')+'/?'+scenario);
+      await summary.getByText(/^Round 1 starts/).waitFor();
+      await summary.getByText(/^Kickoff last confirmed/).waitFor();
+      await button('Make picks').click();
+      const detail = page.locator('#game-body');
+      await detail.getByText(/^Round 1 starts/).waitFor();
+      await detail.getByText(/^Kickoff last confirmed/).waitFor();
+      const waiting = scenario==='preview' ? 'Picks open when the round and player list are verified.' : 'Game inactive';
+      await detail.getByText(waiting,{exact:true}).waitFor();
+      assert.equal(await page.locator('#game-round').inputValue(),'future');
+      assert.equal(await page.locator('#game-players').count(),0);
+      await page.locator('#game-round').selectOption('previous');
+      await detail.getByText(/^Round 0 starts/).waitFor();
+      assert.equal(await detail.getByText(/^Kickoff last confirmed/).count(),0);
+      await page.locator('#game-round').selectOption('future');
+      await detail.getByText(waiting,{exact:true}).waitFor();
+      await page.evaluate(()=>window.fmLanguage.switchTo('es-ES'));
+      await detail.getByText(/^La jornada 1 empieza el/).waitFor();
+      await detail.getByText(/^Última confirmación del inicio de la jornada el/).waitFor();
+      await page.evaluate(()=>window.fmLanguage.switchTo('en'));
+    }
+    await page.goto('http://127.0.0.1:'+(process.env.STAT_FIXTURE_PORT||'17977')+'/?unconfirmed');
+    await summary.getByText('The next kickoff has not been confirmed.').waitFor();
+    await button('Make picks').click();
+    await page.locator('#game-body').getByText('The next kickoff has not been confirmed.').waitFor();
+    assert.equal(await page.locator('#game-round').inputValue(),'future');
+    assert.equal(await page.locator('#game-players').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS saved admin settings, bilingual configuration and partial reveal, locked map selections, keyboard, mobile/desktop, theme accents, zero filter reads');
+    console.log('PASS settings, private and locked picks, phone and desktop navigation, verified kickoff and history selection, scoped last-confirmed dates, zero filter reads');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

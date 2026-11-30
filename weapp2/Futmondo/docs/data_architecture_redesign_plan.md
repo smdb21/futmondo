@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Stats Round kickoff and pick availability · 2026-11-30
+
+Stats Round shows the first kickoff in both the game menu and **Make picks**. The factual worker checks for the next round when its fixture calendar, player list or club directory is saved. League members can choose players up to the first kickoff, including when match reports for a previous round are unavailable. [Game rules](stats_round.md) · [Verification](data_review_results.md#stats-round-kickoff-and-pick-availability--2026-11-30)
+
 ## Responsive game sections · 2026-11-30
 
 Pick of the Round, Squad Duels and Stats Round keep desktop navigation above the selected section. Phones open one section at a time and provide a return to the same game menu. [Navigation layout](page_preferences.md#home-and-saved-pages) · [Local verification](data_review_results.md#responsive-game-sections--2026-11-30)

@@ -22,6 +22,7 @@
   "stat.unlocked": {"en":"Other managers’ picks unlocked","es-ES":"Ya puedes ver las elecciones de los demás"},
   "stat.remaining": {"en":"Still to pick: {n}","es-ES":"Te quedan por elegir: {n}"},
   "stat.preparing": {"en":"Picks open when the round and player list are verified.","es-ES":"Podrás elegir cuando se verifiquen la jornada y la lista de jugadores."},
+  "stat.kickoff_confirmed_at": {"en":"Kickoff last confirmed {date}.","es-ES":"Última confirmación del inicio de la jornada el {date}."},
   "stat.no_action": {"en":"No picks due.","es-ES":"No tienes elecciones pendientes."},
   "stat.enable": {"en":"Enable Stats Round","es-ES":"Activar Ronda de estadísticas"},
   "stat.pick_limit": {"en":"Players per manager","es-ES":"Jugadores por participante"},

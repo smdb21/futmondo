@@ -44,6 +44,7 @@ rival_finance_evidence complete_history_baselines league_context_observations pl
 SECRET_FIELD = re.compile(r'(^|_)(token|password|pwd|authorization|cookie|secret|login|api_?key)($|_)', re.I)
 MAX_JSON = 16 * 1024 * 1024
 CHUNK = 128 * 1024
+STAT_FEEDS = ('get_finished_rounds', 'get_championship_players', 'get_real_clubs')
 
 class WorkerFailure(Exception):
     """Only fixed safe codes may leave a worker boundary."""
@@ -928,11 +929,52 @@ class Worker:
             raise WorkerFailure('access_revoked')
         return {'ok': True}
 
-    async def publish(self, job, owner, result, child=None):
-        with self.activity_scope(owner, 'publishing'):
-            return await self._publish(job, owner, result, child)
+    async def sync_published_stats(self, descriptor, helper):
+        scope = descriptor['context']
+        if any(scope.get(k) in (None, '', 'unknown') for k in ('championship_id', 'season', 'competition_id', 'scoring_version')):
+            return
+        def sync(action, data):
+            return self.store.request('POST', 'rpc/stat_sync', json=dict(p_league=scope['championship_id'],
+                p_season=scope['season'], p_competition=scope['competition_id'], p_scoring=scope['scoring_version'],
+                p_action=action, p_data=data))
 
-    async def _publish(self, job, owner, result, child=None):
+        handler = descriptor['handler']
+        work = await sync('work', dict(feed=handler))
+        if not work.get('open') and not (handler == 'get_finished_rounds' and work.get('rounds')):
+            return
+        required = STAT_FEEDS if work.get('open') else ('get_finished_rounds',)
+        async def read_feeds(message):
+            keys = message.get('data')
+            if (message.get('type') != 'stat_round' or message.get('action') != 'read_feeds' or
+                    not isinstance(keys, dict) or set(keys) != set(required) or
+                    keys.get(handler) != descriptor['resource_key']):
+                raise WorkerFailure('source_context')
+            # Re-read committed metadata together. A concurrent refresh can expire even the
+            # triggering write, and another lane may just have published the last sibling.
+            saved = await self.store.rpc('read', p_account=scope['account_id'], p_versions=dict.fromkeys(keys.values(), ''))
+            now = time.time()
+            feeds = {}
+            for item in saved['resources']:
+                m = item['manifest']
+                name = m['handler']
+                if (keys.get(name) == m['resource_key'] and m['context'] == scope and m['status'] == 'ok' and
+                        m.get('valid_until') and datetime.fromisoformat(m['observed_at'].replace('Z', '+00:00')).timestamp() <= now <
+                        datetime.fromisoformat(m['valid_until'].replace('Z', '+00:00')).timestamp()):
+                    feeds[name] = dict(value=unpack_snapshot(m, item['chunks']), observed_at=m['observed_at'], valid_until=m['valid_until'])
+            return feeds
+
+        projected = await helper.run(dict(handler='stat_published_feeds', context=scope,
+            work={k: work.get(k) for k in ('open', 'rounds', 'preferred')}), read_feeds)
+        if projected.get('calendar'):
+            await sync('record', dict(calendar=projected['calendar'], calendar_at=projected['calendar_at'], matches=[]))
+        if projected.get('opening'):
+            await sync('open', projected['opening'])
+
+    async def publish(self, job, owner, result, child=None, helper=None):
+        with self.activity_scope(owner, 'publishing'):
+            return await self._publish(job, owner, result, child, helper)
+
+    async def _publish(self, job, owner, result, child=None, helper=None):
         await self.guard(job, owner)
         if self.source_errors.get(owner) and not self.source_stamps.get(owner):
             raise WorkerFailure('source_unavailable')
@@ -1005,6 +1047,14 @@ class Worker:
         if not await self.store.rpc('publish', p_account=job['account_id'], p_key=job['resource_key'], p_owner=owner,
                                     p_generation=job['generation'], p_manifest=manifest):
             raise WorkerFailure('access_revoked')
+        if helper is not None and descriptor['handler'] in STAT_FEEDS and manifest['status'] == 'ok':
+            try:
+                await self.sync_published_stats(descriptor, helper)
+            except Exception:
+                # The factual write succeeded. Retry the projection on the next feed,
+                # and reset its private helper in case a response was interrupted.
+                LOG.warning('worker_stats_round code=projection_pending')
+                await helper.close()
         score_check = result.get('score_check_at')
         if (descriptor['handler'] == 'get_finished_rounds' and type(score_check) in (float, int)
                 and 0 < score_check < time.time() + job['interval_seconds']):
@@ -1098,7 +1148,7 @@ class Worker:
                     renewal.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
                         await renewal
-                    await self.publish(job, owner, result)
+                    await self.publish(job, owner, result, helper=self.helpers[index])
                 finally:
                     renewal.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
