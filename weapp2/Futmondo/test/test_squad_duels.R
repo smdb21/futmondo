@@ -51,10 +51,42 @@ proof <- normalize_player_match_observations(list(points=list(list(round=1,point
   list(round=2,points=0,st="b"),list(round=3,st="b"),list(round=4,points=NULL,st="bc"))),"p","l")
 stopifnot(identical(proof$score_status,c("unscored","unknown","unavailable","unavailable")))
 cat("PASS scores, 14-player squads, exact 7.25 average, shared place and unscored evidence\n")
+instant <- as.POSIXct("2026-11-25 12:00:00",tz="UTC")
+future <- list(rows=data.frame(id="r2",number=2L,kickoff=instant+51*3600),complete=TRUE)
+message_html <- function(view) as.character(duel_summary_ui(view,instant))
+draw <- list(round_id="r1",number=1L,kickoff=instant,teams=r$teams,pairs=r$pairs)
+json_draws <- function(enabled,rounds) as.character(jsonlite::toJSON(list(list(enabled=enabled,rounds=rounds)),
+  auto_unbox=TRUE,POSIXt="ISO8601"))
+stopifnot(duel_summary_decode("[]")$status=="never",
+  duel_summary_decode(json_draws(FALSE,list()))$status=="disabled",
+  identical(duel_summary_decode(json_draws(TRUE,list(draw)))$rounds[[1]]$teams,draw$teams),
+  inherits(try(duel_summary_decode("{}"),silent=TRUE),"try-error"))
+view <- function(status,rounds=list(),team="a",now=instant) {
+  duel_summary_view(list(status=status,rounds=rounds),team,future,now)
+}
+stopifnot(grepl("has not been activated",message_html(view("never"))),
+  grepl("is deactivated",message_html(view("disabled"))),
+  grepl("2d 03h",message_html(view("enabled"))),
+  identical(view("enabled",list(draw))$rivals,c("Beta","Gamma")),
+  identical(view("enabled",list(draw),"b")$rivals,"Alpha"),
+  isTRUE(view("disabled",list(draw))$live), !view("enabled",list(draw),now=instant-1)$live,
+  grepl("did not participate|not in this draw",message_html(view("enabled",list(draw),"absent"))))
+# A skipped draw has no opponents. A future draw never displaces a live one.
+skip <- list(round_id="r2",pairs=list())
+upcoming <- draw; upcoming$kickoff <- instant+3600; upcoming$number <- 2L
+stopifnot(isTRUE(view("enabled",list(skip))$complete),
+  view("enabled",list(draw,upcoming))$number==1L)
+cat("PASS distinct activation states, kickoff boundary, countdown, one and two opponents, skipped and overlapping rounds\n")
 testServer(function(input,output,session) {
   calls <- new.env()
   calls$reads <- 0L
   calls$writes <- logical()
+  calls$summaries <- 0L
+  summary_store <- function(scope,owner) {
+    calls$summaries <- calls$summaries+1L
+    status <- if (!length(calls$writes)) "never" else if (tail(calls$writes,1)) "enabled" else "disabled"
+    promises::promise_resolve(list(status=status,rounds=list()))
+  }
   store <- function(name,args,owner) {
     if (name == "duel_enable") {
       calls$writes <- c(calls$writes,args$p_enabled)
@@ -65,16 +97,16 @@ testServer(function(input,output,session) {
     promises::promise_resolve(list(admin=isTRUE(input$admin),enabled=isTRUE(tail(calls$writes,1))))
   }
   duels_Server("game",function() c(userid="account",token="fixture"),function()"league",function()"a",
-    reactive(input$tabs),reactive(input$admin),store)
+    reactive(input$tabs),reactive(input$admin),store,summary_store=summary_store)
 }, {
   settle <- function() for(i in 1:5) { later::run_now(0); session$flushReact() }
   session$setInputs(tabs="games",admin=TRUE)
   settle()
-  stopifnot(calls$reads==0L)
+  stopifnot(calls$reads==0L,calls$summaries==0L)
   session$setInputs(tabs="duels")
   settle()
   stopifnot(calls$reads==1L, output$`game-can_manage`=="TRUE")
-  stopifnot(output$`game-section`=="mine")
+  stopifnot(output$`game-section`=="mine",calls$summaries==1L,grepl("has not been activated",output$`game-summary`$html))
   session$setInputs(`game-toggle`=10L)
   settle()
   stopifnot(length(calls$writes)==0L)
@@ -86,7 +118,8 @@ testServer(function(input,output,session) {
   stopifnot(identical(calls$writes,TRUE),calls$reads==2L)
   session$setInputs(`game-toggle`=2L)
   settle()
-  stopifnot(identical(calls$writes,c(TRUE,FALSE)),calls$reads==3L)
+  stopifnot(identical(calls$writes,c(TRUE,FALSE)),calls$reads==3L,calls$summaries==3L,
+    grepl("is deactivated",output$`game-summary`$html))
   session$setInputs(admin=FALSE)
   settle()
   stopifnot(output$`game-can_manage`=="FALSE", output$`game-section`=="mine")
@@ -103,10 +136,23 @@ testServer(function(input,output,session) {
 })
 cat("PASS game-only administration, role checks, enable and disable, zero directory reads\n")
 if("--browser" %in% commandArgs(TRUE)) {
-  app <- shinyApp(fluidPage(fm_language_assets(),includeCSS("www/home.css"),duels_UI("game"),textOutput("reads")),
+  app <- shinyApp(fluidPage(fm_language_assets(),includeCSS("www/home.css"),includeScript("www/worker-state.js"),duels_UI("game"),textOutput("reads"),textOutput("summary_reads")),
     function(input,output,session) {
       count <- reactiveVal(0L)
       enabled <- TRUE
+      count_summary <- reactiveVal(0L)
+      scenario <- sub("^\\?","",isolate(session$clientData$url_search) %||% "")
+      kickoff <- Sys.time()+switch(scenario,clock=51*3600+10,edge=4,-3600)
+      fixture_calendar <- data.frame(round_id="next",round_number=2L,is_finished=FALSE,first_kickoff=kickoff)
+      attr(fixture_calendar,"fixture_calendar") <- list(status="ok",scope=scope,valid_until=as.numeric(Sys.time())+3600,
+        matches=list(rounds=data.frame(round_id="next",complete=TRUE)))
+      summary_store <- function(scope,owner) {
+        count_summary(isolate(count_summary())+1L)
+        live <- draw
+        live$kickoff <- kickoff
+        promises::promise_resolve(list(status=if (scenario=="never") "never" else if(enabled) "enabled" else "disabled",
+          rounds=if (scenario %in% c("never","clock")) list() else list(live)))
+      }
       store <- function(name,args,owner) {
         if (name=="duel_enable") {
           enabled <<- args$p_enabled
@@ -119,8 +165,9 @@ if("--browser" %in% commandArgs(TRUE)) {
         promises::promise_resolve(list(admin=TRUE,enabled=enabled,standings=if(isTRUE(args$p_standings)) list(list(name="Alpha",rank=1,points=14.5,played=2)),rounds=list(list(id="r1",number=1),list(id="old",number=0)),details=selected))
       }
       duels_Server("game",function() c(userid="account",token="fixture"),function()"league",function()"a",
-        function()"duels",function()scope,store)
+        function()"duels",function()scope,store,calendar=function() fixture_calendar,summary_store=summary_store)
       output$reads <- renderText(count())
+      output$summary_reads <- renderText(count_summary())
     })
   runApp(app,port=as.integer(Sys.getenv("DUEL_FIXTURE_PORT","17969")),launch.browser=FALSE)
 }

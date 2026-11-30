@@ -2,6 +2,12 @@
 
 A league administrator opens **Games → Squad Duels → Admin** to enable or disable the game. The Admin section uses the permissions returned with the saved duel view. Opening it takes no additional database read. Each published draw uses fantasy team IDs from the complete championship directory, including teams whose managers have never visited LigaRadar. Turning the game off stops new draws and leaves published games available for completion.
 
+## Game summary
+
+The box above the tiles always describes the current game, including when a manager opens season standings or an older round. A missing league activation record means the game has never been activated. An existing disabled record shows deactivation and preserves any published pairing. Before publication the countdown uses the next verified first kickoff from the shared saved calendar. Published rounds show the signed-in team's one or two opponents by their saved team names. At kickoff the box switches to the live round. An unfinished round takes precedence over a later published draw.
+
+After the game read confirms league access, `duel_summary_store()` reads the activation flag and embeds unfinished draw metadata for that league and season from PostgreSQL. The summary uses neither squad nor score rows. The browser updates the shared countdown locally. While the page is open, the summary checks PostgreSQL at the draw window, up to once per minute while waiting for publication, at kickoff and every five minutes for published draws. Opening another section or changing the displayed historical round reuses the current summary. Refresh and a saved activation change renew the read. The ordinary game refresh also retries a failed summary read.
+
 ## Draw and kickoff
 
 The window opens 24 hours before the first verified fixture and closes at kickoff. Activation can publish immediately from fresh, already hydrated database observations. The factual worker checks saved snapshots on its one-minute game cycle and wakes at a known draw-window opening, including after restart and when the browser is closed. Unverified schedules or directories wait for factual acquisition. A verified directory with fewer than two participants records a skipped round. With odd numbers the database chooses the double participant randomly among the season’s least-used eligible teams, then draws two different opponents. Disjoint pairs cover everyone else.

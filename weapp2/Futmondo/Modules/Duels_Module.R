@@ -55,6 +55,88 @@ duel_rows_ui <- function(r, ids) {
     div(class="fm-duel-total",fm_msg("duel.total")," · ",duel_number(d$total[1])," – ",duel_number(d$total[2])))
 }
 
+# A league row exists only after configuration. The left embed preserves a league
+# with no open draws and excludes squads, player scores and completed rounds.
+duel_summary_store <- function(scope, owner) {
+  if (isTRUE(getOption("futmondo.offline")) || !nzchar(get_sb_key()) || !nzchar(get_sb_url()))
+    return(promises::promise_reject(simpleError("Game storage unavailable")))
+  query <- list(league=paste0("eq.",scope$p_league), limit="1",
+    select="enabled,rounds:duel_rounds(round_id,number,kickoff,teams,pairs)",
+    rounds.season=paste0("eq.",scope$p_season), rounds.finished="eq.false", rounds.order="kickoff.asc")
+  url <- httr::modify_url(paste0(get_sb_url(),"/rest/v1/duel_leagues"),query=query)
+  headers <- c(apikey=get_sb_key(),Authorization=paste("Bearer",get_sb_key()))
+  promises::then(fm_async_read_http(url,headers=headers,owner=owner),function(response) {
+    duel_summary_decode(rawToChar(response$content))
+  })
+}
+
+duel_summary_decode <- function(body) {
+  if (!startsWith(trimws(body),"[")) stop("Invalid game summary")
+  rows <- jsonlite::fromJSON(body,simplifyVector=FALSE)
+  if (!length(rows)) return(list(status="never",rounds=list()))
+  row <- rows[[1L]]
+  if (length(rows)!=1L || !is.logical(row$enabled) || length(row$enabled)!=1L || !is.list(row$rounds))
+    stop("Invalid game summary")
+  for (round in row$rounds) {
+    if (!nzchar(fm_scalar(round$round_id,"")) || !is.finite(fm_number(round$number)) ||
+        !is.finite(as.numeric(fm_time(fm_scalar(round$kickoff,"")))) || !is.list(round$pairs) ||
+        !all(vapply(round$pairs,function(pair) {
+          ids <- pick_ids(pair)
+          length(ids)==2L && !anyDuplicated(ids) && all(ids %in% names(round$teams)) &&
+            all(vapply(round$teams[ids],function(label) nzchar(fm_scalar(label,"")),logical(1)))
+        },logical(1)))) stop("Invalid saved draw")
+  }
+  list(status=if (row$enabled) "enabled" else "disabled",rounds=row$rounds)
+}
+
+duel_summary_view <- function(saved, team, schedule, now=Sys.time()) {
+  draws <- Filter(function(r) length(r$pairs)>0L, saved$rounds)
+  times <- vapply(draws,function(r) as.numeric(fm_time(r$kickoff)),numeric(1))
+  started <- which(times<=as.numeric(now))
+  if (length(started)) {
+    assigned <- started[vapply(draws[started],function(r) team %in% pick_ids(r$pairs),logical(1))]
+    if (length(assigned)) started <- assigned
+    draw <- draws[[started[which.max(times[started])]]]
+  } else if (length(times)) {
+    draw <- draws[[which.min(times)]]
+  } else {
+    draw <- NULL
+  }
+  if (!is.null(draw)) {
+    rivals <- unlist(lapply(draw$pairs,function(pair) {
+      ids <- pick_ids(pair)
+      if (team %in% ids) setdiff(ids,team)
+    }),use.names=FALSE)
+    return(list(status=saved$status,number=draw$number,kickoff=fm_time(draw$kickoff),
+      published=TRUE,live=length(started)>0L,rivals=unname(unlist(draw$teams[rivals],use.names=FALSE))))
+  }
+  if (saved$status!="enabled") return(list(status=saved$status))
+  next_rounds <- schedule$rows
+  skip <- vapply(saved$rounds,function(r) r$round_id,character(1))
+  next_rounds <- next_rounds[!next_rounds$id %in% skip & fm_time(next_rounds$kickoff)>now,,drop=FALSE]
+  if (!nrow(next_rounds)) return(list(status="enabled",complete=isTRUE(schedule$complete)))
+  next_round <- next_rounds[which.min(fm_time(next_rounds$kickoff)),]
+  list(status="enabled",number=next_round$number,kickoff=fm_time(next_round$kickoff),published=FALSE,live=FALSE)
+}
+
+duel_summary_ui <- function(view, now=Sys.time()) {
+  content <- if (is.null(view)) fm_msg("ui.loading")
+    else if (view$status=="error") fm_msg("duel.read_error")
+    else tagList(
+      if (view$status=="never") fm_msg("duel.never_enabled"),
+      if (view$status=="disabled") fm_msg("duel.deactivated"),
+      if (!is.null(view$kickoff)) tagList(
+        tags$strong(fm_msg(if (view$live) "duel.live_round" else "duel.until_round", round=view$number)),
+        if (!view$live) tags$span(class="fm-browser-countdown", `data-deadline`=as.numeric(view$kickoff),
+          `data-server-now`=as.numeric(now), format_round_countdown(view$kickoff,now)),
+        if (view$published) tags$div(switch(as.character(length(view$rivals)),
+          "0"=fm_msg("duel.no_match"),
+          "1"=fm_msg("duel.against_one",team=view$rivals[1]),
+          "2"=fm_msg("duel.against_two",first=view$rivals[1],second=view$rivals[2])))
+      ) else if (view$status=="enabled") fm_msg(if (isTRUE(view$complete)) "picks.no_upcoming" else "picks.unconfirmed"))
+  tags$div(class="well well-sm fm-duel-summary",content)
+}
+
 duels_UI <- function(id) {
   ns <- NS(id)
   section_tile <- function(value, glyph, label) {
@@ -64,6 +146,7 @@ duels_UI <- function(id) {
       game_tile_label(glyph, label))
   }
   tagList(
+    uiOutput(ns("summary")),
     tags$div(id=ns("mode"), class="shiny-input-radiogroup", role="radiogroup",
       `aria-label`=fm_message_text("duel.title"), `data-fm-aria-label`="duel.title",
       tags$div(class="shiny-options-group fm-home-grid fm-duel-sections",
@@ -109,7 +192,8 @@ duel_activation_facts <- function(ctx) {
     rounds=lapply(ids,function(i) list(id=rows$round_id[i],number=rows$round_number[i],kickoff=pick_stamp(kick[i])))))
 }
 
-duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
+duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc,calendar=function() NULL,
+                         summary_store=duel_summary_store) {
   moduleServer(id,function(input,output,session) {
     ns <- session$ns
     state <- reactiveVal(NULL)
@@ -135,7 +219,10 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
       scope <- resource_context(login(),league(),team())
       list(p_actor=scope$account_id,p_league=scope$championship_id,p_season=scope$season)
     })
-    observeEvent(ctx(),{ chosen(NULL); state(NULL); busy(FALSE); failure(FALSE) },ignoreNULL=FALSE,priority=50)
+    summary_access <- reactiveVal(NULL)
+    summary_data <- reactiveVal(NULL)
+    summary_revision <- reactiveVal(0L)
+    observeEvent(ctx(),{ summary_access(NULL); summary_data(NULL); chosen(NULL); state(NULL); busy(FALSE); failure(FALSE) },ignoreNULL=FALSE,priority=50)
     standings_view <- reactiveVal(FALSE)
     # Admin uses the permissions and settings in either saved projection.
     observe({
@@ -145,7 +232,7 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
     observe({
       scope <- req(ctx())
       membership()
-      rev()
+      revision <- rev()
       standings <- standings_view()
       round <- if(!standings) chosen()
       serial <<- serial+1L
@@ -154,11 +241,57 @@ duels_Server <- function(id,login,league,team,page,membership,store=pick_rpc) {
       failure(FALSE)
       current <- function() !session$isClosed() && identical(ticket,serial) && identical(isolate(ctx()),scope)
       ok <- function(value) {
-        if(current()) { state(value); failure(!is.null(value$error)) }
+        if(current()) {
+          state(value)
+          failure(!is.null(value$error))
+          if (is.null(value$error)) summary_access(list(scope=scope,revision=revision,enabled=value$enabled))
+          else { summary_access(NULL); summary_data(NULL) }
+        }
         NULL
       }
       promises::then(store("duel_read",c(scope,list(p_round=round,p_standings=standings)),session$token),
         ok,function(e) ok(list(error=TRUE)))
+    })
+    summary_serial <- 0L
+    observe({
+      access <- req(summary_access())
+      summary_revision()
+      summary_serial <<- summary_serial+1L
+      ticket <- summary_serial
+      save <- function(value) {
+        if (!session$isClosed() && ticket==summary_serial && identical(isolate(summary_access()),access) &&
+            identical(isolate(ctx()),access$scope)) {
+          value$checked <- Sys.time()
+          summary_data(value)
+        }
+        NULL
+      }
+      promises::then(summary_store(access$scope,session$token),save,function(e) save(list(status="error")))
+    })
+    summary_view <- reactive({
+      if (failure()) return(list(status="error"))
+      saved <- summary_data()
+      if (is.null(saved) || saved$status=="error") return(saved)
+      # The calendar is needed only before a draw has been published.
+      now <- Sys.time()
+      duel_summary_view(saved,team(),
+        pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),
+          resource_context(login(),league(),team())),now)
+    })
+    output$summary <- renderUI({ req(ctx()); duel_summary_ui(summary_view()) })
+    # While on the game page, follow the factual worker around publication.
+    # Countdown ticks use the browser clock and never request a database read.
+    observe({
+      req(ctx(),summary_access())
+      view <- req(summary_view())
+      if (is.null(view$kickoff)) return()
+      checked <- as.numeric(summary_data()$checked)
+      kickoff <- as.numeric(view$kickoff)
+      due <- if (view$published) checked+300 else max(checked+60,kickoff-86400)
+      if (!view$live) due <- min(due,kickoff)
+      remaining <- due-as.numeric(Sys.time())
+      if (remaining>0) invalidateLater(min(.Machine$integer.max,ceiling(remaining*1000)),session)
+      else summary_revision(isolate(summary_revision())+1L)
     })
     observeEvent(input$round,{
       s <- state()

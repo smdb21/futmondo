@@ -3017,6 +3017,8 @@ The public header places the ES/EN button at its right edge beside the theme con
 
 ## Squad Duels (2026-11-29)
 
+The game summary above the tiles shows never-activated and deactivated leagues, the countdown to verified kickoff, and all opponents in the manager’s published draw. It reads the existing production schema and keeps the current matchup visible across game sections and historical rounds.
+
 Game interiors use responsive section tiles. Squad Duels opens on My duel and keeps its League duels, Season standings and authorized Admin destinations together. Pick of the Round retains its five-section game menu. Both use the shared game tile label.
 
 The league administrator enables or disables Squad Duels under **Games → Squad Duels → Admin**. The Games directory opens without a duel read. The game uses a blue accent in its tile and views, distinct from the purple Pick of the Round accent.

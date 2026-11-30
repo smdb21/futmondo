@@ -570,4 +570,6 @@ Futmondo documents a language setting and publishes English and Spanish announce
 
 ## Squad Duels (2026-11-29)
 
+Rechecked 2026-11-29. The official Modo Liga guide describes season pairings and a round selector for viewing opponents. LigaRadar shows activation status, time to the verified first kickoff and the signed-in team’s one or two opponents above its game tiles. The official guide does not establish whether the signed-in official screen has a comparable countdown. [Official Modo Liga guide](https://help.futmondo.com/article/247-que-es-el-modo-liga-y-como-activarlo)
+
 Futmondo’s Modo Liga compares the teams’ total round points, awards 3 points for a win and 1 for a draw, and gives one manager a bye in odd rounds. LigaRadar’s Advanced **Squad Duels** entry compares individual players across each entire kickoff squad. Every league team participates, and one manager plays twice in an odd round and receives the exact average. League ranking uses the accumulated duel points, shared ranks and updated official scores. The comparison uses Futmondo’s published guide and public client. No official league was activated during verification. [Official Modo Liga guide](https://help.futmondo.com/article/247-que-es-el-modo-liga-y-como-activarlo) · [LigaRadar rules and source evidence](squad_duels.md)
