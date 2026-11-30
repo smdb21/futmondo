@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Consistent game summaries · 2026-11-30
+
+`fm_game_summary()` renders accessible, translated label/value rows for status, upcoming round and kickoff countdown. Both selection games call `fm_game_picks_row()` with acknowledged picks and the required total. Pick of the Round derives the count from its all-at-once save. Stats Round uses its incremental count. Squad Duels keeps draw availability and opponents. Each game keeps its accent. The shared browser clock handles all per-second updates. Rendering uses the existing saved projections and timers, with no additional RPCs or storage.
+
+The R game fixtures and browser suites passed for all three games. Mobile and desktop checks exercised both languages, field ordering, partial and complete picks, live and upcoming duels, settings and navigation. The Pick of the Round summary remained visible in Instructions with a ticking clock and no additional game read. The catalogue check and full offline Shiny lifecycle passed (14 checks and 10 tabs). Interaction checks used synthetic accounts.
+
 ## Squad Duels draw availability · 2026-11-30
 
 With the next verified kickoff 51 hours away, the new summary showed 27 hours to the draw and 51 hours to kickoff while displaying both opponents from the live round. The offline R checks covered skipped, paused, published and overlapping rounds. Chromium checked the English and Spanish rendering, the 320 px layout and the transition to pending publication at the draw window. Countdown ticks left the summary read count at one. Crossing the publication boundary triggered one further read. Both timers reuse the existing browser clock, durable calendar, saved pairings and page-level refresh schedule. The bilingual catalogue passed. Game timing checks used synthetic fixtures.

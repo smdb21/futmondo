@@ -1,6 +1,6 @@
 # Ronda de estadísticas · Stats Round
 
-Open **Games → Stats Round**. The amber summary shows activation, the upcoming round and category, local kickoff, and the number of acknowledged picks. A countdown runs in the browser. When the verified calendar ends, the summary says there is no upcoming round. An incomplete calendar leaves the kickoff unconfirmed.
+Open **Games → Stats Round**. The amber summary uses the same labelled rows as the other games. Activation, the next round, local kickoff and countdown come first, followed by the scoring category and acknowledged picks out of the required total. A paused game still shows an already published upcoming round. A countdown runs in the browser. When the verified calendar ends, the summary says there is no upcoming round. An incomplete calendar leaves the kickoff unconfirmed.
 
 The league administrator enables the game and sets the number of players per manager, initially four. The next verified future round opens automatically with a frozen player pool, category and pick count. Changes to the count apply to the next unopened round. Deactivation pauses new rounds, and an already open round finishes normally. The cycle resumes at its next category after reactivation. In the game menu, **Configuration** opens the activation switch and the **Players per manager** field, including while the game is inactive. The database checks the league administrator’s role when reading and saving these settings.
 

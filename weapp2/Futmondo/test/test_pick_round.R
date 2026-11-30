@@ -201,7 +201,7 @@ run_roles <- function(input,output,session) {
 if (identical(Sys.getenv("PICK_BROWSER_FIXTURE"),"true")) {
   Sys.setenv(admin="site@example.invalid")
   ui <- fluidPage(tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
-    tags$head(fm_language_assets()),tags$style(HTML(fm_theme_css())),includeCSS("www/home.css"),
+    tags$head(fm_language_assets()),includeScript("www/worker-state.js"),tags$style(HTML(fm_theme_css())),includeCSS("www/home.css"),
     conditionalPanel("window.location.search !== '?roles'",picks_UI("game"),textOutput("reads"),textOutput("saved_draft")),
     conditionalPanel("window.location.search === '?roles'",selectInput("actor","Fixture account",c("first","second","site")),
       admin_UI("roles")))

@@ -1,4 +1,11 @@
 {
+  "games.summary": {"en":"Game summary","es-ES":"Resumen del juego"},
+  "games.next_round": {"en":"Next round","es-ES":"Próxima jornada"},
+  "games.your_picks": {"en":"Your picks","es-ES":"Tus elecciones"},
+  "games.picks_open": {"en":"Picks open","es-ES":"Elecciones abiertas"},
+  "games.participation": {"en":"Participation","es-ES":"Participación"},
+  "games.category": {"en":"Scoring category","es-ES":"Categoría de puntuación"},
+  "games.draw": {"en":"Draw","es-ES":"Sorteo"},
   "stat.title": {"en":"Stats Round","es-ES":"Ronda de estadísticas"},
   "stat.detail": {"en":"Pick players for the round’s scoring category","es-ES":"Elige jugadores según la categoría de la jornada"},
   "feature.stats_round.title": {"en":"Play Stats Round","es-ES":"Juega a Ronda de estadísticas"},

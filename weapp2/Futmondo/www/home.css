@@ -196,9 +196,14 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
 .fm-duel-sections label { position: relative; margin: 0; cursor: pointer; }
 .fm-duel-sections label:has(input:checked) { box-shadow: inset 0 0 0 2px currentColor; }
 .fm-duel-sections label:has(input:focus-visible) { outline: 2px dashed currentColor; outline-offset: 2px; }
-.fm-duel-summary { overflow-wrap: anywhere; }
-.fm-duel-summary > span:first-child:not(.fm-browser-countdown) { display: block; }
-.fm-duel-summary .fm-browser-countdown { margin-inline-start: .5em; white-space: nowrap; }
+.fm-game-summary { overflow-wrap: anywhere; border-inline-start: 3px solid var(--fm-game-color); }
+.fm-game-summary dl { margin: 0; }
+.fm-game-summary-row { display: grid; grid-template-columns: minmax(10rem, 32%) minmax(0, 1fr); gap: .25em 1em; padding: .35em 0; }
+.fm-game-summary-row dd { margin: 0; }
+.fm-game-summary .fm-browser-countdown { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 575px) {
+  .fm-game-summary-row { grid-template-columns: minmax(0, 1fr); gap: .1em; }
+}
 .fm-duel-settings .btn { max-width: 100%; white-space: normal; }
 .fm-duel { max-width: 48rem; }
 .fm-duel-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: baseline; overflow-wrap: anywhere; }

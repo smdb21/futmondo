@@ -212,21 +212,54 @@ pick_future_calendar <- function(rows, ctx) {
   result
 }
 
-pick_manager_UI <- function(members, account) {
+fm_game_summary_row <- function(key,value,...) {
+  tags$div(class="fm-game-summary-row",tags$dt(fm_msg(key,...)),tags$dd(value))
+}
+
+fm_game_countdown <- function(deadline,now) {
+  deadline <- fm_time(deadline)
+  tags$span(class="fm-browser-countdown",`data-deadline`=as.numeric(deadline),
+    `data-server-now`=as.numeric(now),format_round_countdown(deadline,now))
+}
+
+fm_game_summary <- function(...,status=NULL,round=NULL,complete=FALSE,show_round=TRUE,message=NULL,now=Sys.time()) {
+  tags$section(class="well well-sm fm-game-summary",`aria-label`=fm_message_text("games.summary"),
+    `data-fm-aria-label`="games.summary",
+    if (!is.null(message)) message else tags$dl(
+      if (!is.null(status)) fm_game_summary_row("table.status",status),
+      if (!is.null(round)) tagList(
+        fm_game_summary_row("games.next_round",fm_msg("picks.starts",round=round$number,date=fm_date_arg(round$kickoff))),
+        fm_game_summary_row("duel.until_round",fm_game_countdown(round$kickoff,now),round=round$number))
+      else if (show_round) fm_game_summary_row("games.next_round",
+        fm_msg(if (isTRUE(complete)) "picks.no_upcoming" else "picks.unconfirmed")),
+      ...))
+}
+
+fm_game_picks_row <- function(saved,required,action) {
+  fm_game_summary_row("games.your_picks",tagList(fm_msg("stat.progress",n=saved,total=required)," · ",action))
+}
+
+pick_manager_name <- function(members, account) {
   choices <- pick_member_choices(members)
   manager <- names(choices)[match(account %||% "",choices)]
-  tags$p(fm_msg("picks.round_admin"), " · ",
-    if (!length(manager) || is.na(manager)) fm_msg("picks.admin_unknown") else manager)
+  if (!length(manager) || is.na(manager)) fm_msg("picks.admin_unknown") else manager
+}
+
+pick_manager_UI <- function(members, account) {
+  tags$p(fm_msg("picks.round_admin")," · ",pick_manager_name(members,account))
 }
 
 pick_upcoming_UI <- function(state, complete) {
   r <- state$upcoming
-  if (is.null(r)) return(tags$p(fm_msg(if (complete) "picks.no_upcoming" else "picks.unconfirmed")))
-  tags$section(class="well well-sm", tags$h3(fm_msg("picks.starts", round=r$number, date=fm_date_arg(r$kickoff))),
-    tags$p(if (is.null(r$required)) fm_msg("picks.not_open") else if (isTRUE(r$saved)) fm_msg("picks.entry_saved")
-      else if (r$required==1L) fm_msg("picks.need_one") else fm_msg("picks.need", count=r$required)),
-    tags$p(if (identical(as.integer(r$entries),1L)) fm_msg("picks.one_saved") else fm_msg("picks.saved_count", count=r$entries)),
-    pick_manager_UI(state$members,r$manager))
+  if (is.null(r)) return(fm_game_summary(complete=complete))
+  open <- !is.null(r$required)
+  fm_game_summary(round=r,status=fm_msg(if (open) "games.picks_open" else "picks.not_open"),
+    if (open) fm_game_picks_row(if (isTRUE(r$saved)) r$required else 0L,r$required,
+      if (isTRUE(r$saved)) fm_msg("picks.entry_saved") else if (r$required==1L) fm_msg("picks.need_one")
+      else fm_msg("picks.need",count=r$required)),
+    fm_game_summary_row("games.participation",
+      if (identical(as.integer(r$entries),1L)) fm_msg("picks.one_saved") else fm_msg("picks.saved_count",count=r$entries)),
+    fm_game_summary_row("picks.round_admin",pick_manager_name(state$members,r$manager)))
 }
 
 picks_UI <- function(id, setup_only=FALSE) {
@@ -235,8 +268,8 @@ picks_UI <- function(id, setup_only=FALSE) {
     htmltools::htmlDependency("fm-pick-picker", "1.0.0", src=normalizePath("www/pick-picker"),
       script="pick-picker.js", stylesheet="pick-picker.css"),
     tags$h2(fm_msg("picks.title")), uiOutput(ns("notice")),
+    if (!setup_only) uiOutput(ns("upcoming")),
     if (!setup_only) conditionalPanel("!output.section || output.section === 'menu'", ns = ns,
-      uiOutput(ns("upcoming")),
       tags$nav(class = "fm-home-grid", `aria-label` = fm_message_text("picks.title"),
         `data-fm-aria-label` = "picks.title",
         pick_section_tile(ns, "standings", "trophy", "picks.season_standings"),
@@ -442,6 +475,7 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     })
     output$notice <- renderUI({
       status <- message()
+      if (active() && !is.function(remote_context) && is.null(view())) return(NULL)
       if (inherits(status, "shiny.tag") || nzchar(status)) tags$p(role = "status", fm_known_message(status))
     })
     home_text <- reactive({
@@ -453,7 +487,11 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
     })
     current <- reactive({ req(active(), identical(context(), visited())); req(view()) })
     output$upcoming <- renderUI({
-      req(section()=="menu")
+      req(active(),!is.function(remote_context))
+      if (is.null(view())) {
+        status <- message()
+        return(fm_game_summary(message=if (inherits(status,"shiny.tag") || nzchar(status)) fm_known_message(status) else fm_msg("ui.loading")))
+      }
       pick_upcoming_UI(current(), schedule()$complete)
     })
     future_rounds <- resource_display_source(session, function() {

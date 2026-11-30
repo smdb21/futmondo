@@ -125,31 +125,24 @@ duel_summary_view <- function(saved, team, schedule, now=Sys.time()) {
 }
 
 duel_summary_ui <- function(view, now=Sys.time()) {
-  countdown <- function(key,round,deadline) tags$div(
-    tags$strong(fm_msg(key,round=round)), " ",
-    tags$span(class="fm-browser-countdown", `data-deadline`=as.numeric(deadline),
-      `data-server-now`=as.numeric(now),format_round_countdown(deadline,now)))
-  opponents <- function(draw) tags$div(switch(as.character(length(draw$rivals)),
+  if (is.null(view)) return(fm_game_summary(message=fm_msg("ui.loading")))
+  if (view$status=="error") return(fm_game_summary(message=fm_msg("duel.read_error")))
+  opponents <- function(draw) switch(as.character(length(draw$rivals)),
     "0"=fm_msg("duel.no_match"),
     "1"=fm_msg("duel.against_one",team=draw$rivals[1]),
-    "2"=fm_msg("duel.against_two",first=draw$rivals[1],second=draw$rivals[2])))
+    "2"=fm_msg("duel.against_two",first=draw$rivals[1],second=draw$rivals[2]))
   upcoming <- view$upcoming
-  content <- if (is.null(view)) fm_msg("ui.loading")
-    else if (view$status=="error") fm_msg("duel.read_error")
-    else tagList(
-      if (view$status=="never") fm_msg("duel.never_enabled"),
-      if (view$status=="disabled") fm_msg("duel.deactivated"),
-      if (!is.null(view$current)) tags$div(
-        tags$strong(fm_msg("duel.live_round",round=view$current$number)),opponents(view$current)),
-      if (!is.null(upcoming)) tagList(
-        if (upcoming$published) tagList(
-          tags$strong(fm_msg("duel.draw_available",round=upcoming$number)),opponents(upcoming))
-        else if (upcoming$opens>now) countdown("duel.until_draw",upcoming$number,upcoming$opens)
-        else fm_msg("duel.draw_pending",round=upcoming$number),
-        countdown("duel.until_round",upcoming$number,upcoming$kickoff)
-      ) else if (view$status=="enabled") fm_msg(if (isTRUE(view$complete)) "picks.no_upcoming" else "picks.unconfirmed"))
+  fm_game_summary(status=fm_msg(switch(view$status,enabled="stat.active",disabled="duel.deactivated",never="duel.never_enabled")),
+    round=upcoming,show_round=view$status=="enabled",complete=view$complete,now=now,
+    if (!is.null(upcoming)) {
+      if (upcoming$published) fm_game_summary_row("games.draw",tagList(
+        fm_msg("duel.draw_available",round=upcoming$number)," ",opponents(upcoming)))
+      else if (upcoming$opens>now) fm_game_summary_row("duel.until_draw",fm_game_countdown(upcoming$opens,now),round=upcoming$number)
+      else fm_game_summary_row("games.draw",fm_msg("duel.draw_pending",round=upcoming$number))
+    },
+    if (!is.null(view$current)) fm_game_summary_row("lineup.current",tagList(
+      fm_msg("duel.live_round",round=view$current$number)," ",opponents(view$current))))
 
-  tags$div(class="well well-sm fm-duel-summary",content)
 }
 
 duels_UI <- function(id) {

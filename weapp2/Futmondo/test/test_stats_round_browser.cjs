@@ -12,6 +12,7 @@ const {chromium}=require('playwright-core');
     const button=name=>page.getByRole('button',{name,exact:true});
     const summary=page.locator('#game-summary');
     await summary.getByText('0 of 4 saved').waitFor();
+    assert.deepEqual((await summary.locator('dt').allTextContents()).slice(0,3).map(label=>label.trim()),['Status','Next round','Time until round 1 kicks off']);
     assert.ok(await summary.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('nav.fm-home-grid').getBoundingClientRect().top));
     for(const width of [320,1280]) {
       await page.setViewportSize({width,height:780});

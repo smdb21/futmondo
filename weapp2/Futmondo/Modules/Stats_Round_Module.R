@@ -87,26 +87,27 @@ stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=f
     })
     output$summary <- renderUI({
       req(identical(page(),"stats_round"))
-      if (is.null(scope())) return(fm_msg("stat.need_league"))
+      if (is.null(scope())) return(fm_game_summary(message=fm_msg("stat.need_league")))
       s <- state()
-      if (is.null(s)) return(fm_msg("ui.loading"))
-      if (identical(s$error,"permission")) return(fm_msg("stat.membership"))
-      if (!is.null(s$error)) return(fm_msg("stat.read_error"))
+      if (is.null(s)) return(fm_game_summary(message=fm_msg("ui.loading")))
+      if (!is.null(s$error)) return(fm_game_summary(message=fm_msg(
+        if (identical(s$error,"permission")) "stat.membership" else "stat.read_error")))
       r <- s$upcoming
-      upcoming <- if(is.null(r)) pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),context())
-      next_row <- if (is.null(r) && nrow(upcoming$rows)) upcoming$rows[which.min(fm_time(upcoming$rows$kickoff)),,drop=FALSE]
-      kickoff <- r$kickoff %||% next_row$kickoff
-      tags$section(class="well well-sm fm-stat-summary",
-        tags$strong(fm_msg(if (s$enabled) "stat.active" else "stat.inactive")),
-        if (length(kickoff)) tagList(tags$h3(fm_msg("picks.starts",round=r$number %||% next_row$number,date=fm_date_arg(kickoff))),
-          tags$span(class="fm-browser-countdown",`data-deadline`=as.numeric(fm_time(kickoff)),
-            `data-server-now`=as.numeric(Sys.time()),format_round_countdown(fm_time(kickoff),Sys.time())))
-        else tags$p(fm_msg(if(isTRUE(upcoming$complete)) "picks.no_upcoming" else "picks.unconfirmed")),
-        if (!is.null(r)) tagList(tags$p(stat_category(r$category)),tags$strong(fm_msg("stat.progress",n=r$saved,total=r$required)),
-          " · ",if(r$saved==r$required) fm_msg("stat.unlocked") else fm_msg("stat.remaining",n=r$required-r$saved))
-        else if (s$enabled && length(kickoff)) tagList(tags$p(stat_category(s$next_category)),
-          tags$p(fm_msg("stat.progress",n=0L,total=s$required)," · ",fm_msg("stat.preparing")))
-        else tags$p(fm_msg("stat.no_action")))
+      next_round <- r
+      schedule <- NULL
+      if (is.null(r) && isTRUE(s$enabled)) {
+        schedule <- pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),context())
+        if (nrow(schedule$rows))
+          next_round <- schedule$rows[which.min(fm_time(schedule$rows$kickoff)),,drop=FALSE]
+      }
+      fm_game_summary(status=fm_msg(if (s$enabled) "stat.active" else "stat.inactive"),
+        round=next_round,complete=schedule$complete,show_round=s$enabled,
+        if (!is.null(next_round)) fm_game_summary_row("games.category",stat_category(r$category %||% s$next_category)),
+        if (!is.null(r)) fm_game_picks_row(r$saved,r$required,
+          if (r$saved==r$required) fm_msg("stat.unlocked") else fm_msg("stat.remaining",n=r$required-r$saved))
+        else if (!is.null(next_round)) fm_game_picks_row(0L,s$required,fm_msg("stat.preparing"))
+        else fm_game_summary_row("games.your_picks",fm_msg("stat.no_action")))
+
     })
     output$admin_tile <- renderUI({
       if (isTRUE(state()$admin)) pick_section_tile(ns,"config","gear","picks.configuration")

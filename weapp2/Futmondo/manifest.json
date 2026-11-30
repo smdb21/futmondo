@@ -2238,13 +2238,13 @@
   },
   "files": {
     "Modules/Duels_Module.R": {
-      "checksum": "ae6ca528a35e4e27a9fe407020c5bd86"
+      "checksum": "9e869af7b34546376a4b6b673d24fd7b"
     },
     "stat_round_runtime.R": {
       "checksum": "c809983cd226642460df20d4c0c3099b"
     },
     "Modules/Stats_Round_Module.R": {
-      "checksum": "8e7443e9eace0f4c7e668c1847617316"
+      "checksum": "fd922e240f0925ec1aabd83df810af24"
     },
     "timezone_preferences.R": {
       "checksum": "b02e470de174f6f19a6d4008d9b87f37"
@@ -2355,7 +2355,7 @@
       "checksum": "b2d530199a3e8af20ef02e2f9bd40e43"
     },
     "Modules/Picks_Module.R": {
-      "checksum": "39f7ee989d84ce93d53ebb57451d5728"
+      "checksum": "d68df85bd0e67487464244ff882e52d6"
     },
     "Modules/Players_in_Championship_Module.R": {
       "checksum": "1350a3d807f5b9dba5150ba9668691c1"
@@ -2439,7 +2439,7 @@
       "checksum": "a5cfc42c4bb5834985fc53e6fbfb5c3d"
     },
     "www/home.css": {
-      "checksum": "3e2a5985730d9608a22fcf042f35a2ac"
+      "checksum": "18e8a572abc4c4a6eb4a78c27eb223fe"
     },
     "www/home.js": {
       "checksum": "cedaed207263a6665f620d4a7bc2f3d6"
@@ -2499,7 +2499,7 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "2798f633a856c35ab79e30c0bfc96430"
+      "checksum": "d73db5da7a6c41c6e2c3d6134a5ee78a"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"

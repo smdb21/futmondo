@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Consistent game summaries · 2026-11-30
+
+All three games use a persistent, responsive summary for status, local round timing and applicable player activity. [Verification](data_review_results.md#consistent-game-summaries--2026-11-30)
+
 ## Squad Duels draw availability · 2026-11-30
 
 The game summary tracks the next draw window and first kickoff alongside any ongoing duel. [Checks and timing](data_review_results.md#squad-duels-draw-availability--2026-11-30)

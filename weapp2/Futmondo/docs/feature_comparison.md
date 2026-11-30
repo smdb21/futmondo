@@ -568,6 +568,10 @@ Futmondo’s guide describes opening a live or finished game to view points for 
 
 Futmondo documents a language setting and publishes English and Spanish announcement resources. LigaRadar exposes its selector on Login, the signed-in shell and purchase dialogs. Changing language in an open offer leaves the draft intact. The bilingual login inventory describes the existing Essentials and Advanced workflows. The sources establish the official setting and published wording. The official app's own mid-purchase switching behavior was not tested. [Official language guide](https://help.futmondo.com/article/190-cambia-el-idioma) · [English announcements](https://app.futmondo.com/assets/assets/translations/en.json) · [Spanish announcements](https://app.futmondo.com/assets/assets/translations/es.json)
 
+## Game summaries · 2026-11-30
+
+Futmondo documents the round selector and opponent list for Modo Liga. LigaRadar’s three side games share a summary of the upcoming kickoff and the player’s relevant game state, with saved-pick progress or draw information where available. The public guide does not establish the layout of the authenticated official games screen. [Official Modo Liga guide](https://help.futmondo.com/article/247-que-es-el-modo-liga-y-como-activarlo)
+
 ## Squad Duels (2026-11-29)
 
 Rechecked 2026-11-30. The official Modo Liga guide describes season pairings and a round selector for viewing opponents. LigaRadar’s Squad Duels summary shows the time until the next draw window and first kickoff alongside the current duel, and names the opponents when their draw is published. The official guide does not establish whether the signed-in official screen has a comparable countdown. [Official Modo Liga guide](https://help.futmondo.com/article/247-que-es-el-modo-liga-y-como-activarlo)
