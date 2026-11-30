@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Game configuration tile · 2026-11-30
+
+Squad Duels now uses the same catalogue entry for its settings tile as Pick of the Round and Stats Round. The browser fixture opened the tile labelled **Configuration** in English and verified its accessible name **Configuración** in Spanish. It exercised activation at 320 and 1280 px. Opening the section reused the current game response, and saving each change took one read. The existing role check continued to block activation when a manager lost permission. The label change adds no requests, timers or storage.
+
+The Pick of the Round and Stats Round browser fixtures each showed one configuration tile in both languages at both widths. Pick of the Round also verified its locked tile for a regular member.
+
 ## Stats Round kickoff and pick availability · 2026-11-30
 
 The enabled production league had a published Pick of the Round and zero Stats rounds. Its saved calendar covered all 38 rounds and 380 fixtures. Publication had depended on the match-report job, which had failed 108 consecutive attempts. The fixture calendar was valid for five minutes while the worker schedule allowed 45 minutes between runs. The two advanced fixtures from Round 23 on December 2 also gave it an earlier first kickoff than the league’s published Round 15.

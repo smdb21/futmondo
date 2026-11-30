@@ -70,7 +70,7 @@ Keep database credentials on the R server. Maintain context isolation, restricte
 
 Review every new or changed user-facing string for translation, including table headers, app-generated cell values, status messages and accessibility labels. Use the shared message catalogue for every supported language (currently English and Spanish for Spain). Verify the rendered text when switching languages, including populated tables. Preserve player, team and league names as supplied by the source.
 
-Organize the main sections inside every game as a responsive grid of labeled, keyboard-accessible navigation tiles. Keep league administration inside its game and enforce its existing permissions.
+Organize the main sections inside every game as a responsive grid of labeled, keyboard-accessible navigation tiles. Group game settings under one **Configuration** tile (**Configuración** in Spanish) using the shared game label. Keep league administration inside its game and enforce its existing permissions.
 
 At viewport widths of 768 px and above, use the same centered width, padding and tile columns as Home. Keep the game menu visible when a tile is selected and show that section directly below the tiles, aligned to the grid edges. On phones, open the selected section as a dedicated view with a labeled **Game menu** button that returns to that game’s tiles and restores focus to the tile that opened it. Preserve the selected section when the viewport changes.
 

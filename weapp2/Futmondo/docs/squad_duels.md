@@ -1,6 +1,6 @@
 # Squad Duels
 
-A league administrator opens **Games → Squad Duels → Admin** to enable or disable the game. The Admin section uses the permissions returned with the saved duel view. Opening it takes no additional database read. Each published draw uses fantasy team IDs from the complete championship directory, including teams whose managers have never visited LigaRadar. Turning the game off stops new draws and leaves published games available for completion.
+A league administrator opens **Games → Squad Duels → Configuration** to enable or disable the game. The Configuration section uses the permissions returned with the saved duel view. Opening it takes no additional database read. Each published draw uses fantasy team IDs from the complete championship directory, including teams whose managers have never visited LigaRadar. Turning the game off stops new draws and leaves published games available for completion.
 
 ## Game summary
 
@@ -28,7 +28,7 @@ After official round completion, `duel_read` batches league, competition, season
 
 Each side sorts its entire squad by points. Two scored players at the same rank earn 1–0 or 0.5–0.5. Unpaired and unranked players earn no duel points. A double round contributes the exact mean only once both results are confirmed. Standings sum settled rounds and share places for equal totals. They show the number of settled rounds per manager. A new official observation takes effect on the next saved-data read, including Refresh.
 
-The game opens with **My duel** selected beneath a grid of section tiles. **League duels** and **Season standings** are available to every participant. Verified league administrators also see an **Admin** tile for activation. Arrow keys move between tiles. **My duel** keeps the signed-in team on the left. Managers with two opponents can switch locally and see both subtotals and the mean. League duels use the same saved round and selector. The common bar scale is based on the largest absolute difference in the displayed duel. The winning segment grows from half to 95% at the largest margin. A tie has two equal halves. Text names the winner or the tie. The historical-round and season views use separate bounded projections. Season standings return team totals from PostgreSQL without transferring historical player rows to the browser.
+The game opens with **My duel** selected beneath a grid of section tiles. **League duels** and **Season standings** are available to every participant. Verified league administrators also see a **Configuration** tile for activation. Arrow keys move between tiles. **My duel** keeps the signed-in team on the left. Managers with two opponents can switch locally and see both subtotals and the mean. League duels use the same saved round and selector. The common bar scale is based on the largest absolute difference in the displayed duel. The winning segment grows from half to 95% at the largest margin. A tie has two equal halves. Text names the winner or the tie. The historical-round and season views use separate bounded projections. Season standings return team totals from PostgreSQL without transferring historical player rows to the browser.
 
 ## Official evidence checked 2026-11-29
 

@@ -174,7 +174,7 @@ duels_UI <- function(id) {
           section_tile("league","users","duel.league"),
           section_tile("standings","trophy","picks.season_standings"),
           conditionalPanel("output.can_manage === 'TRUE'", ns=ns, class="fm-game-config-tile",
-            section_tile("admin","gear","nav.admin"))))),
+            section_tile("admin","gear","picks.configuration"))))),
     tags$div(class="fm-game-detail",
       fm_game_back_button(ns),
       conditionalPanel("output.section === 'admin'", ns=ns, class="fm-duel-settings",

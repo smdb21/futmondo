@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Game configuration tile · 2026-11-30
+
+Pick of the Round, Squad Duels and Stats Round use the shared **Configuration** tile label for game settings in English and **Configuración** in Spanish. [Game navigation checks](data_review_results.md#game-configuration-tile--2026-11-30)
+
 ## Stats Round kickoff and pick availability · 2026-11-30
 
 Stats Round shows the first kickoff in both the game menu and **Make picks**. The factual worker checks for the next round when its fixture calendar, player list or club directory is saved. League members can choose players up to the first kickoff, including when match reports for a previous round are unavailable. [Game rules](stats_round.md) · [Verification](data_review_results.md#stats-round-kickoff-and-pick-availability--2026-11-30)
