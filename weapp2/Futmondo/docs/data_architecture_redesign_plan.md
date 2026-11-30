@@ -3028,3 +3028,5 @@ Implemented and verified locally. Games supports league-wide automatic entry, a 
 ## Ronda de estadísticas · 2026-11-29
 
 Implemented and verified locally. The four-category game uses permanent incremental picks, a full-entry early reveal, the championship map picker, and league-admin activation and pick count. Postponed matches and source corrections feed shared scores through the factual worker. Production migration and deployment are separate release steps. [Game rules and storage](stats_round.md) · [Verification](data_review_results.md#stats-round--2026-11-29)
+
+The cards round awards four points per own goal, three per straight red or penalty conceded, and one per yellow or missed penalty. Stored cards-only match totals become eligible for factual recovery. The combined round continues to count goals, assists and cards. [Scoring rules](stats_round.md)

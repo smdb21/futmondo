@@ -9,7 +9,7 @@ fm_navigation_pages <- function(is_admin = FALSE) {
       "chart-column", "medal", "bell", "gamepad", "star", "people-arrows", "list-ol", "gears"),
     detail = c("Current market listings", "Completed signings and sales", "Squad and offers", "Formation and fixtures",
       "Compare league players", "Squads and finances", "Standings by round",
-      "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "Compare full squads by player points", "Pick players for goals, assists and cards", "League administration"))
+      "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "Compare full squads by player points", "Pick players for the round’s scoring category", "League administration"))
   pages$parent <- ifelse(pages$tab %in% c("picks","duels","stats_round"), "games", "login")
   pages
 }

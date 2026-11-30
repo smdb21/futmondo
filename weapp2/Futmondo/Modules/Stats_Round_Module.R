@@ -135,7 +135,8 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
       if (is.null(r)) return(fm_msg("picks.no_published_round_yet"))
       selector <- selectInput(ns("round"),fm_msg("plot.round"),
         setNames(pick_field(s$rounds,"id"),pick_field(s$rounds,"number")),selected=r$id,selectize=FALSE)
-      heading <- tags$h3(stat_category(r$category))
+      heading <- tagList(tags$h3(stat_category(r$category)),
+        if (r$category==2L) tags$p(fm_msg("stat.weights")))
       if (view=="results") return(tagList(selector,heading,
         if (!isTRUE(r$reveal)) fm_msg("stat.private") else if (!length(s$entries)) fm_msg("stat.no_entries")
         else lapply(s$entries,function(e) tags$section(tags$h4(e$label," · ",fm_msg("stat.progress",n=length(e$players),total=r$required)),

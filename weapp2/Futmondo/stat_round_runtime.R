@@ -1,6 +1,6 @@
 # Additional projection for game fixtures in the existing six-request match lane.
 stat_match_counts <- function(match, category=NULL) {
-  fields <- c("goals","goal_assist","yellow_card","red_card")
+  fields <- c("goals","goal_assist","yellow_card","red_card","penalty_missed","own_goals","penalty_conceded")
   read_side <- function(side) {
     if (!is.list(side$ps) || length(side$ps)>60L) return(NULL)
     statuses <- vapply(side$ps,function(p) mvp_text(p$s$st),character(1))
@@ -10,17 +10,31 @@ stat_match_counts <- function(match, category=NULL) {
     setNames(lapply(side$ps,function(p) {
       values <- vapply(fields,function(k) {
         x <- p$s$data[[k]]
+        if (k=="penalty_missed" && is.null(x)) x <- p$s$data$att_pen_miss
         if (is.null(x) && identical(p$s$st,"nc")) return(0)
         if (length(x)==1L && is.numeric(x) && is.finite(x) && x>=0 && x==floor(x)) x else NA_real_
       },numeric(1))
-      unname(c(values[1],values[2],sum(values[3:4]),sum(values)))
+      yellow <- values[["yellow_card"]]
+      red <- values[["red_card"]]
+      # Futmondo suppresses its separate red award for a second-yellow dismissal.
+      # Some match sheets supply only the aggregate card counts.
+      second <- p$s$data$second_yellow
+      if (is.null(second)) second <- as.numeric(yellow>=2 && red>0)
+      if (length(second)!=1L || !is.numeric(second) || !second %in% c(0,1)) second <- NA_real_
+      yellows <- max(yellow,2*second)
+      direct <- if (isTRUE(second==1)) 0 else if (isTRUE(second==0)) red else NA_real_
+      missed <- values[["penalty_missed"]]
+      own <- values[["own_goals"]]
+      conceded <- values[["penalty_conceded"]]
+      adverse <- 4*own + 3*direct + yellows + 3*conceded + missed
+      unname(c(values["goals"],values["goal_assist"],adverse,sum(values[1:4]),missed,own,conceded,direct,yellows))
     }),ids)
   }
   home <- read_side(match$h)
   away <- read_side(match$a)
   if (is.null(home) || is.null(away) || length(intersect(names(home),names(away)))) return(NULL)
   players <- c(home,away)
-  result <- list(players=players,final=identical(match$st,"F"))
+  result <- list(version=3L,players=players,final=identical(match$st,"F"))
   if (!is.null(category)) result$complete <- result$final &&
     all(vapply(players,function(x) is.finite(x[category+1L]),logical(1)))
   result

@@ -62,19 +62,29 @@ const {PGlite} = require('@electric-sql/pglite');
         for (const actor of ['owner','rival']) await add(actor,round,'a');
         await close(round);
       }
-      const stats = {a:[2,1,4,7],b:[0,0,0,0]};
+      const stats = {a:[2,1,14,7,1,1,1,1,3],b:[0,0,0,0,0,0,0,0,0]};
+      if(i===3) {
+        await sync('record',{matches:[match(round,'m'+round,{a:[2,1,4,7]},new Date(Date.now()-172800000).toISOString())]});
+        const legacy=(await query("select complete,players->'a'->2 as points from stat_matches where round_id='3' and match_id='m3'"))[0];
+        assert.deepEqual(legacy,{complete:false,points:null});
+        assert.ok((await sync('work')).matches.m3.recover);
+      }
       await sync('record',{matches:[match(round,'m'+round,stats)]});
       assert.equal((await read('viewer','results',round)).entries[0].points,null);
       await sync('record',{matches:[match(round,'delayed'+round,{})]});
+      if (i===3) {
+        await sync('record',{matches:[match(round,'m'+round,{a:[2,1,4,7]},future)]});
+        assert.equal((await read('viewer','results',round)).entries[0].points,14);
+      }
       result = await read('viewer','results',round);
-      for(const e of result.entries) assert.equal(e.points,[2,1,4,7,2][i-1]);
+      for(const e of result.entries) assert.equal(e.points,[2,1,14,7,2][i-1]);
     }
     await query("insert into lineup_match_details(account_id,championship_id,competition_id,season,scoring_version,round_id,match_id,observed_at,valid_until,complete,payload,stat_events) values ('owner','league','comp','26','s','5','m5',$1,$1,true,'{}',$2)",[future,
       {kickoff:now,final:true,players:{a:[3,1,4,8]}}]);
     await sync('record',{matches:[match('5','m5',{a:[2,1,4,7]})]});
     const start=performance.now();
     const standings=await read('viewer','standings');
-    assert.deepEqual(standings.standings.map(x=>[x.rank,x.points]),[[1,17],[1,17],[3,0]]);
+    assert.deepEqual(standings.standings.map(x=>[x.rank,x.points]),[[1,27],[1,27],[3,0]]);
     assert.equal(standings.round,null);
     console.log('PASS 5-round rotation, incremental saves, privacy, partial scoring, delayed fixtures, corrections, shared ranks.');
     console.log('Season read:',Math.round(performance.now()-start),'ms;',JSON.stringify(standings).length,'bytes.');

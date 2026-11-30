@@ -163,7 +163,8 @@ get_lineup_match_details <- function(login, championship_id) {
     if(is.na(kickoff[i])||kickoff[i]>as.numeric(now)||!nzchar(row$home_id)||!nzchar(row$away_id))next
     # Revisit finished results for provider corrections, then reuse indefinitely
     # while the round remains visible. Retry incomplete results on later sweeps.
-    need_stats <- id %in% recovery && !isTRUE(previous$game_stats$complete)
+    legacy_cards <- identical(as.integer(game$matches[[id]]$category),2L) && !isTRUE(previous$game_stats$version==3L)
+    need_stats <- id %in% recovery && (!isTRUE(previous$game_stats$complete) || legacy_cards)
     if(!need_stats && isTRUE(previous$has_stat_fields)&&isTRUE(previous$complete)&&identical(previous$status,'F')){
       observed <- as.numeric(fm_time(previous$observed_at))
       if(observed>=kickoff[i]+48*3600&&!isTRUE(previous$refresh_incomplete))next

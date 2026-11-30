@@ -2,20 +2,35 @@ options(futmondo.offline=TRUE)
 suppressPackageStartupMessages(source("global.R"))
 side <- function(prefix) list(ps=lapply(1:13,function(i) list(p=list(`_id`=paste0(prefix,i)),s=list(
   st=if(i<=11) "st" else if(i==12) "b" else "nc",
-  data=if(i<=12) list(goals=0L,goal_assist=0L,yellow_card=0L,red_card=0L)))))
+  data=if(i<=12) list(goals=0L,goal_assist=0L,yellow_card=0L,red_card=0L,att_pen_miss=0L,own_goals=0L,penalty_conceded=0L)))))
 m <- list(st="F",h=side("h"),a=side("a"))
-m$h$ps[[1]]$s$data <- list(goals=2L,goal_assist=1L,yellow_card=2L,red_card=1L)
-m$a$ps[[12]]$s$data$yellow_card <- 1L
+m$h$ps[[1]]$s$data <- list(goals=2L,goal_assist=1L,yellow_card=1L,red_card=1L,att_pen_miss=1L,own_goals=1L,penalty_conceded=1L)
+m$a$ps[[12]]$s$data$yellow_card <- 2L
 for (i in 0:3) {
   obs <- stat_match_counts(m,i)
-  stopifnot(obs$complete,sum(obs$players$h1[i+1],obs$players$a12[i+1])==c(2,1,4,7)[i+1],
+  stopifnot(obs$complete,sum(obs$players$h1[i+1],obs$players$a12[i+1])==c(2,1,14,7)[i+1],
     obs$players$h13[i+1]==0)
 }
+m$h$ps[[1]]$s$data$penalty_missed <- 1L
+stopifnot(stat_match_counts(m,2)$players$h1[3]==12L)
+m$h$ps[[1]]$s$data$att_pen_miss <- NULL
+stopifnot(stat_match_counts(m,2)$players$h1[3]==12L)
+m$h$ps[[1]]$s$data$penalty_missed <- NULL
+stopifnot(!stat_match_counts(m,2)$complete,stat_match_counts(m,3)$complete)
+m$h$ps[[1]]$s$data$att_pen_miss <- 1L
 m$h$ps[[2]]$s$data$goal_assist <- NULL
 stopifnot(!stat_match_counts(m,1)$complete,stat_match_counts(m,2)$complete)
+booking <- m
+booking$h$ps[[1]]$s$data <- list(goals=0L,goal_assist=0L,own_goals=0L,penalty_conceded=0L,
+  att_pen_miss=0L,yellow_card=1L,red_card=1L,second_yellow=1L)
+stopifnot(stat_match_counts(booking,2)$players$h1[3]==2L)
+booking$h$ps[[1]]$s$data$yellow_card <- 2L
+stopifnot(stat_match_counts(booking,2)$players$h1[3]==2L)
+booking$h$ps[[1]]$s$data$second_yellow <- NULL
+stopifnot(stat_match_counts(booking,2)$players$h1[3]==2L)
 m$a$ps <- m$a$ps[-1]
 stopifnot(is.null(stat_match_counts(m,3)))
-cat("PASS known event totals, bench booking, explicit zeroes, missing counts and incomplete teams\n")
+cat("PASS weighted own goal, penalties, direct red, two yellows, bench booking, explicit zeroes, missing counts and incomplete teams\n")
 
 ctx <- list(account_id="tester",championship_id="league",season="26",competition_id="comp",scoring_version="s")
 id <- "future"
@@ -89,11 +104,17 @@ local({
   prior <- handler(NULL,"league")
   prior <- fm_worker_decode(jsonlite::fromJSON(fm_worker_json(fm_worker_encode(prior)),simplifyVector=FALSE))
   prior <- handler(NULL,"league")
-  stopifnot(length(records)==2L,requests==1L,records[[2]][[1]]$players$h12[3]==1L,
+  stopifnot(length(records)==2L,requests==1L,records[[2]][[1]]$players$h12[3]==3L,
     isTRUE(records[[2]][[1]]$complete),identical(records[[1]],records[[2]]))
+  # A final pre-upgrade snapshot can be past the 48-hour correction window.
+  # New scoring requires one source read before the old cards total can be reused.
+  prior$matches$m$observed_at <- now-120
+  prior$matches$m$game_stats$version <- NULL
+  invisible(handler(NULL,"league"))
+  stopifnot(requests==2L,length(records)==3L,records[[3]][[1]]$players$h12[3]==3L)
   ack <- TRUE
   invisible(handler(NULL,"league"))
-  stopifnot(length(records)==2L,requests==1L)
+  stopifnot(length(records)==3L,requests==2L)
 })
 cat("PASS old fixture recovery, lost-acknowledgement replay, no acquisition after settlement\n")
 
@@ -108,7 +129,7 @@ if ("--browser" %in% commandArgs(TRUE)) {
         ids <<- union(ids,pick_ids(args$p_data$players))
         return(promises::promise_resolve(list(ok=TRUE)))
       }
-      round <- list(id=id,category=0L,number=1L,kickoff=kickoff,required=4L,saved=length(ids),
+      round <- list(id=id,category=if(identical(isolate(session$clientData$url_search),"?cards")) 2L else 0L,number=1L,kickoff=kickoff,required=4L,saved=length(ids),
         mine=as.list(ids),closed=FALSE,reveal=length(ids)==4L,pool=opened$pool,names=list(a="Ana"))
       promises::promise_resolve(list(enabled=TRUE,admin=TRUE,required=4L,round=round,upcoming=round,
         rounds=list(round),entries=if(round$reveal) list(list(label="Rival",players=list(a=NULL)))))

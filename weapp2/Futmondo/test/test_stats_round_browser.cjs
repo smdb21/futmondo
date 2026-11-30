@@ -51,6 +51,11 @@ const {chromium}=require('playwright-core');
     await page.getByText('Rival · 1 de 4 guardados').waitFor();
     await page.setViewportSize({width:320,height:780});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.goto('http://127.0.0.1:'+(process.env.STAT_FIXTURE_PORT||'17977')+'/?cards');
+    await page.locator('button[data-section="entry"]').click();
+    await page.getByText(/Roja directa \+3 · Penalti cometido \+3/).waitFor();
+    await page.evaluate(()=>window.fmLanguage.switchTo('en'));
+    await page.getByText(/Own goal \+4 · Straight red \+3 · Penalty conceded \+3 · Yellow \+1 · Missed penalty \+1/).waitFor();
     assert.deepEqual(errors,[]);
     console.log('PASS summary, bilingual partial reveal, locked map selections, keyboard, mobile/desktop, theme accents, zero filter reads');
   } finally {await browser.close();}
