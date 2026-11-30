@@ -25,6 +25,8 @@
   "stat.permanent": {"en":"Once saved, these players stay in your entry for this round.","es-ES":"Una vez guardados, estos jugadores se quedan en tu selección para esta jornada."},
   "stat.lock_n": {"en":"Save and lock ({n})","es-ES":"Guardar definitivamente ({n})"},
   "stat.bad_count": {"en":"Enter a positive whole number of players.","es-ES":"Introduce un número entero positivo de jugadores."},
+  "stat.need_league": {"en":"Select a league to see its Stats Round.","es-ES":"Selecciona una liga para ver su Ronda de estadísticas."},
+  "stat.membership": {"en":"Your membership in this league could not be verified. Use Refresh to check again.","es-ES":"No se ha podido verificar tu participación en esta liga. Pulsa Actualizar para volver a comprobarlo."},
   "stat.read_error": {"en":"Game data could not be loaded. Use Refresh to read it again.","es-ES":"No se pudieron cargar los datos del juego. Pulsa Actualizar para volver a leerlos."},
   "stat.save_check": {"en":"Check your saved settings or picks before trying again. The game is reloading.","es-ES":"Comprueba los ajustes o las elecciones guardadas antes de volver a intentarlo. El juego se está actualizando."},
   "stat.rules_cycle": {"en":"The first round counts goals, the second assists, the third cards, penalties and own goals, and the fourth goals, assists and cards. The cycle then repeats.","es-ES":"La primera jornada cuenta goles, la segunda asistencias, la tercera tarjetas, penaltis y goles en propia puerta, y la cuarta goles, asistencias y tarjetas. Después se repite el ciclo."},

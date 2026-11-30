@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Stats Round loading and league configuration · 2026-11-30
+
+The page previously waited for Pick of the Round’s session visit to succeed before issuing its first game read. A missing acknowledgement left the summary at “Cargando…” and the administrator tile empty. A read-only production check found a recent Stats Round visitor with a persisted, readable league administrator membership. The game now uses the selected account, league and season to read its summary and role together. The database continues to enforce read and write permissions.
+
+The full offline login and navigation fixture opened the inactive game with an unacknowledged visit and rendered Configuration. The focused module fixture counted zero game reads off-page, one on entry for an existing administrator, and one recovery read when a new membership was confirmed. A scoring-context update caused zero extra menu reads. Chromium verified the activation control and a saved change from four to six players, then reopened the settings in Spanish. The bilingual game, SQL privacy and scoring checks also passed. All interactive checks used synthetic accounts. This change adds no database migration, Futmondo requests, or polling timer.
+
 ## Stats Round production database rollout · 2026-11-30 UTC
 
 Production Supabase recorded these migrations in order. The base migration enabled row-level security on all four game tables and added `stats_round` to the saved-page constraint. Both scoring triggers were enabled.

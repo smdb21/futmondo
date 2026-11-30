@@ -2,7 +2,7 @@
 
 Open **Games → Stats Round**. The amber summary shows activation, the upcoming round and category, local kickoff, and the number of acknowledged picks. A countdown runs in the browser. When the verified calendar ends, the summary says there is no upcoming round. An incomplete calendar leaves the kickoff unconfirmed.
 
-The league administrator enables the game and sets the number of players per manager, initially four. The next verified future round opens automatically with a frozen player pool, category and pick count. Changes to the count apply to the next unopened round. Deactivation pauses new rounds, and an already open round finishes normally. The cycle resumes at its next category after reactivation. Game administration follows league ownership.
+The league administrator enables the game and sets the number of players per manager, initially four. The next verified future round opens automatically with a frozen player pool, category and pick count. Changes to the count apply to the next unopened round. Deactivation pauses new rounds, and an already open round finishes normally. The cycle resumes at its next category after reactivation. In the game menu, **Configuration** opens the activation switch and the **Players per manager** field, including while the game is inactive. The database checks the league administrator’s role when reading and saving these settings.
 
 | Round in the cycle | Scoring |
 |---|---|
@@ -20,6 +20,8 @@ In round three the defender earns three points for conceding a penalty even if t
 ## Storage and acquisition
 
 The server-only `stat_change` RPC verifies membership and league administration for settings. Pick saves lock the round, check database time and frozen eligibility, and insert distinct player IDs under a compound primary key. Retrying an acknowledged addition is idempotent. An uncertain response prompts a readback. The server checks reveal eligibility in `stat_read` before returning other managers’ player identities. Its menu response contains the current manager’s count. Standings return aggregated scores. Browsing and saving use the database.
+
+Opening the game reads `stat_read` for the signed-in account, selected championship and season. An existing member can see the summary and their saved permissions before the independent Pick of the Round visit finishes. When a first visit establishes membership or designates an administrator, Stats Round rechecks the earlier denial or member role. Leaving the game or switching leagues clears the previous state and discards late responses.
 
 The existing match-detail worker calls `stat_sync` with its verified championship, source competition, season and scoring context. Publication uses the saved fixture calendar, championship player catalog and club directory. The frozen pool retains IDs, names, club and primary role, the catalog observation time and the calendar observation time. Fixture rescheduling updates the expected matches and cutoff. A closed round stays closed.
 

@@ -120,20 +120,69 @@ local({
 })
 cat("PASS old fixture recovery, lost-acknowledgement replay, no acquisition after settlement\n")
 
+# Exercise navigation with a saved league role before the independent visit is acknowledged.
+shiny::testServer(function(input,output,session) {
+  selected <- reactiveVal(NULL)
+  enrolled <- reactiveVal(NULL)
+  calls <- reactiveVal(0L)
+  store <- function(name,args,owner) {
+    calls(isolate(calls())+1L)
+    stopifnot(name=="stat_read", args$p_actor==ctx$account_id, args$p_season==ctx$season)
+    value <- if (args$p_league=="new" && is.null(isolate(enrolled()))) list(error="permission")
+      else list(admin=args$p_league=="league",enabled=FALSE,required=4L)
+    promises::promise_resolve(value)
+  }
+  acknowledged <- function() enrolled(isolate(selected()))
+  game <- stat_round_Server("game",reactive(input$tabs),selected,function()calendar,store,enrolled,acknowledged)
+}, {
+  flush <- function() { for (i in 1:5) { session$flushReact(); later::run_now(0) }; session$flushReact() }
+  rendered <- function(key) as.character(output[[paste0("game-",key)]]$html)
+  session$setInputs(tabs="games")
+  selected(ctx)
+  flush()
+  stopifnot(calls()==0L)
+  session$setInputs(tabs="stats_round")
+  flush()
+  stopifnot(calls()==1L,grepl("Game inactive",rendered("summary")),grepl("configuration",rendered("admin_tile")))
+  changed <- ctx
+  changed$scoring_version <- "updated"
+  selected(changed)
+  acknowledged()
+  flush()
+  stopifnot(calls()==1L)
+  enrolled(NULL)
+  selected(modifyList(ctx,list(championship_id="new")))
+  flush()
+  stopifnot(calls()==2L,grepl("membership",rendered("summary")),is.null(output[["game-admin_tile"]]))
+  acknowledged()
+  flush()
+  stopifnot(calls()==3L,grepl("Game inactive",rendered("summary")),is.null(output[["game-admin_tile"]]))
+  session$setInputs(tabs="games")
+  selected(NULL)
+  flush()
+  session$setInputs(tabs="stats_round")
+  flush()
+  stopifnot(calls()==3L,grepl("Select a league",rendered("summary")))
+})
+cat("PASS saved league admin before enrollment, inactive game, fresh membership recovery and scoped read counts\n")
+
 if ("--browser" %in% commandArgs(TRUE)) {
   ui <- fluidPage(fm_language_assets(),includeCSS("www/home.css"),includeScript("www/worker-state.js"),
     stat_round_UI("game"),textOutput("reads"))
   app <- shinyApp(ui,function(input,output,session) {
-    count <- reactiveVal(0L); ids <- character()
+    count <- reactiveVal(0L); ids <- character(); required <- 4L; enabled <- TRUE
     store <- function(name,args,owner) {
       count(isolate(count())+1L)
       if (name=="stat_change") {
-        ids <<- union(ids,pick_ids(args$p_data$players))
+        if (args$p_action=="configure") {
+          required <<- args$p_data$required
+          enabled <<- args$p_data$enabled
+        } else ids <<- union(ids,pick_ids(args$p_data$players))
         return(promises::promise_resolve(list(ok=TRUE)))
       }
       round <- list(id=id,category=if(identical(isolate(session$clientData$url_search),"?cards")) 2L else 0L,number=1L,kickoff=kickoff,required=4L,saved=length(ids),
         mine=as.list(ids),closed=FALSE,reveal=length(ids)==4L,pool=opened$pool,names=list(a="Ana"))
-      promises::promise_resolve(list(enabled=TRUE,admin=TRUE,required=4L,round=round,upcoming=round,
+      promises::promise_resolve(list(enabled=enabled,admin=TRUE,required=required,round=round,upcoming=round,
         rounds=list(round),entries=if(round$reveal) list(list(label="Rival",players=list(a=NULL)))))
     }
     stat_round_Server("game",function()"stats_round",function()ctx,function()calendar,store)

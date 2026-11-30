@@ -17,6 +17,14 @@ const {chromium}=require('playwright-core');
       await page.setViewportSize({width,height:780});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
+    await page.locator('button[data-section="config"]').click();
+    const count=page.getByLabel('Players per manager');
+    assert.equal(await count.inputValue(),'4');
+    await count.fill('6');
+    await page.getByLabel('Enable Stats Round').uncheck();
+    await button('Save game settings').click();
+    await summary.getByText('Game inactive').waitFor();
+    assert.equal(await count.inputValue(),'6');
     const colors=[];
     for(const theme of ['dark','light']) {
       await page.evaluate(t=>document.documentElement.setAttribute('data-fm-theme',t),theme);
@@ -49,6 +57,8 @@ const {chromium}=require('playwright-core');
     await page.evaluate(()=>window.fmLanguage.switchTo('es-ES'));
     await summary.getByText('4 de 4 guardados').waitFor();
     await page.getByText('Rival · 1 de 4 guardados').waitFor();
+    await button('Configuración').click();
+    assert.equal(await page.getByLabel('Jugadores por participante').inputValue(),'6');
     await page.setViewportSize({width:320,height:780});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.goto('http://127.0.0.1:'+(process.env.STAT_FIXTURE_PORT||'17977')+'/?cards');
@@ -57,6 +67,6 @@ const {chromium}=require('playwright-core');
     await page.evaluate(()=>window.fmLanguage.switchTo('en'));
     await page.getByText(/Own goal \+4 · Straight red \+3 · Penalty conceded \+3 · Yellow \+1 · Missed penalty \+2/).waitFor();
     assert.deepEqual(errors,[]);
-    console.log('PASS summary, bilingual partial reveal, locked map selections, keyboard, mobile/desktop, theme accents, zero filter reads');
+    console.log('PASS saved admin settings, bilingual configuration and partial reveal, locked map selections, keyboard, mobile/desktop, theme accents, zero filter reads');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

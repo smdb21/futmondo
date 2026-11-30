@@ -47,6 +47,12 @@ app_champ <- list(id='champ',name='Offline League',league='fixture-competition',
 app_rounds <- data.frame(round_id=c('r1','r2'),round_number=1:2,begin_process=c('2026-08-15T00:00:00Z','2026-08-22T00:00:00Z'),is_finished=TRUE)
 login <- function(...) app_auth
 fm_async_login <- function(...) promises::promise_resolve(app_auth)
+offline_game_store <- pick_rpc
+pick_rpc <- function(name,args,owner) {
+  if (name != "stat_read") return(offline_game_store(name,args,owner))
+  stopifnot(args$p_actor=="offline-user",args$p_league=="champ",args$p_season=="fixture-season")
+  promises::promise_resolve(list(enabled=FALSE,admin=TRUE,required=4L))
+}
 fm_database_probe <- function(...) promises::promise_resolve(TRUE) # explicit healthy startup fixture
 fm_access_store <- function(...) promises::promise_resolve(FALSE) # explicit open-policy fixture
 get_championships <- function(...) unlist(app_champ)
@@ -114,6 +120,7 @@ app_check('full server login, navigation, refresh and logout',{
    rivals=c('rivals-league_finances_table','rivals-league_finances_plot','rivals-team_valuation_history_plot'),
    plots=c('plots-standings_plot','plots-values_plot','plots-cash_plot','plots-owned_club_plot'),
    classification=c('classification-classification_table','classification-rank_evolution_plot','classification-dreamteam_box_ui'),
+   stats_round=c('stats_round-summary','stats_round-admin_tile'),
    round_mvps='round_mvps-mvp_cards',notifications=c('notifications-status','notifications-items'))
   for(tab in names(tabs)){
    session$setInputs(tabs=tab);app_settle(session)
@@ -125,6 +132,10 @@ app_check('full server login, navigation, refresh and logout',{
      session$setInputs(`plots-plot_tab`=unname(subtab[id]));app_settle(session)
     }
     stopifnot(!is.null(output[[id]]))
+   }
+   if(tab=='stats_round') {
+    stopifnot(is.null(picks$enrolled()),grepl("Game inactive",output[['stats_round-summary']]$html),
+      grepl("configuration",output[['stats_round-admin_tile']]$html))
    }
    if(tab=='yourteam') {
     summary<-output[['players_in_teams-team_value_box']]$html
@@ -266,5 +277,5 @@ app_check('observed clause arrival removes a pending buy from available league p
  })
 })
 app_check('no HTTP or live database mutation attempts',stopifnot(offline_http_attempts==0L))
-cat('Offline lifecycle:',app_checks,'checks plus 9 tabs passed.\n')
+cat('Offline lifecycle:',app_checks,'checks plus 10 tabs passed.\n')
 for(method in c('GET','POST','PUT','PATCH','DELETE'))suppressMessages(untrace(method,where=asNamespace('httr')))

@@ -11,18 +11,23 @@ stat_round_UI <- function(id) {
     tags$nav(class="fm-home-grid",`aria-label`=fm_message_text("stat.title"),`data-fm-aria-label`="stat.title",
       pick_section_tile(ns,"entry","star","picks.make_picks"),pick_section_tile(ns,"results","users","picks.other_picks"),
       pick_section_tile(ns,"standings","trophy","picks.season_standings"),
-      pick_section_tile(ns,"instructions","book-open","picks.instructions"),uiOutput(ns("admin_tile"))),
+      pick_section_tile(ns,"instructions","book-open","picks.instructions"),uiOutput(ns("admin_tile"),class="fm-game-config-tile")),
     uiOutput(ns("notice")),uiOutput(ns("body")))
 }
 
-stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
+stat_round_Server <- function(id,page,context,calendar,store=pick_rpc,enrolled=function() NULL,retry_enrollment=NULL) {
   moduleServer(id,function(input,output,session) {
     ns <- session$ns
-    scope <- reactive({
-      req(identical(page(),"stats_round"))
-      ctx <- req(membership())
+    scope <- reactiveVal(NULL)
+    rpc_scope <- function(ctx) {
+      if (!nzchar(fm_scalar(ctx$account_id,"")) || !nzchar(fm_scalar(ctx$championship_id,"")) ||
+          fm_scalar(ctx$season,"") %in% c("","unknown")) return(NULL)
       list(p_actor=ctx$account_id,p_league=ctx$championship_id,p_season=ctx$season)
-    })
+    }
+    observe({
+      ctx <- if (identical(page(),"stats_round")) tryCatch(context(),shiny.silent.error=function(e) NULL)
+      scope(rpc_scope(ctx))
+    },priority=150)
     mode <- reactiveVal("menu")
     chosen <- reactiveVal(NULL)
     state <- reactiveVal(NULL)
@@ -32,7 +37,7 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
     refresh <- function() revision(isolate(revision())+1L)
     generation <- 0L
     active <- function() identical(isolate(page()),"stats_round")
-    observeEvent(list(page(),membership()),{
+    observeEvent(scope(),{
       generation <<- generation+1L
       state(NULL); chosen(NULL); mode("menu"); busy(FALSE); notice(NULL)
     },priority=100,ignoreNULL=FALSE)
@@ -44,7 +49,8 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
     })
     projection <- reactive(if(mode() %in% c("entry","results","standings")) mode() else "menu")
     observe({
-      args <- scope()
+      args <- req(scope())
+      confirmed <- identical(args,rpc_scope(isolate(enrolled())))
       view <- projection()
       round <- chosen()
       revision()
@@ -53,6 +59,8 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
       current <- function() !session$isClosed() && active() && ticket==generation && identical(isolate(scope()),args)
       accept <- function(v) {
         if (current()) {
+          v$check_after_visit <- !confirmed && (identical(v$error,"permission") ||
+            (is.null(v$error) && !isTRUE(v$admin)))
           v$view <- view
           v$checked <- Sys.time()
           state(v)
@@ -63,7 +71,11 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
         accept,function(e) accept(list(error=TRUE)))
     })
     observe({
-      req(active(),identical(page(),"stats_round"))
+      s <- state()
+      if (isTRUE(s$check_after_visit) && identical(req(scope()),rpc_scope(enrolled()))) refresh()
+    })
+    observe({
+      req(identical(page(),"stats_round"))
       s <- req(state())
       if (!is.null(s$error)) return()
       cutoff <- if (!is.null(s$upcoming)) fm_time(s$upcoming$kickoff) else NULL
@@ -74,12 +86,14 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
       invalidateLater(min(.Machine$integer.max,ceiling(1000*wait)+5),session)
     })
     output$summary <- renderUI({
-      req(active())
+      req(identical(page(),"stats_round"))
+      if (is.null(scope())) return(fm_msg("stat.need_league"))
       s <- state()
       if (is.null(s)) return(fm_msg("ui.loading"))
+      if (identical(s$error,"permission")) return(fm_msg("stat.membership"))
       if (!is.null(s$error)) return(fm_msg("stat.read_error"))
       r <- s$upcoming
-      upcoming <- if(is.null(r)) pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),membership())
+      upcoming <- if(is.null(r)) pick_future_calendar(tryCatch(calendar(),shiny.silent.error=function(e) NULL),context())
       next_row <- if (is.null(r) && nrow(upcoming$rows)) upcoming$rows[which.min(fm_time(upcoming$rows$kickoff)),,drop=FALSE]
       kickoff <- r$kickoff %||% next_row$kickoff
       tags$section(class="well well-sm fm-stat-summary",
@@ -191,6 +205,10 @@ stat_round_Server <- function(id,page,membership,calendar,store=pick_rpc) {
       promises::then(store("stat_change",c(args,list(p_action=action,p_data=data)),session$token),
         done,function(e) done(list()))
     })
-    list(refresh=refresh)
+    list(refresh=function() {
+      refresh()
+      if (identical(isolate(state())$error,"permission") && is.function(retry_enrollment) &&
+          is.null(isolate(enrolled()))) retry_enrollment()
+    })
   })
 }

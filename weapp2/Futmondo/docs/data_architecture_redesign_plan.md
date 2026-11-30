@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Stats Round loading and league configuration · 2026-11-30
+
+The game opens from the signed-in league context and reads the saved role with its summary. League administrators can open Configuration while the game is inactive. [Verification](data_review_results.md#stats-round-loading-and-league-configuration--2026-11-30)
+
 ## Stats Round production database rollout · 2026-11-30 UTC
 
 All three game migrations are live. Production verification covered saved-page persistence, league-owner configuration, regular-member restrictions, the disabled four-pick default and the two-point taker award. [Migration versions and checks](data_review_results.md#stats-round-production-database-rollout--2026-11-30-utc)

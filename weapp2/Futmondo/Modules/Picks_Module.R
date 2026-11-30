@@ -820,6 +820,6 @@ picks_Server <- function(id, login, league, team, team_name, page, calendar, ref
         NULL
       })
     })
-    list(home = home_text, refresh = refresh_game, enrolled = visited)
+    list(home = home_text, refresh = refresh_game, context = context, enrolled = visited)
   })
 }
