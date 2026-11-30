@@ -27,7 +27,14 @@ html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
   border: 1px solid var(--fm-border); border-radius: 6px;
 }
 .fm-home {
-  max-width: 1024px; margin: 0 auto; padding: clamp(14px, 3.5vw, 42px) clamp(2px, 1.5vw, 20px);
+  padding-block: clamp(14px, 3.5vw, 42px);
+}
+@media (min-width: 768px) {
+  .fm-home, #game_destinations, [data-fm-game] .fm-home-grid {
+    max-width: 1024px;
+    margin-inline: auto;
+    padding-inline: clamp(2px, 1.5vw, 20px);
+  }
 }
 .fm-home-top { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .fm-home-top .form-group { width: min(290px, 45%); margin: 0; }

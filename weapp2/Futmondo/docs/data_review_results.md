@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Desktop game tile widths · 2026-11-30
+
+Home, Games and the three in-game menus share the same desktop width limit and side padding. The browser applies the layout through the existing stylesheet. API requests, database reads, Shiny updates and timers are unaffected. The offline Shiny lifecycle passed all 14 checks and 10 tab renders.
+
+The local Chromium navigation check (`test/test_welcome_home_browser.cjs --game-tiles`) compared every visible game tile with Home, including the Stats Round configuration button. At viewport widths of 768, 1024 and 1440 px, Home tiles measured 173.66, 253.09 and 320 px respectively. Games and each game menu matched within one pixel across all three columns. At 320 px, each menu kept two equal columns and every tile fit inside the viewport.
+
 ## Consistent game summaries · 2026-11-30
 
 `fm_game_summary()` renders accessible, translated label/value rows for status, upcoming round and kickoff countdown. Both selection games call `fm_game_picks_row()` with acknowledged picks and the required total. Pick of the Round derives the count from its all-at-once save. Stats Round uses its incremental count. Squad Duels keeps draw availability and opponents. Each game keeps its accent. The shared browser clock handles all per-second updates. Rendering uses the existing saved projections and timers, with no additional RPCs or storage.

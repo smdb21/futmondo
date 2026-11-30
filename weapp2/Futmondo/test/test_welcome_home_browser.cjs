@@ -169,6 +169,52 @@ async function enterGame(page) {
   assert.equal(await page.locator('#shiny-tab-picks [data-section="entry"]').evaluate(el => getComputedStyle(el).color), color);
 }
 
+async function signIn(page, launcher) {
+  await launcher.press('Enter');
+  await page.locator('#login-user_name').fill('offline@example.invalid');
+  await page.locator('#login-password').fill('fixture');
+  await page.locator('#login-password').press('Enter');
+  await page.locator('.fm-home-overview').waitFor();
+}
+
+async function verifyGameTileWidths(page, width) {
+  const columns = width < 768 ? 2 : 3;
+  const home = page.locator('#home_destinations');
+  const directory = page.locator('#game_destinations');
+  async function measure(container, name, homeWidth) {
+    const tiles = container.locator('.fm-home-grid .fm-home-tile:visible');
+    await tiles.first().waitFor();
+    const bounds = await tiles.evaluateAll(elements => elements.map(el => {
+      const {left, right, top, width} = el.getBoundingClientRect();
+      return {left, right, top, width};
+    }));
+    assert.equal(bounds.filter(tile => tile.top === bounds[0].top).length, columns, name + ' columns');
+    const expected = homeWidth ?? bounds[0].width;
+    for (const tile of bounds) {
+      assert.ok(tile.left >= 0 && tile.right <= width + 1, name + ' tile fits viewport');
+      assert.ok(Math.abs(tile.width - expected) < 1,
+        `${name} at ${width}px: tile ${tile.width}px, expected ${expected}px`);
+    }
+    return bounds[0].width;
+  }
+
+  const homeWidth = await measure(home, 'Home');
+  const desktopWidth = width >= 768 ? homeWidth : undefined;
+  const openGames = home.locator('[data-fm-page="games"]');
+  await openGames.click();
+  await measure(directory, 'Games', desktopWidth);
+  for (const id of ['picks', 'duels', 'stats_round']) {
+    await directory.locator('[data-fm-page="' + id + '"]').click();
+    const game = page.locator('#shiny-tab-' + id + '.active');
+    if (id === 'stats_round') await game.locator('[data-section="config"]').waitFor();
+    await measure(game, id, desktopWidth);
+    await page.locator('#open_welcome').click();
+    await openGames.click();
+  }
+  console.log('PASS', width, 'px,', columns, 'columns in Home, Games and all three game menus;',
+    'Home tile', homeWidth, 'px');
+}
+
 async function verify(browser, width, theme) {
   const page = await browser.newPage({ viewport: { width, height: width < 768 ? 740 : 900 },
     colorScheme: theme, hasTouch: width < 768, reducedMotion: width === 320 ? 'reduce' : 'no-preference' });
@@ -184,6 +230,11 @@ async function verify(browser, width, theme) {
     await launcher.waitFor();
     await page.locator('.waiter-overlay').waitFor({state:'hidden'});
     await page.waitForFunction(() => !document.querySelector('#login-open_login').disabled);
+    if (process.argv.includes('--game-tiles')) {
+      await signIn(page, launcher);
+      await verifyGameTileWidths(page, width);
+      return;
+    }
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await overview.isVisible(), false);
     assert.equal(await page.evaluate(floatingControlsMatch, false), true);
@@ -206,11 +257,7 @@ async function verify(browser, width, theme) {
     await dialog.waitFor({state:'hidden'});
     assert.equal(await page.locator('#login-password').inputValue(), '');
     assert.equal(await launcher.evaluate(el => el === document.activeElement), true);
-    await launcher.press('Enter');
-    await page.locator('#login-user_name').fill('offline@example.invalid');
-    await page.locator('#login-password').fill('fixture');
-    await page.locator('#login-password').press('Enter');
-    await overview.waitFor();
+    await signIn(page, launcher);
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await launcher.isVisible(), false);
     await page.locator('#open_notifications').waitFor();
@@ -338,7 +385,10 @@ async function verify(browser, width, theme) {
   const browser = await chromium.launch({headless:true,args:['--no-sandbox'],
     executablePath:process.env.FUTMONDO_TEST_CHROMIUM || undefined});
   try {
-    for (const [width, theme] of [[320,'dark'],[390,'light'],[1440,'light'],[1440,'dark']])
+    const views = process.argv.includes('--game-tiles')
+      ? [[320,'dark'],[768,'light'],[1024,'light'],[1440,'light']]
+      : [[320,'dark'],[390,'light'],[1440,'light'],[1440,'dark']];
+    for (const [width, theme] of views)
       await verify(browser, width, theme);
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode = 1;});

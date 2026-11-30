@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Desktop game tile widths · 2026-11-30
+
+The Games directory and the section menus in all three games use Home’s desktop tile width. [Navigation layout](page_preferences.md#home-and-saved-pages) · [Verification](data_review_results.md#desktop-game-tile-widths--2026-11-30)
+
 ## Consistent game summaries · 2026-11-30
 
 All three games use a persistent, responsive summary for status, local round timing and applicable player activity. [Verification](data_review_results.md#consistent-game-summaries--2026-11-30)
