@@ -131,32 +131,63 @@ run_game <- function(input, output, session) {
   game <- picks_Server("game", function() auth,function() "league",function() "team",function() "Manager",
     function() "picks",function() fixture,NULL,store)
 }
-# The directory reads one compact summary. Home and unrelated pages need no pick reads.
+# Capture the real RPC adapter's JSON at an offline transport boundary.
 shiny::testServer(function(input, output, session) {
   counts <- new.env()
   counts$reads <- logical()
-  store <- function(name, args, owner) {
-    if (name == "pick_change") return(promises::promise_resolve(list(ok=TRUE)))
-    counts$reads <- c(counts$reads, args$p_home)
-    promises::promise_resolve(list())
+  counts$visits <- list()
+  counts$migrated <- FALSE
+  get_sb_url <- function() "https://fixture.invalid"
+  get_sb_key <- function() "fixture"
+  fm_async_http <- function(url, method, body, ...) {
+    stopifnot(identical(method, "POST"))
+    args <- jsonlite::fromJSON(body, simplifyVector=FALSE)
+    if (identical(url, "https://fixture.invalid/rest/v1/rpc/pick_change")) {
+      counts$visits <- c(counts$visits, list(args))
+      if (!counts$migrated) return(promises::promise_reject(simpleError("PGRST202")))
+      response <- '{"ok":true}'
+    } else {
+      stopifnot(identical(url, "https://fixture.invalid/rest/v1/rpc/pick_read"))
+      counts$reads <- c(counts$reads, args$p_home)
+      counts$last_read <- args
+      response <- '{"admin":true,"default_count":1}'
+    }
+    promises::promise_resolve(list(content=charToRaw(response)))
   }
+  rpc <- pick_rpc
+  environment(rpc) <- environment()
+  store <- function(...) withr::with_options(list(futmondo.offline=FALSE), rpc(...))
   game <- picks_Server("game", function() auth, function() "league", function() "team",
     function() "Manager", reactive(input$tabs), function() fixture, NULL, store)
 }, {
-  visit_page <- function(tab) {
-    session$setInputs(tabs=tab)
-    for (i in 1:5) { later::run_now(0); session$flushReact() }
+  flush <- function() {
+    for (i in 1:8) { session$flushReact(); later::run_now(0) }
+    session$flushReact()
   }
-  visit_page("login")
+  session$setInputs(tabs="login"); flush()
   stopifnot(length(counts$reads) == 0L)
-  visit_page("games")
-  stopifnot(identical(counts$reads, TRUE), grepl("No published round", as.character(game$home()), ignore.case=TRUE))
-  visit_page("picks")
-  stopifnot(identical(counts$reads, c(TRUE, FALSE)))
-  visit_page("login")
-  stopifnot(identical(counts$reads, c(TRUE, FALSE)))
+  session$setInputs(tabs="picks", `game-retry`=1L); flush()
+  stopifnot(length(counts$visits)==2L, length(counts$reads)==0L,
+    isTRUE(grepl("Game membership could not be loaded", output[["game-upcoming"]]$html, fixed=TRUE)))
+  counts$migrated <- TRUE
+  session$setInputs(`game-retry`=2L); flush()
+  scope <- list(p_actor="member", p_league="league", p_season="26", p_super=FALSE)
+  visit <- c(scope, list(p_action="visit", p_data=list(label="Manager")))
+  config_tile <- output[["game-config_tile"]]$html
+  stopifnot(identical(counts$visits, rep(list(visit),3L)), identical(counts$reads,FALSE),
+    identical(counts$last_read[names(scope)],scope), is.null(counts$last_read$p_round),
+    setequal(names(counts$last_read),c(names(scope),"p_round","p_home","p_calendar")),
+    identical(counts$last_read$p_calendar[[1]], list(id="r2",number=2L,kickoff=fixture$first_kickoff[2])),
+    isTRUE(grepl('data-section="config"',config_tile,fixed=TRUE)), !grepl("disabled",config_tile,fixed=TRUE))
+  session$setInputs(`game-open_section`="config"); flush()
+  stopifnot(identical(output[["game-section"]], "config"),
+    isTRUE(grepl("League settings and admins", output[["game-settings"]]$html, fixed=TRUE)))
+  session$setInputs(tabs="games"); flush()
+  stopifnot(identical(counts$reads,c(FALSE,TRUE)), grepl("No published round", as.character(game$home()), ignore.case=TRUE))
+  session$setInputs(tabs="login"); flush()
+  stopifnot(identical(counts$reads,c(FALSE,TRUE)))
 })
-cat("PASS Home, Games summary and full game read counts\n")
+cat("PASS named visit and read requests, membership retry after migration, and page read counts\n")
 
 # Exercise the real Admin inputs and callbacks across two managers and a nonmember super admin.
 run_roles <- function(input,output,session) {

@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Pick of the Round membership and Configuration · 2026-11-30
+
+Applied the league administration migration in production. Reload can now register the visit, read the saved role and open Configuration for eligible managers. [Production and browser checks](data_review_results.md#pick-of-the-round-membership-and-configuration--2026-11-30)
+
 ## Desktop game tile widths · 2026-11-30
 
 The Games directory and the section menus in all three games use Home’s desktop tile width. [Navigation layout](page_preferences.md#home-and-saved-pages) · [Verification](data_review_results.md#desktop-game-tile-widths--2026-11-30)
@@ -26,7 +30,7 @@ The Home startup banner uses the shared English and Spanish catalogue for league
 
 ## League ownership and round administrators (2026-11-29)
 
-Implemented locally. Each league has one owner and transfers require the nominee’s acceptance. Pick of the Round supports fixed and rotating administrators, with a kickoff, personal submission status and saved-manager count above the game menu. The super admin can manage a league outside their own memberships. Production migration and deployment are pending. [League roles](admin_module.md#league-administration) · [Game roles](pick_of_the_round.md#enrollment-and-permissions)
+Each league has one owner and transfers require the nominee’s acceptance. Pick of the Round supports fixed and rotating administrators, with a kickoff, personal submission status and saved-manager count above the game menu. The super admin can manage a league outside their own memberships. The production database migration was verified on 2026-11-30. [League roles](admin_module.md#league-administration) · [Game roles](pick_of_the_round.md#enrollment-and-permissions)
 
 ## Per-round position rules (2026-11-29)
 

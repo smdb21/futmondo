@@ -1,5 +1,13 @@
 # Futmondo data review and implementation results
 
+## Pick of the Round membership and Configuration · 2026-11-30
+
+Production returned HTTP 404 (`PGRST202`) for both the membership visit and the game read. The app sent six named arguments to `pick_change` and seven to `pick_read`. The database still exposed their five-argument versions, so every Retry failed before the game could read Configuration permissions. Applying the existing `league_administration` migration (production version `20261130162800`) restored both routes. Each returned HTTP 200 with the expected membership denial for an unenrolled synthetic identity. The existing league owner and saved round were preserved.
+
+A rolled-back production check repeated a synthetic owner’s visit, verified a single membership row, saved and read back a league setting as that owner, and confirmed that an unassigned member could not change it. Assigning that member to a future round returned round setup access. A separate query confirmed the synthetic records were absent afterward. Local Shiny and Chromium fixtures exercised the visible membership error, successful Reload, opening Configuration and regular-member restrictions. A real manager’s browser session was outside these checks.
+
+Reload uses the existing visit and one game read after acknowledgement. The upgrade regression measured about 1.6 ms per full read in local PGlite. The repair adds no browser requests, timers or Futmondo acquisition. The offline Shiny lifecycle passed 14 checks and 10 tab renders.
+
 ## Desktop game tile widths · 2026-11-30
 
 Home, Games and the three in-game menus share the same desktop width limit and side padding. The browser applies the layout through the existing stylesheet. API requests, database reads, Shiny updates and timers are unaffected. The offline Shiny lifecycle passed all 14 checks and 10 tab renders.

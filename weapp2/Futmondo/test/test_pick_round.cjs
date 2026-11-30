@@ -139,8 +139,19 @@ const { PGlite } = require('@electric-sql/pglite');
     await writeScore('p1',1,5,'2026-01-02');
     assert.equal(Number((await read(b)).scores.find(s=>s.id==='p1' && s.round==='r1').points),5);
     await db.exec('RESET ROLE');
+    // PostgREST resolves the JSON keys supplied by the app as named SQL arguments.
+    const visitAsMember = actor => q(
+      'SELECT pick_change(p_actor=>$1,p_league=>$2,p_season=>$3,p_super=>$4,p_action=>$5,p_data=>$6) AS v',
+      [actor,'league','26',false,'visit',{label:'Manager '+actor}]);
+    const dates=[7,8,9,10].map(number=>({id:'g'+number,number,kickoff:new Date(Date.now()+number*100000).toISOString()}));
+    const game=async(actor,id=null,superuser=false)=>(await q(
+      'SELECT pick_read(p_actor=>$1,p_league=>$2,p_season=>$3,p_round=>$4,p_home=>false,p_super=>$5,p_calendar=>$6) v',
+      [actor,'league','26',id,superuser,JSON.stringify(dates)]) )[0].v;
+    await assert.rejects(visitAsMember(a), err => err.code==='42883');
+    await assert.rejects(game(a), err => err.code==='42883');
     await db.exec(roles);
     await db.exec('SET ROLE service_role');
+    ok((await visitAsMember(a))[0].v);
     const admin=async(actor,action,data={},superuser=false,league='league')=>
       (await q('SELECT pick_admin($1,$2,$3,$4,$5) v',[actor,league,superuser,action,data]))[0].v;
     let state=await admin(a,'read');
@@ -167,9 +178,6 @@ const { PGlite } = require('@electric-sql/pglite');
     assert.equal(remoteState.context.competition_id,'comp');
     assert.equal((await admin(a,'read')).context,null);
     error(await change('outside','entry',{round_id:'r1',players:['p1'],revision:0}));
-    const dates=[7,8,9,10].map(number=>({id:'g'+number,number,kickoff:new Date(Date.now()+number*100000).toISOString()}));
-    const game=async(actor,id=null,superuser=false)=>(await q('SELECT pick_read($1,$2,$3,$4,false,$5,$6) v',
-      [actor,'league','26',id,superuser,JSON.stringify(dates)]) )[0].v;
     const newRound=(number)=>({...single,round_id:'g'+number,number,deadline:dates[number-7].kickoff,expected:2,
       pool:{p1:four.p1,p2:four.p2}});
     ok(await change(c,'policy',{mode:'rotate',revision:0,first:7}));
