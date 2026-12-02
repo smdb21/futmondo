@@ -3107,3 +3107,8 @@ Implemented locally: accept authored Spanish position labels as well as stable s
 ### My Team table filter reset (2026-12-02)
 
 Implemented the browser-side reset of table search and column filters alongside the existing panel reset. See [player table behavior](players_table_module.md#table-filter-reset-2026-12-02) and [verification](data_review_results.md#my-team-table-filter-reset-2026-12-02).
+
+
+### My Team offer controls (2026-12-02)
+
+Implemented locally: `players_in_teams_UI()` groups the existing bulk-listing button immediately above received offers in the full-width offers grid cell. The button wraps on phones and retains its existing ID and confirmation flow. The observed-empty offers heading uses `(0)` in English and Spanish; observation notes and unavailable/partial states remain distinct. This is a presentation adjustment with no new capability. Verification and performance review are recorded in `data_review_results.md`.

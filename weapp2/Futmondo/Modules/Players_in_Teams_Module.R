@@ -2,6 +2,8 @@ library(reactable)
 players_in_teams_UI <- function(id) {
   ns <- NS(id)
   tagList(tags$style(HTML(".fm-team-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px}.fm-team-panels>div{min-width:0}.fm-team-panels .fm-incoming-panel{height:100%;margin-bottom:0}.fm-offer-rival{color:var(--fm-warning,#f0c75e);font-weight:600}@media(max-width:767px){.fm-team-panels{grid-template-columns:minmax(0,1fr);gap:12px}}.fm-incoming-panel{border:1px solid var(--fm-border,#315540);border-radius:8px;padding:16px;margin-bottom:20px}.fm-incoming-panel h3{margin-top:0}.fm-incoming-player{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--fm-border,#315540)}.fm-incoming-identity{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}.fm-incoming-identity a{overflow-wrap:anywhere}.fm-incoming-arrival{display:flex;flex-direction:column;gap:4px;text-align:right;min-width:0}.fm-incoming-schedule{color:var(--fm-muted)}.fm-incoming-error{color:var(--fm-warning,#f0c75e);overflow-wrap:anywhere}
+    .fm-team-offers > .btn { margin-bottom: 12px; max-width: 100%; white-space: normal; }
+    .fm-team-offers .fm-incoming-panel { height: auto; }
     .fm-transfer-group + .fm-transfer-group { margin-top: 12px; }
     .fm-transfer-group > h4 {
       margin: 0 0 4px;
@@ -41,10 +43,11 @@ players_in_teams_UI <- function(id) {
       .fm-incoming-panel { padding: 12px; }
     }")),
     uiOutput(ns("team_value_box")),
-    actionButton(ns("btn_put_all_on_market"), fm_msg("ui.put_all_players_on_market"), icon=icon("tags")),
     tags$div(class="fm-team-panels",uiOutput(ns("incoming_players")),uiOutput(ns("outgoing_players")),
       uiOutput(ns("nonfit_players"), class="fm-squad-status-output"),
-      tags$div(style="grid-column:1/-1",uiOutput(ns("received_offers")))),
+      tags$div(class="fm-team-offers", style="grid-column:1/-1",
+        actionButton(ns("btn_put_all_on_market"), fm_msg("ui.put_all_players_on_market"), icon=icon("tags")),
+        uiOutput(ns("received_offers")))),
     players_table_UI(ns("players_table_in_teams"), box_title="Players in Team",
       filter_by_team=FALSE, filter_by_value=FALSE, filter_by_change_value=FALSE,
       filter_by_is_favorite=FALSE, filter_by_is_from_futmondo=FALSE,

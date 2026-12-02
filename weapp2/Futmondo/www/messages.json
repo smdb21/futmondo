@@ -5651,8 +5651,8 @@
     "es-ES": "Ofertas por tus jugadores ({count} registradas)"
   },
   "squad.offers_observed_none": {
-    "en": "Offers for your players (0 observed)",
-    "es-ES": "Ofertas por tus jugadores (ninguna registrada)"
+    "en": "Offers for your players (0)",
+    "es-ES": "Ofertas por tus jugadores (0)"
   },
   "squad.offers_header": {
     "en": "Offers for your players",

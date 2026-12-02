@@ -7456,3 +7456,12 @@ The isolated lifecycle run passed 14 checks plus 10 tabs; the isolated position-
 The production UI with a synthetic 17-player squad reproduced an empty table with a populated squad count when a column filter outside the initial horizontal viewport matched no rows. The original reset left the widget's filter active. Chromium verified that the corrected reset restores all 17 players after an offscreen owner filter, search, or club selection at 1440 and 390 px. The same check verified Spanish and English labels, the autofill hints after remounting, and stable row counts when toggling active clauses. The offline lifecycle passed 14 checks and 10 tabs. The focused position-filter suite passed 24 checks.
 
 The reset updates the mounted widget in place through its filter APIs. The existing DOM scan applies the hints to filter inputs once per mount. The change adds no API calls, database reads, timers, or widget remounts. Actual autofill behavior depends on the browser and extensions. The affected authenticated session was not accessible, so the live filter state was not captured.
+
+
+### My Team offer controls (2026-12-02)
+
+The received-offers suite passed 11 checks, bulk-market premium suite passed 14, bilingual catalogue passed 1,670 messages, and offline Shiny lifecycle passed 14 groups plus ten tabs. Chromium with synthetic data checked the button immediately above the offers heading at 320 and 1440 px, wrapping without overflow, Spanish/English button and zero-count text, and opening/cancelling the existing confirmation dialog. No real transaction was performed; production deployment remains unverified.
+
+Performance review: one existing button is relocated into the existing offers container with two scoped CSS rules. No new reactive dependencies, render triggers, timers, API/database reads, persistence, cache invalidation or growing memory are introduced. The roster/offers regression measured three cold source reads, zero extra offer-panel reads and zero warm reads.
+
+Additional verification limit: `test/test_offer_observation_contract.R` passed its first three state checks, then failed because its timestamp assertion compares `output$received_offers_source_time` objects using `!=`. The same failure reproduced with the pre-change module from HEAD; it is independent of this layout/catalogue adjustment.
