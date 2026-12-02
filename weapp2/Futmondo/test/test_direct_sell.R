@@ -89,6 +89,7 @@ check('confirmation is one-use and success refreshes via explicit sale event', {
   env$login_token <- auth;env$championship_id <- 'c';env$user_team_id <- 't';env$get_reactive_val <- identity
   env$direct_sell_player <- function(...) {writes <<- writes+1L;list(success=TRUE,uncertain=FALSE,message='Sold')}
   env$removeModal <- function(...) NULL;env$showNotification <- function(...) NULL
+  env$fm_worker_refresh_league <- function(...) FALSE
   env$invalidate_manual_resources <- function(...) invalidations[[length(invalidations)+1L]] <<- list(...)
   env$on_bid_updated <- function(...) events[[length(events)+1L]] <<- list(...)
   session <- MockShinySession$new()

@@ -1203,8 +1203,8 @@
     "es-ES": "Selecciona un equipo en la tabla para consultar su plantilla y sus finanzas."
   },
   "ui.sell_directly_to_ligaradar": {
-    "en": "Sell directly to LigaRadar",
-    "es-ES": "Vender directamente a LigaRadar"
+    "en": "Sell directly to Futmondo",
+    "es-ES": "Vender directamente a Futmondo"
   },
   "ui.squad_position_breakdown": {
     "en": "Squad Position Breakdown",
@@ -1687,8 +1687,8 @@
     "es-ES": "LigaRadar no ha podido conectarse a su base de datos. Para iniciar sesión, vuelve a intentar la conexión. Si el problema persiste, contacta con el administrador."
   },
   "ui.ligaradar_determines_the_sale_proceeds_a_guaranteed_sale": {
-    "en": "LigaRadar determines the sale proceeds. A guaranteed sale price is not available. The player will leave your squad, which may affect your lineup.",
-    "es-ES": "LigaRadar determina el importe de la venta. No hay un precio garantizado. El jugador dejará tu plantilla, lo que podría afectar a tu alineación."
+    "en": "Futmondo determines the sale proceeds. A guaranteed sale price is not available. The player will leave your squad, which may affect your lineup.",
+    "es-ES": "Futmondo determina el importe de la venta. No hay un precio garantizado. El jugador dejará tu plantilla, lo que podría afectar a tu alineación."
   },
   "ui.lineup": {
     "en": "Lineup",
@@ -2347,8 +2347,8 @@
     "es-ES": "Estos ajustes conservan los nombres de los campos originales porque se desconocen sus significados y unidades."
   },
   "ui.this_immediately_sells_the_player_to_ligaradar_mercado": {
-    "en": "This immediately sells the player to LigaRadar / Mercado without waiting for an offer.",
-    "es-ES": "Venderás inmediatamente el jugador a LigaRadar (Mercado), sin esperar una oferta."
+    "en": "This immediately sells the player to Futmondo without waiting for an offer.",
+    "es-ES": "Venderás inmediatamente el jugador a Futmondo, sin esperar una oferta."
   },
   "ui.this_player_will_be_listed_on_the_transfer": {
     "en": "This player will be listed on the transfer market for other users and computer to place bids.",
@@ -4204,9 +4204,25 @@
     "en": "Listing failed. Please try again.",
     "es-ES": "La puesta en venta ha fallado. Vuelve a intentarlo."
   },
+  "sale.listing_uncertain": {
+    "en": "The listing change could not be confirmed. Waiting for updated market data.",
+    "es-ES": "No se ha podido confirmar el cambio. Esperando datos actualizados del mercado."
+  },
+  "sale.remove_first": {
+    "en": "Remove the listing before selling directly to Futmondo.",
+    "es-ES": "Retira al jugador del mercado antes de venderlo directamente a Futmondo."
+  },
+  "sale.direct_hint": {
+    "en": "Sell directly to Futmondo without waiting for an offer.",
+    "es-ES": "Vende directamente a Futmondo sin esperar una oferta."
+  },
+  "sale.direct_rejected": {
+    "en": "Futmondo rejected the sale ({code}).",
+    "es-ES": "Futmondo ha rechazado la venta ({code})."
+  },
   "sale.direct": {
-    "en": "Sell {player} directly to LigaRadar?",
-    "es-ES": "¿Quieres vender a {player} directamente a LigaRadar?"
+    "en": "Sell {player} directly to Futmondo?",
+    "es-ES": "¿Quieres vender a {player} directamente a Futmondo?"
   },
   "sale.reference": {
     "en": "Current market value (reference only): {amount}",
@@ -4478,8 +4494,8 @@
     "es-ES": "No se ha podido verificar la compra. Actualiza y vuelve a intentarlo."
   },
   "sale.confirmed": {
-    "en": "Player sold to LigaRadar / Mercado.",
-    "es-ES": "Has vendido el jugador al mercado."
+    "en": "Player sold to Futmondo.",
+    "es-ES": "Has vendido el jugador a Futmondo."
   },
   "sale.uncertain": {
     "en": "The sale could not be confirmed. Refresh your roster and funds before trying again.",

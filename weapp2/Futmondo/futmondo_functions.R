@@ -3526,7 +3526,7 @@ direct_sale_preflight <- function(login, championship_id, team_id, player_id) {
   # The captured direct-sale flow first cancels an existing listing. Never
   # withdraw a listing implicitly as part of this action.
   if(any(c("pr","p","vom","pom") %in% names(summary$market)))
-    return(denied("listed","Remove this player's market listing before selling directly to LigaRadar."))
+    return(denied("listed","Remove the listing before selling directly to Futmondo."))
   if(!all(c("bids","direct") %in% names(summary$market)))
     return(denied("unavailable","The returned market status does not establish that direct selling is available. Refresh before selling."))
   list(ok=TRUE,code="ok",message="",value=fm_number(summary$data$value))
@@ -3545,10 +3545,20 @@ direct_sell_player <- function(login, championship_id, team_id, player_id) {
     http_ok <- httr::status_code(response) %in% 200:299
     ok <- http_ok && identical(code,API_CODE_OK) && !isTRUE(answer$error)
     rejected <- http_ok && nzchar(code) && !identical(code,API_CODE_OK)
-    list(success=ok,uncertain=!ok && !rejected,code=code,
-      message=if(ok) "Player sold to LigaRadar / Mercado." else if(rejected) paste0("LigaRadar rejected the sale (",code,").") else "The sale could not be confirmed. Refresh your roster and funds before trying again.")
+    list(success=ok,uncertain=!ok && !rejected,code=code, rejected=rejected,
+      message=if(ok) "Player sold to Futmondo." else if(rejected) paste0("Futmondo rejected the sale (",code,").") else "The sale could not be confirmed. Refresh your roster and funds before trying again.")
   },error=function(e) list(success=FALSE,uncertain=TRUE,code="unconfirmed",
     message="The sale could not be confirmed. Refresh your roster and funds before trying again."))
+}
+
+market_listing_result <- function(response) {
+  answer <- httr::content(response)$answer
+  code <- fm_scalar(answer$code, "")
+  http_ok <- httr::status_code(response) %in% 200:299
+  success <- http_ok && identical(code, API_CODE_OK) && !isTRUE(answer$error)
+  rejected <- http_ok && nzchar(code) && !identical(code, API_CODE_OK)
+  list(success = success, uncertain = !success && !rejected, code = code,
+    message = fm_scalar(answer$msg %||% answer$message, code))
 }
 
 put_player_on_market <- function(login, championship_id, team_id, player_id, price) {
@@ -3571,17 +3581,7 @@ put_player_on_market <- function(login, championship_id, team_id, player_id, pri
   headers <- c("Content-Type" = "application/json; charset=utf-8")
   print(paste0("[API] Putting player on market: ", player_id, " price: ", price))
   response <- futmondo_post(PUT_ON_MARKET_URL, body = toJSON(payload, auto_unbox = TRUE), add_headers(.headers = headers))
-  ans <- httr::content(response)
-
-  operation_code <- if (!is.null(ans) && "answer" %in% names(ans) && "code" %in% names(ans$answer)) ans$answer$code else ""
-  err_msg <- if (!is.null(ans) && "answer" %in% names(ans) && "msg" %in% names(ans$answer)) ans$answer$msg else if (!is.null(ans) && "answer" %in% names(ans) && "message" %in% names(ans$answer)) ans$answer$message else operation_code
-
-  is_success <- (operation_code == API_CODE_OK)
-  return(list(
-    success = is_success,
-    code = operation_code,
-    message = err_msg
-  ))
+  market_listing_result(response)
 }
 
 # Updates an existing listing by withdrawing it first, then creating the
@@ -3593,16 +3593,18 @@ update_player_market_listing <- function(login, championship_id, team_id, player
     withdrawn_ok <- if (is.list(withdrawn)) isTRUE(withdrawn$success) else isTRUE(withdrawn)
     if (!withdrawn_ok) {
       message <- if (is.list(withdrawn) && !is.null(withdrawn$message) && nzchar(as.character(withdrawn$message))) withdrawn$message else "Could not remove the existing listing."
-      return(list(success = FALSE, code = if (is.list(withdrawn)) withdrawn$code %||% "" else "", message = message))
+      return(list(success = FALSE, uncertain = is.list(withdrawn) && isTRUE(withdrawn$uncertain),
+        code = if (is.list(withdrawn)) withdrawn$code %||% "" else "", message = message))
     }
     listed <- put_player_on_market(login, championship_id, team_id, player_id, price)
     listed_ok <- if (is.list(listed)) isTRUE(listed$success) else isTRUE(listed)
     if (!listed_ok) {
       message <- if (is.list(listed) && !is.null(listed$message) && nzchar(as.character(listed$message))) listed$message else "The old listing was removed but the new price could not be listed."
-      return(list(success = FALSE, code = if (is.list(listed)) listed$code %||% "" else "", message = message))
+      return(list(success = FALSE, withdrawn = TRUE, uncertain = is.list(listed) && isTRUE(listed$uncertain),
+        code = if (is.list(listed)) listed$code %||% "" else "", message = message))
     }
     if (is.list(listed)) listed else list(success = TRUE, code = "", message = "")
-  }, error = function(e) list(success = FALSE, code = "error", message = conditionMessage(e)))
+  }, error = function(e) list(success = FALSE, uncertain = TRUE, code = "error", message = "The listing change could not be confirmed."))
 }
 
 cancel_player_sell <- function(login, championship_id, team_id, player_id) {
@@ -3621,17 +3623,7 @@ cancel_player_sell <- function(login, championship_id, team_id, player_id) {
   headers <- c("Content-Type" = "application/json; charset=utf-8")
   print(paste0("[API] Cancelling player sell for: ", player_id))
   response <- futmondo_post(CANCEL_SELL_URL, body = toJSON(payload, auto_unbox = TRUE), add_headers(.headers = headers))
-  ans <- httr::content(response)
-
-  operation_code <- if (!is.null(ans) && "answer" %in% names(ans) && "code" %in% names(ans$answer)) ans$answer$code else ""
-  err_msg <- if (!is.null(ans) && "answer" %in% names(ans) && "msg" %in% names(ans$answer)) ans$answer$msg else if (!is.null(ans) && "answer" %in% names(ans) && "message" %in% names(ans$answer)) ans$answer$message else operation_code
-
-  is_success <- (operation_code == API_CODE_OK)
-  return(list(
-    success = is_success,
-    code = operation_code,
-    message = err_msg
-  ))
+  market_listing_result(response)
 }
 
 put_all_on_market <- function(login, championship_id, team_id) {

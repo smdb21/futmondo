@@ -103,6 +103,56 @@ player_card_market_offer <- function(state, receipt, player_id, now = Sys.time()
   list(listed = TRUE, bid = player_card_market_bid(rows, target), label = "Your last recorded bid: ")
 }
 
+# Acknowledgements bridge the interval before the worker publishes the next
+# durable observation. Keep only listing facts, shared by this browser's cards.
+player_card_listing_store <- function(session) {
+  root <- session$rootScope()$userData
+  if (is.null(root$listing_changes)) {
+    root$listing_changes <- withReactiveDomain(session$rootScope(), reactiveVal(list()))
+  }
+  root$listing_changes
+}
+
+player_card_set_listing <- function(store, key, listed, price, at = Sys.time()) {
+  entries <- isolate(store())
+  entries[[key]] <- NULL
+  entries[[key]] <- list(listed = listed, price = price, at = at)
+  store(utils::tail(entries, 64L))
+}
+
+player_card_own_listing <- function(row, listings, change) {
+  asking_price <- function(data, index) {
+    for (field in c("effective_market_price", "market_price", "price", "market_asking_price")) {
+      candidate <- fm_number(data[[field]][index])
+      if (is.finite(candidate) && candidate > 0) return(candidate)
+    }
+    NA_real_
+  }
+  price <- asking_price(row, 1L)
+  flag <- as.logical(row$market_inMarket[1])
+  listed <- if (length(flag) && !is.na(flag)) flag else is.finite(price)
+  stamp <- fm_time(attr(row, "availability_market_observed_at") %||% attr(row, "listings_observed_at") %||%
+    attr(row, "observed_at") %||% row$observed_at)
+  verified <- !acquisition_data_unverified(row) || isTRUE(attr(row, "availability_session_verified"))
+  at <- if (verified && !identical(attr(row, "availability_complete"), FALSE) &&
+    length(stamp) == 1L && !is.na(stamp) && stamp <= Sys.time() &&
+    ((length(flag) && !is.na(flag)) || is.finite(price))) as.numeric(stamp) else -Inf
+  complete <- is.null(attr(listings, "fetch_error")) && !identical(attr(listings, "complete"), FALSE) &&
+    !any(attr(listings, "worker_completeness") %in% c("partial", "incomplete", "unavailable"))
+  if (complete && (player_availability_valid(listings, "listings") || player_availability_observed(listings, "listings"))) {
+    observed <- as.numeric(fm_time(attr(listings, "observed_at")))
+    if (observed >= at) {
+      i <- match(row$id, listings$id)
+      listed <- !is.na(i)
+      price <- if (listed) asking_price(listings, i) else NA_real_
+      at <- observed
+    }
+  }
+  if (!is.null(change) && as.numeric(change$at) >= at)
+    return(list(listed = change$listed, price = change$price, acknowledged = TRUE))
+  list(listed = listed, price = if (listed) price else NA_real_, acknowledged = FALSE)
+}
+
 # The first valid player context follows the loading shell and must not dismiss
 # it. Once a player context has existed, any later change invalidates its modal.
 player_card_context_changed <- function(previous_context, current_context) {
@@ -471,6 +521,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       current_context <- player_action_context_RV()
       previous_context <- isolate(previous_player_action_context_RV())
       if (identical(current_context, previous_context)) return()
+      listing_editor(NULL)
       action_context_generation <<- action_context_generation + 1L
       active_bid_info_RV(NULL);modal_context_RV(list());modal_bid_info_RV(list())
       market_offer_dialog_RV(NULL)
@@ -642,6 +693,23 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
     # Actions need ownership, current bids, and verified acquisition/listing
     # state. Stored points, valuation, profile, and scoring are independent.
+    listing_store <- player_card_listing_store(session)
+    listing_key <- reactive({
+      scope <- req(player_action_context_RV())
+      as.character(openssl::sha256(serialize(scope, NULL, version = 2)))
+    })
+    own_listing <- reactive({
+      row <- selected_player()
+      req(player_card_is_own_player(row, get_reactive_val(user_team_id)))
+      player_card_own_listing(row, card_states$listings()$data, listing_store()[[listing_key()]])
+    })
+    listing_editor <- reactiveVal(NULL)
+    card_action_buttons <- reactiveVal(NULL)
+    output$action_buttons <- renderUI({
+      editor <- listing_editor()
+      if (!is.null(editor) && identical(editor$context, player_action_context_RV())) editor$ui
+      else card_action_buttons()
+    })
     market_offer <- reactive({
       ctx <- card_context()
       if (is.null(ctx)) return(NULL)
@@ -653,7 +721,8 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       player_card_market_offer(state, receipt, ctx$player_id)
     })
     observeEvent(
-      list(selected_player(), market_offer(), card_states$summary(), card_states$capacity(), card_states$listings(), {
+      list(selected_player(), if (player_card_is_own_player(selected_player(), get_reactive_val(user_team_id))) own_listing(),
+        market_offer(), card_states$summary(), card_states$capacity(), card_states$listings(), {
         auth<-get_reactive_val(login_token)
         if(exists('fm_clause_enabled',mode='function')&&fm_clause_enabled()&&valid_login(auth))
           fm_clause_jobs(resource_context(auth,get_reactive_val(championship_id),get_reactive_val(user_team_id)))else NULL
@@ -678,32 +747,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
 
         if (is_own_player) {
           # ---- Player belongs to user's OWN squad ----
-          is_listed_on_market <- FALSE
-          current_asking_price <- NA_real_
-
-          if ("effective_market_price" %in% colnames(sp) && !is.na(sp$effective_market_price) && suppressWarnings(as.numeric(sp$effective_market_price)) > 0) {
-            current_asking_price <- suppressWarnings(as.numeric(sp$effective_market_price))
-            is_listed_on_market <- TRUE
-          } else if ("market_price" %in% colnames(sp) && !is.na(sp$market_price) && suppressWarnings(as.numeric(sp$market_price)) > 0) {
-            current_asking_price <- suppressWarnings(as.numeric(sp$market_price))
-            is_listed_on_market <- TRUE
-          } else if ("price" %in% colnames(sp) && !is.na(sp$price) && suppressWarnings(as.numeric(sp$price)) > 0) {
-            current_asking_price <- suppressWarnings(as.numeric(sp$price))
-            is_listed_on_market <- TRUE
-          } else if ("market_inMarket" %in% colnames(sp) && isTRUE(as.logical(sp$market_inMarket))) {
-            is_listed_on_market <- TRUE
-          } else if (!is.null(login) && !is.null(champ_id) && !is.null(team_id)) {
-            my_mkt_players <- card_states$listings()$data
-            if (!is.null(my_mkt_players) && nrow(my_mkt_players) > 0 && "id" %in% colnames(my_mkt_players)) {
-              if (as.character(sp$id) %in% as.character(my_mkt_players$id)) {
-                is_listed_on_market <- TRUE
-                match_p <- my_mkt_players[which(as.character(my_mkt_players$id) == as.character(sp$id)), ]
-                if ("price" %in% colnames(match_p) && !is.na(match_p$price)) {
-                  current_asking_price <- suppressWarnings(as.numeric(match_p$price))
-                }
-              }
-            }
-          }
+          listing <- own_listing()
+          is_listed_on_market <- isTRUE(listing$listed)
+          current_asking_price <- listing$price
 
           if (is_listed_on_market) {
             btn_update_sale <- actionButton(
@@ -729,7 +775,11 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           action_buttons <- tagList(action_buttons, actionButton(ns("btn_direct_sell"),
             label=tagList(icon("money-bill-transfer"),fm_msg("ui.sell_directly_to_ligaradar")),
             class="btn btn-danger", disabled=isTRUE(is_listed_on_market),
-            title=if(is_listed_on_market) "Remove the existing listing first." else "Sell to LigaRadar without waiting for an offer."))
+            `aria-label`=fm_message_text("ui.sell_directly_to_ligaradar"), `data-fm-aria-label`="ui.sell_directly_to_ligaradar",
+            title=fm_message_text(if (is_listed_on_market) "sale.remove_first" else "sale.direct_hint"),
+            `data-fm-title`=if (is_listed_on_market) "sale.remove_first" else "sale.direct_hint"))
+
+          if (is.na(listing$listed)) action_buttons <- fm_info(fm_msg("sale.listing_uncertain"), pending = TRUE)
 
           # Check for received offer on squad player
           has_received_offer <- FALSE
@@ -848,6 +898,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
           (stored_mode&&player_availability_observed(readiness$data,"listings")))
         if(is_own_player&&!listings_ready&&!identical(readiness$status,"loading")&&!is.null(readiness$data))
           readiness<-resource_state(status="unverified",error=readiness$error)
+        if (is_own_player && listing$acknowledged && !has_received_offer) readiness <- resource_state(data = listing)
         if(!is_own_player && has_active_bid)readiness<-resource_state(data=active_bid_info_RV())
         if(!is_own_player && !has_active_bid && summary_unverified && identical(card_states$summary()$status,"loading"))readiness<-resource_state(status="loading")
         if(!is_own_player && !has_active_bid && !identical(summary_state$status,"loading")&&summary_unverified)
@@ -855,7 +906,9 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         {
           disable<-function(tag){
             if(inherits(tag,"shiny.tag")){
-              if(identical(tag$name,"button")&&is.null(tag$attribs[["data-offer-editor"]]))tag$attribs$disabled<-"disabled"
+              listing_button <- is_own_player && isTRUE(listing$acknowledged) &&
+                isTRUE(tag$attribs$id %in% ns(c("btn_put_on_market", "btn_cancel_sell", "btn_direct_sell")))
+              if(identical(tag$name,"button")&&!listing_button&&is.null(tag$attribs[["data-offer-editor"]]))tag$attribs$disabled<-"disabled"
               tag$children<-lapply(tag$children,disable)
             } else if(is.list(tag))tag<-lapply(tag,disable)
             tag
@@ -877,7 +930,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         if (!stored_mode) {
           needs_listing <- is_own_player && !player_availability_valid(card_states$listings()$data, "listings")
           needs_summary <- !is_own_player && !has_active_bid && summary_unverified && worker_capacity_verification_available()
-          if (needs_listing || needs_summary) {
+          if ((needs_listing && !listing$acknowledged) || needs_summary) {
             status <- if (needs_listing) card_states$listings()$status else summary_state$status
             recovery <- if (identical(status, "loading")) {
               p(class = "player-card-status", role = "status", fm_msg("ui.checking_availability"))
@@ -898,13 +951,14 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
             list(type = "message", key = "card.owner_rival",
               args = list(team = substr(status$ownership, 1L, nchar(status$ownership) - nchar(" (rival)"))))
           } else fm_message_arg(status$ownership)
-          listing <- fm_message_arg(status$market)
+          listing_label <- fm_message_arg(status$market)
           if (is_own_player && is_listed_on_market && is.finite(current_asking_price))
-            fm_msg("card.ownership_asking", owner = owner, listing = listing, amount = fm_money_arg(current_asking_price))
-          else fm_msg("card.ownership", owner = owner, listing = listing)
+            fm_msg("card.ownership_asking", owner = owner, listing = listing_label, amount = fm_money_arg(current_asking_price))
+          else fm_msg("card.ownership", owner = owner, listing = listing_label)
         }
-        action_buttons <- tagList(p(class = "player-card-status", location), action_buttons)
-        output$action_buttons <- renderUI(action_buttons)
+        if (is_own_player && is.na(listing$listed)) location <- NULL
+        action_buttons <- tagList(if (!is.null(location)) p(class = "player-card-status", location), action_buttons)
+        card_action_buttons(action_buttons)
         if(!timed_availability&&!identical(readiness$status,"loading")){timed_availability<<-TRUE;resource_timing("availability_actions",isolate(card_started()))}
       }
     )
@@ -1420,82 +1474,85 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       })
     })
 
-    # ---- Put Single Player on Market Modal ----
-    observeEvent(input$btn_put_on_market, {
-      remember_action_context("list")
+    # Listing confirmations stay inside the card so its parent keeps the
+    # selection, focusable controls and chart mounted during the edit.
+    edit_listing <- function(action) {
       sp <- selected_player()
-      req(sp)
-      default_price <- if ("value" %in% colnames(sp) && !is.na(sp$value) && sp$value > 0) sp$value else NA_real_
+      listing <- own_listing()
+      req(!is.na(listing$listed), action != "delist" || listing$listed)
+      remember_action_context(action)
+      withdrawing <- action == "delist"
+      default_price <- if (listing$listed && is.finite(listing$price)) listing$price else fm_number(sp$value)
+      editor <- tagList(
+        p(class = "player-card-note", strong(fm_msg(if (withdrawing) "sale.withdraw" else "sale.list_title", player = sp$name))),
+        if (withdrawing) p(class = "player-card-note", fm_msg("ui.are_you_sure_you_want_to_withdraw_this")) else
+          tagList(numericInput(ns("sale_price_input"), fm_msg("sale.price"), value = default_price, min = 1, step = 10000),
+            uiOutput(ns("sale_price_input_preview"))),
+        actionButton(ns("cancel_listing_edit"), fm_msg("ui.cancel")),
+        actionButton(ns(if (withdrawing) "submit_cancel_sell" else "submit_put_on_market"),
+          fm_msg(if (withdrawing) "ui.confirm_remove_from_market" else "ui.confirm_market_listing"),
+          class = if (withdrawing) "btn btn-cancel-bid" else "btn btn-offer-money"))
+      listing_editor(list(context = player_action_context_RV(), action = action, listed = listing$listed, ui = editor))
+    }
 
-      showModal(modalDialog(
-        title = tagList(icon("tags"), fm_msg("sale.list_title", player = sp$name)),
-        p(strong(sp$name)),
-        p(fm_msg("offer.valuation", amount = fm_money_arg(default_price))),
-        numericInput(
-          ns("sale_price_input"),
-          label = fm_msg("sale.price"),
-          value = default_price,
-          min = 1,
-          step = 10000
-        ),
-        uiOutput(ns("sale_price_input_preview")),
-        p(style = "color: var(--fm-muted); font-size: 12px;", fm_msg("ui.this_player_will_be_listed_on_the_transfer")),
-        footer = div(style = "text-align: center; width: 100%; display: flex; justify-content: center; gap: 10px;",
-                     modalButton(fm_msg("ui.cancel")),
-                     actionButton(ns("submit_put_on_market"), fm_msg("ui.confirm_market_listing"), class = "btn btn-offer-money")),
-        easyClose = TRUE,
-        size = "s"
-      ))
+    observeEvent(input$btn_put_on_market, edit_listing("list"))
+    observeEvent(input$btn_cancel_sell, edit_listing("delist"))
+    observeEvent(input$cancel_listing_edit, {
+      editor <- req(listing_editor())
+      consume_action_context(editor$action)
+      listing_editor(NULL)
     })
 
-    # ---- Submit Put Player on Market ----
-    observeEvent(input$submit_put_on_market, {
-      req(consume_action_context("list"))
-      sp <- selected_player()
-      login <- get_reactive_val(login_token)
-      champ_id <- get_reactive_val(championship_id)
-      team_id <- get_reactive_val(user_team_id)
-      req(sp, login, champ_id, team_id)
-
-      sale_price <- input$sale_price_input
-      if (is.null(sale_price) || is.na(sale_price) || !is.numeric(sale_price) || sale_price <= 0) {
-        shiny::showNotification(fm_msg("ui.please_enter_a_valid_numerical_price_greater_than"), type = "error")
+    submit_listing <- function(action, price = NA_real_) {
+      editor <- req(listing_editor())
+      req(identical(editor$action, action), identical(editor$context, player_action_context_RV()))
+      if (action == "list" && (length(price) != 1L || !is.numeric(price) || !is.finite(price) || price <= 0)) {
+        showNotification(fm_msg("ui.please_enter_a_valid_numerical_price_greater_than"), type = "error")
         return()
       }
-
-      player_id <- sp$id
-
-      already_listed <- ("market_inMarket" %in% names(sp) && isTRUE(as.logical(sp$market_inMarket))) ||
-        ("effective_market_price" %in% names(sp) && is.finite(suppressWarnings(as.numeric(sp$effective_market_price))) && suppressWarnings(as.numeric(sp$effective_market_price)) > 0)
-      res <- if (already_listed) {
-        update_player_market_listing(login, champ_id, team_id, player_id, sale_price)
-      } else {
-        put_player_on_market(login, champ_id, team_id, player_id, sale_price)
+      req(consume_action_context(action))
+      listing_editor(NULL)
+      sp <- selected_player()
+      login <- get_reactive_val(login_token)
+      champ <- get_reactive_val(championship_id)
+      team <- get_reactive_val(user_team_id)
+      listing <- own_listing()
+      req(identical(listing$listed, editor$listed))
+      result <- tryCatch({
+        if (action == "delist") cancel_player_sell(login, champ, team, sp$id)
+        else if (listing$listed) update_player_market_listing(login, champ, team, sp$id, price)
+        else put_player_on_market(login, champ, team, sp$id, price)
+      }, error = function(e) list(success = FALSE, uncertain = TRUE))
+      success <- if (is.list(result)) isTRUE(result$success) else isTRUE(result)
+      if (!is.list(result)) result <- list()
+      if (isTRUE(result$uncertain)) {
+        player_card_set_listing(listing_store, listing_key(), NA, NA_real_)
+      } else if (success || isTRUE(result$withdrawn)) {
+        listed <- success && action == "list"
+        player_card_set_listing(listing_store, listing_key(), listed, if (listed) price else NA_real_)
       }
-
-      is_success <- if (is.list(res)) isTRUE(res$success) else isTRUE(res)
-
-      removeModal()
-
-      if (is_success) {
-        shiny::showNotification(
-          fm_msg("sale.listed", player = sp$name, amount = fm_money_arg(sale_price)),
-          type = "message",
-          duration = 5
-        )
-        invalidate_manual_resources(login,champ_id,team_id,sp$id)
-        if (!is.null(on_bid_updated) && is.function(on_bid_updated)) {
-          tryCatch(on_bid_updated(action_type = "player_listed", player_id = player_id, new_bid_price = sale_price, is_cancel = FALSE), error = function(e) NULL)
+      if (success || isTRUE(result$withdrawn) || isTRUE(result$uncertain)) {
+        invalidate_manual_resources(login, champ, team, sp$id)
+        # Normal worker cadence publishes confirmed changes. Expedite a
+        # factual check only when the source left the outcome uncertain.
+        worker_handles_update <- if (isTRUE(result$uncertain)) fm_worker_refresh_league(login, champ, team, sp$id) else availability_mode()
+        if (!isTRUE(worker_handles_update) && is.function(on_bid_updated)) {
+          event <- if (!success) "refresh" else if (action == "list") "player_listed" else "listing_cancelled"
+          on_bid_updated(action_type = event, player_id = sp$id, new_bid_price = price, is_cancel = action == "delist")
         }
-      } else {
-        err_msg <- if (is.list(res) && !is.null(res$message) && res$message != "") res$message else "Listing failed. Please try again."
-        shiny::showNotification(
-          fm_msg("sale.failed", reason = fm_message_arg(err_msg)),
-          type = "error",
-          duration = 6
-        )
       }
-    })
+      if (success) {
+        msg <- if (action == "delist") fm_msg("sale.withdrawn", player = sp$name) else
+          fm_msg("sale.listed", player = sp$name, amount = fm_money_arg(price))
+        showNotification(msg, type = "message")
+      } else {
+        msg <- if (isTRUE(result$uncertain)) fm_msg("sale.listing_uncertain") else
+          fm_msg(if (action == "delist") "sale.withdraw_failed" else "sale.failed", reason = fm_message_arg(result$message %||% result$code %||% ""))
+        showNotification(msg, type = "error", duration = 6)
+      }
+    }
+    observeEvent(input$submit_put_on_market, submit_listing("list", input$sale_price_input))
+    observeEvent(input$submit_cancel_sell, submit_listing("delist"))
 
     # ---- Direct sale to Futmondo: no received offer is required ----
     observeEvent(input$btn_direct_sell, {
@@ -1526,73 +1583,14 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
       req(sp,login,champ_id,team_id,player_card_is_own_player(sp,team_id))
       result <- direct_sell_player(login,champ_id,team_id,sp$id)
       removeModal()
-      showNotification(fm_known_message(result$message),type=if(isTRUE(result$success)) "message" else "error",duration=8)
+      msg <- if (isTRUE(result$rejected)) fm_msg("sale.direct_rejected", code = result$code) else fm_known_message(result$message)
+      showNotification(msg,type=if(isTRUE(result$success)) "message" else "error",duration=8)
       if(isTRUE(result$success) || isTRUE(result$uncertain)) {
         invalidate_manual_resources(login,champ_id,team_id,sp$id)
         sync_requested <- fm_worker_refresh_league(login,champ_id,team_id,sp$id)
         if(!sync_requested && is.function(on_bid_updated)) tryCatch(on_bid_updated(
           action_type=if(isTRUE(result$success)) "player_sold_direct" else "refresh",
           player_id=sp$id,new_bid_price=NA_real_,is_cancel=FALSE),error=function(e)NULL)
-      }
-    })
-
-    # ---- Remove Player from Market Modal ----
-    observeEvent(input$btn_cancel_sell, {
-      remember_action_context("delist")
-      sp <- selected_player()
-      req(sp)
-
-      showModal(modalDialog(
-        title = tagList(icon("tag"), fm_msg("sale.withdraw", player = sp$name)),
-        p(strong(sp$name)),
-        p(fm_msg("ui.are_you_sure_you_want_to_withdraw_this")),
-        footer = div(style = "text-align: center; width: 100%; display: flex; justify-content: center; gap: 10px;",
-                     modalButton(fm_msg("ui.cancel")),
-                     actionButton(ns("submit_cancel_sell"), fm_msg("ui.confirm_remove_from_market"), class = "btn btn-cancel-bid")),
-        easyClose = TRUE,
-        size = "s"
-      ))
-    })
-
-    # ---- Submit Remove Player from Market ----
-    observeEvent(input$submit_cancel_sell, {
-      req(consume_action_context("delist"))
-      sp <- selected_player()
-      login <- get_reactive_val(login_token)
-      champ_id <- get_reactive_val(championship_id)
-      team_id <- get_reactive_val(user_team_id)
-      req(sp, login, champ_id, team_id)
-
-      player_id <- sp$id
-
-      res <- cancel_player_sell(
-        login = login,
-        championship_id = champ_id,
-        team_id = team_id,
-        player_id = player_id
-      )
-
-      is_success <- if (is.list(res)) isTRUE(res$success) else isTRUE(res)
-
-      removeModal()
-
-      if (is_success) {
-        shiny::showNotification(
-          fm_msg("sale.withdrawn", player = sp$name),
-          type = "message",
-          duration = 5
-        )
-        invalidate_manual_resources(login,champ_id,team_id,sp$id)
-        if (!is.null(on_bid_updated) && is.function(on_bid_updated)) {
-          tryCatch(on_bid_updated(action_type = "listing_cancelled", player_id = player_id, new_bid_price = NA_real_, is_cancel = TRUE), error = function(e) NULL)
-        }
-      } else {
-        err_msg <- if (is.list(res) && !is.null(res$message) && res$message != "") res$message else "Withdrawal failed. Please try again."
-        shiny::showNotification(
-          fm_msg("sale.withdraw_failed", reason = fm_message_arg(err_msg)),
-          type = "error",
-          duration = 6
-        )
       }
     })
 

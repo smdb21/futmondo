@@ -3078,3 +3078,7 @@ The cards round awards four points per own goal, three per straight red or penal
 ## Player valuation timestamp precision (2026-11-30)
 
 Implemented and verified locally against Blanco’s saved worker observations. The player card recovers all 148 dated prices and translates valuation diagnostics into Spanish. [Card behavior](selected_player_module.md#blancos-valuation-history-and-the-two-refresh-controls-2026-11-30) · [Verification](data_review_results.md#blanco-valuation-replay-2026-11-30)
+
+## Player-card market listing changes (2026-12-02)
+
+Implemented and verified locally. Confirmed listing changes update the active card and survive reopening in the same session. The existing factual worker continues to populate durable observations. The English and Spanish direct-sale controls retain the separate sale preflight and confirmation. [Player-card behavior](selected_player_module.md#market-listing-edits-in-the-player-card-2026-12-02)

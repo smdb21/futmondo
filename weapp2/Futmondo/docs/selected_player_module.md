@@ -449,3 +449,11 @@ Futmondo’s player summary supplies the league price for each of its recent tim
 `fm_utc_microsecond_stamp()` formats parsed instants at database precision by rounding to whole microseconds before formatting UTC. The profile, summary, stored observations and persisted profile clocks use the same representation throughout valuation replay. A one-microsecond difference still identifies distinct observations. All eight valuation diagnostics have English and Spanish messages in the shared catalogue.
 
 In database-first mode, **Refresh history** rereads the selected player’s saved card resources. The floating **Refresh** applies to the current page. On Players it queues a worker update for the championship player catalogue, team directory and own team information. Game pages and archived periods have their own reload handlers. [Page-specific refresh behavior](database_first_sync.md#refreshing-the-current-page)
+
+## Market listing edits in the player card (2026-12-02)
+
+Listing, updating the asking price and withdrawing use an inline confirmation in the card's action area. Cancel returns to the controls. After Futmondo confirms a withdrawal, the card shows the unlisted status and enables **Sell directly to Futmondo**. Opening direct sale still verifies ownership and listing status. Submitting it requires a separate confirmation and repeats the live preflight.
+
+`player_card_listing_store()` shares up to 64 recent player listing changes across cards in the current Shiny session. Each entry holds the listing flag, asking price and acknowledgement time under the account, championship, team, player, competition, season and scoring context. `player_card_own_listing()` resolves the controls, status and edit price from the same fact. Newer verified observations can supersede the session update. Reopening reads existing state. Routine worker acquisition continues to publish durable database observations for subsequent sessions.
+
+`market_listing_result()` checks the HTTP and Futmondo acknowledgement. A rejected replacement after a successful withdrawal leaves the player unlisted. An ambiguous response suppresses listing and direct-sale controls until a subsequent observation resolves the outcome. The existing worker handles reconciliation without repeating the transaction.

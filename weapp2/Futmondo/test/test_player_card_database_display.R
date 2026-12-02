@@ -176,6 +176,77 @@ shiny::testServer(selected_player_Server,args=list(selected_player=selected,logi
   settle(session);stopifnot(!grepl('Retry availability|btn_verify_availability|not verified',output$action_buttons$html),!length(source_reads))
   cat('PASS own-player listings also reuse successful saved observations without a browsing retry\n')
 })
+# Hold the saved roster/listings at their pre-action versions throughout.
+writes <- character()
+refreshes <- 0L
+outcome <- list(success=TRUE)
+put_player_on_market <- function(...) { writes <<- c(writes, 'list'); outcome }
+cancel_player_sell <- function(...) { writes <<- c(writes, 'withdraw'); outcome }
+update_player_market_listing <- function(...) { writes <<- c(writes, 'reprice'); outcome }
+invalidate_manual_resources <- function(...) invisible(NULL)
+fm_worker_refresh_league <- function(...) { refreshes <<- refreshes + 1L; TRUE }
+direct_sale_preflight <- function(...) { writes <<- c(writes, 'preflight'); list(ok=TRUE, value=200) }
+direct_sell_player <- function(...) stop('No fixture sale was confirmed')
+shiny::testServer(selected_player_Server, args=list(selected_player=selected, login_token=reactive(auth),
+  championship_id=league, user_team_id=reactive('mine')), {
+  settle(session)
+  original <- selected()
+  session$setInputs(btn_cancel_sell=1)
+  stopifnot(grepl('submit_cancel_sell', output$action_buttons$html))
+  session$setInputs(cancel_listing_edit=1, submit_cancel_sell=1)
+  stopifnot(!length(writes), own_listing()$listed)
+  session$setInputs(btn_cancel_sell=2)
+  outcome <<- list(success=FALSE, code='api.error.rejected', message='Rejected')
+  session$setInputs(submit_cancel_sell=2)
+  stopifnot(own_listing()$listed, refreshes==0L)
+  outcome <<- list(success=TRUE)
+  session$setInputs(btn_cancel_sell=3)
+  session$setInputs(submit_cancel_sell=3)
+  session$setInputs(submit_cancel_sell=4)
+  stopifnot(!own_listing()$listed, is.na(own_listing()$price), refreshes==0L,
+    identical(writes, c('withdraw','withdraw')), !blocked(output$action_buttons$html, 'btn_direct_sell'))
+  selected(NULL); settle(session); selected(original); settle(session)
+  stopifnot(grepl('Not listed on Market', output$action_buttons$html),
+    !blocked(output$action_buttons$html, 'btn_direct_sell'), !grepl('btn_cancel_sell', output$action_buttons$html))
+  session$setInputs(btn_direct_sell=1)
+  stopifnot(tail(writes,1)=='preflight', !is.null(modal_context_RV()$direct_sell))
+  selected(NULL); settle(session); selected(original); settle(session)
+  session$setInputs(btn_put_on_market=1)
+  session$setInputs(sale_price_input=0, submit_put_on_market=1)
+  stopifnot(!is.null(listing_editor()), length(writes)==3L)
+  session$setInputs(sale_price_input=432, submit_put_on_market=2)
+  stopifnot(tail(writes,1)=='list', own_listing()$listed, own_listing()$price==432,
+    blocked(output$action_buttons$html, 'btn_direct_sell'))
+  session$setInputs(btn_put_on_market=2)
+  stopifnot(grepl('value="432"', output$action_buttons$html, fixed=TRUE))
+  session$setInputs(sale_price_input=500, submit_put_on_market=3)
+  stopifnot(tail(writes,1)=='reprice', own_listing()$price==500)
+  selected(transform(original, id='another-player')); settle(session)
+  stopifnot(!own_listing()$listed)
+  selected(original); settle(session)
+  session$setInputs(btn_cancel_sell=4)
+  league('other-league'); settle(session)
+  session$setInputs(submit_cancel_sell=5)
+  stopifnot(length(writes)==5L, !own_listing()$listed)
+  league('league'); settle(session)
+  stopifnot(own_listing()$price==500)
+  session$setInputs(btn_put_on_market=3)
+  outcome <<- list(success=FALSE, withdrawn=TRUE, message='Rejected')
+  session$setInputs(sale_price_input=600, submit_put_on_market=4)
+  stopifnot(!own_listing()$listed, !blocked(output$action_buttons$html, 'btn_direct_sell'))
+  session$setInputs(btn_put_on_market=4)
+  outcome <<- list(success=FALSE, uncertain=TRUE)
+  session$setInputs(sale_price_input=600, submit_put_on_market=5)
+  stopifnot(is.na(own_listing()$listed), refreshes==1L, !grepl('btn_direct_sell', output$action_buttons$html))
+  now <<- now + 2
+  snapshot('get_my_market_players', args, data.frame(id='player',price=600), team_ctx, age=0, complete='partial')
+  restore(listings$resource_key); settle(session)
+  stopifnot(is.na(own_listing()$listed))
+  snapshot('get_my_market_players', args, data.frame(id='player',market_price=600), team_ctx, age=0)
+  restore(listings$resource_key); settle(session)
+  stopifnot(own_listing()$listed, own_listing()$price==600, !length(source_reads))
+  cat('PASS card withdrawal, reopening, direct-sale preflight, listing, repricing, context isolation, partial and uncertain writes, and durable reconciliation\n')
+})
 # Clause pricing can survive a change to System ownership in the source summary.
 clause_summary <- function(owner, opens, transferred = FALSE, transfer_date = NULL) {
   value <- summary(owner)
