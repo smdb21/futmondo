@@ -3137,3 +3137,7 @@ Implemented locally: correct the use of the round-lineup `locked` flag as a manu
 ### Desktop club XI and external substitutions (2026-12-02)
 
 Implemented and checked locally. The owned live pitch includes substitutes in fixture-check eligibility. The existing factual calendar pass can prioritize an expired owned lineup around kickoff. Production readback independently verified the reported external swap. Rollout of these code changes is separate.
+
+### League refresh failure translation (2026-12-02)
+
+Implemented and verified locally: register the missing league-update queue failure in the bilingual catalogue. Existing notification translation handles the selected language. No feature expansion or queue behavior change. See `data_review_results.md` for checks and limits; production deployment remains separate.

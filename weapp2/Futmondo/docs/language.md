@@ -41,3 +41,7 @@ Selectize retains the original IDs for clubs, player positions and fantasy owner
 The awards page has its own heading key, independent of the sidebar link. The two rival detail tabs keep stable history and roster values. `rivals_bonus_message()` uses the reward kind, round, settlement, points, position and inclusion status from the ledger to build the display label. Unknown free-text concepts and supplied player names remain literal. Translation uses the stored rows, including older ledgers, without recalculating balances.
 
 Reactable's row count and page-size control use the shared browser catalogue. Updating the text around the existing select preserves the chosen size and page. The page summary also responds when React updates its text node. Run `Rscript test/test_rival_summary_browser_app.R --language` and then `node test/test_rival_history_language.cjs` to check the populated Spanish and English history on desktop and mobile.
+
+## League refresh failure notification (2026-12-02)
+
+The rejected-request message from `fm_worker_refresh_league()` is registered as `worker.update_queue_failed`. Both the default notification and server feedback already pass through `fm_known_message()`, so the shared catalogue now supplies English and Spanish (Spain) without changing queue behavior. The separate unsuccessful queue-result message retains its existing key.

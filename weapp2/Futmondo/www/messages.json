@@ -3329,6 +3329,10 @@
     "en": "League sync could not be queued. Check Background sync or try Refresh again.",
     "es-ES": "No se ha podido programar la sincronización de la liga. Revisa la sincronización en segundo plano o vuelve a actualizar."
   },
+  "worker.update_queue_failed": {
+    "en": "The league update could not be queued. Try Refresh again.",
+    "es-ES": "No se ha podido programar la actualización de la liga. Vuelve a pulsar Actualizar."
+  },
   "worker.queued": {
     "en": "Refresh queued. Balances and players will update as new data arrives.",
     "es-ES": "Se ha solicitado la actualización. Los saldos y las plantillas se actualizarán cuando lleguen nuevos datos."
