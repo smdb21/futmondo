@@ -875,8 +875,9 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         async def transport(request):
             self.requests.append(request)
             self.assertEqual(json.loads(request.content)['query']['roundNumber'],'r1')
+            self.assertEqual(json.loads(request.content)['answer'], {})
             return httpx.Response(200,json={'answer':{'metadata':{'status':'closed'},
-                'ranking':[{'id':'t','name':'Fixture','points':-2,'live':0}]}})
+                'ranking':[{'id':'t','name':'Fixture','points':-2,'live':0,'position':1}]}})
         self.client._transport=httpx.MockTransport(transport)
         async def exchange(message):
             if message['type']=='database':raise WorkerFailure('database_400')

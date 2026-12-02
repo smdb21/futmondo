@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Live round standings · 2026-12-02
+
+Implemented the single-round standings correction and verified the saved ranking read and offline worker path. Production recovery for Jornada 23 requires a successful post-kickoff publication. [Verification record](data_review_results.md#live-round-standings--2026-12-02)
+
 ## Current lineup between matches · 2026-12-02
 
 Corrected the current-round selector for Futmondo’s `Not Started` fixture status and kept idle-round feedback visible on the tab. A replay of the December 2 calendar and local phone and desktop checks passed. [Verification](data_review_results.md#current-lineup-between-matches--2026-12-02)

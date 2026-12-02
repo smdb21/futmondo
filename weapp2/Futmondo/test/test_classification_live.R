@@ -5,13 +5,14 @@ suppressPackageStartupMessages(source('global.R'))
 auth<-c(userid='classification-test',token='synthetic');cid<-'league'
 ctx<-resource_context(auth,cid,'a',season='unknown',session_id='live-test')
 answer<-list(metadata=list(status='playing'),ranking=lapply(seq_along(c(26,18,15,9,8,6,2,0,0)),function(i)
-  list(id=letters[i],name=paste('Team',i),points=c(26,18,15,9,8,6,2,0,0)[i],live=c(9,7,5,3,1,0,2,4,6)[i],bench=2,starting=11)))
+  list(id=letters[i],name=paste('Team',i),position=i,points=c(26,18,15,9,8,6,2,0,0)[i],live=c(9,7,5,3,1,0,2,4,6)[i],bench=2,starting=11)))
 requests<-0L;writes<-list();saved<-list(evidence=list(),complete=TRUE)
-read_rival_finance_evidence<-function(...)saved
+classification_saved_ranking_evidence<-function(...)saved
 persist_rival_finance_evidence<-function(evidence,context){writes<<-c(writes,evidence);TRUE}
 fm_async_read_http<-function(url,method='GET',body=NULL,...){
   stopifnot(identical(url,'https://api.futmondo.com/1/ranking/round'),method=='POST')
   p<-jsonlite::fromJSON(body);stopifnot(p$query$roundNumber%in%c('r12','r13'),identical(p$query$championshipId,cid),identical(p$query$userteamId,'a'))
+  stopifnot(grepl('"answer":{}',body,fixed=TRUE))
   requests<<-requests+1L
   response<-if(p$query$roundNumber=='r13')list(metadata=list(status='next'),ranking=list())else answer
   promises::promise_resolve(list(status_code=200L,content=charToRaw(jsonlite::toJSON(list(answer=response),auto_unbox=TRUE,null='null',na='null')),times=c(total=0)))
@@ -151,6 +152,18 @@ shiny::testServer(classification_Server,args=list(is_module_active=reactive(TRUE
     !is.finite(suppressWarnings(as.numeric(tail(unlist(shown$data$rank),1)))),
     identical(column('rank')$na,'-'),isTRUE(column('rank')$sortNALast),isTRUE(column('points')$sortNALast),
     !grepl('Some selected round scores are missing',output$classification_status$html))
+  # Identical scores retain the source positions and only published participants.
+  tied <- live
+  tied$rows <- tied$rows[1:6,]
+  tied$rows$points <- c(43,28,16,14,8,8)
+  tied$rows$position <- 1:6
+  tied$rows$players_left <- c(8,8,9,10,10,9)
+  tied$rows <- tied$rows[c(1:4,6,5),]
+  ranking(tied);session$flushReact()
+  shown <- widget()$data
+  stopifnot(identical(unlist(shown$rank),1:6),identical(as.numeric(unlist(shown$points)),c(43,28,16,14,8,8)),
+    grepl("43 (8)",output$classification_table,fixed=TRUE),
+    identical(fm_message_text("classification.points_left",language="es-ES"),"Puntos (pendientes)"))
   ranking(live);session$flushReact()
   # Empty history is not permission to call current-only points General.
   session$setInputs(classification_view='partial',round_range_slider=c(11,12))
@@ -166,6 +179,7 @@ shiny::testServer(classification_Server,args=list(is_module_active=reactive(TRUE
   stopifnot(standings_RV()$points[standings_RV()$team_id=='a']==26,
     sum(round_rows_RV()$team_id=='a'&round_rows_RV()$round==12)==1L)
   history(list(list(round=11,points=7)))
+  history(list(list(round=12,points=999)))
   fail_live(TRUE)
   catalog(list(current_round_id='r12',current_round_number=12,rounds=data.frame(round_id=paste0('r',11:13),
     round_number=11:13,is_finished=c(TRUE,FALSE,FALSE),status=c('closed','playing','next'))))

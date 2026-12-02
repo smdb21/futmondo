@@ -15,7 +15,7 @@ fixture$ranking <- list(metadata=list(status='V'),ranking=list(
 get_sb_url <- function()''
 get_sb_key <- function()''
 supabase_post <- function(...)invisible(TRUE)
-read_rival_finance_evidence <- function(...)list(evidence=fixture$saved,complete=TRUE)
+classification_saved_ranking_evidence <- function(...)list(evidence=fixture$saved,complete=TRUE)
 persist_rival_finance_evidence <- function(evidence,context){
   fixture$saved <- c(fixture$saved,evidence)
   fixture$writes <- fixture$writes+sum(vapply(evidence,function(row)

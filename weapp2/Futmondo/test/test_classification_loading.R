@@ -33,7 +33,7 @@ shiny::testServer(classification_Server, args = list(
     mvpPlayer = 1000000, dreamTeamPlayer = 500000)))
   settle(session)
   rewards <- output$configured_rewards_ui$html
-  stopifnot(grepl("70.000", rewards, fixed = TRUE), grepl("500.000", rewards, fixed = TRUE),
+  stopifnot(grepl("70,000", rewards, fixed = TRUE), grepl("500,000", rewards, fixed = TRUE),
     !grepl("Unavailable", rewards, fixed = TRUE), isTRUE(finance()$loading))
   pending$get_classification_round_catalog$resolve(list(rounds=data.frame(round_id = "r1", round_number = 1)))
   pending$get_user_team_rounds$resolve(list(list(round = "r1", points = 5)))
@@ -121,7 +121,7 @@ shiny::testServer(classification_Server, args = list(
   session$setInputs(classification_view="partial", round_range_slider = c(1, 2))
   settle(session)
   html <- gsub("[[:space:]]+", " ", output$configured_rewards_ui$html)
-  stopifnot(grepl("70.000", html, fixed = TRUE), grepl("MVP: 0", html, fixed = TRUE),
+  stopifnot(grepl("70,000", html, fixed = TRUE), grepl("MVP: €0", html, fixed = TRUE),
     !any(calls %in% c("get_user_team_info", "get_financial_snapshot")))
   before <- calls
   updated <- settings()
@@ -129,7 +129,7 @@ shiny::testServer(classification_Server, args = list(
   updated$stale <- TRUE
   settings(updated)
   settle(session)
-  stopifnot(grepl("points: 0", gsub("[[:space:]]+", " ", output$configured_rewards_ui$html), fixed = TRUE),
+  stopifnot(grepl("per point: €0", gsub("[[:space:]]+", " ", output$configured_rewards_ui$html), fixed = TRUE),
     grepl("Showing saved league settings", output$configured_rewards_ui$html, fixed = TRUE),
     identical(calls, before))
 })

@@ -2007,6 +2007,7 @@
     "en": "Please enter a valid numerical price greater than 0 €.",
     "es-ES": "Introduce un precio válido superior a 0 €."
   },
+  "classification.points_left": {"en":"Points (left)","es-ES":"Puntos (pendientes)"},
   "ui.points": {
     "en": "Points",
     "es-ES": "Puntos"

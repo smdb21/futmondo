@@ -43,7 +43,7 @@ newer<-calendar;newer$observed_at<-rival_finance_stamp(now-5);newer$payload$fixt
 stopifnot(is.null(read(list(calendar,newer))))
 # Exercise the source getter against durable evidence, with source HTTP forbidden.
 resource_context<-function(...)ctx
-read_rival_finance_evidence<-function(...)list(evidence=list(calendar),complete=TRUE)
+classification_saved_ranking_evidence<-function(...)list(evidence=list(calendar),complete=TRUE)
 futmondo_post<-function(...)stop('Unexpected source HTTP')
 clear_api_cache()
 actual<-get_classification_round_ranking(c(userid='fixture',token='synthetic'),'league','team','opaque13',13)

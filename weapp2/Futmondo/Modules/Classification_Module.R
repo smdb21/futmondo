@@ -120,6 +120,11 @@ classification_playing_rounds <- function(rounds) {
   tolower(rounds$status) %in% c("active", "playing", "in_progress", "running")
 }
 
+classification_unsettled_numbers <- function(rounds) {
+  unique(c(rounds$round_number[classification_playing_rounds(rounds)],
+    rounds$round_number[rounds$partially_played %in% TRUE]))
+}
+
 classification_round_order <- function(numbers, rounds, by_latest_fixture=TRUE) {
   numbers <- sort(numbers, decreasing = TRUE)
   index <- match(numbers, rounds$round_number)
@@ -484,13 +489,13 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         classification_empty_teams()
       }
     })
-    historical_state_RV <- reactive({
+    team_histories_RV <- reactive({
       req(is_module_active() == TRUE, login_token(), championship_id())
       if (!is.null(refresh_trigger)) {
         refresh_trigger()
       }
-      teams <- teams_RV()
       rounds <- rounds_RV()
+      teams <- teams_RV()
       reads <- lapply(seq_len(nrow(teams)), function(i) {
         result <- classification_read_state(function() get_user_team_rounds(login_token(), championship_id(), as.character(teams$teamid[i])))
         result$data <- classification_round_rows(result$data, teams$teamid[i], teams$teamname[i], rounds)
@@ -501,6 +506,20 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         loading = isTRUE(teams_state_RV()$loading) || any(vapply(reads, function(x) isTRUE(x$loading), logical(1))),
         errors = Filter(Negate(is.null), c(list(teams_state_RV()$error), lapply(reads, `[[`, "error")))
       )
+    })
+    historical_state_RV <- reactive({
+      rounds <- rounds_RV()
+      if (!partial_view_RV()) {
+        rankings <- active_ranking_RV()$results
+        published <- unlist(lapply(rankings, `[[`, "round_number"), use.names = FALSE)
+        live <- c(published, classification_unsettled_numbers(rounds))
+        choices <- classification_available_rounds(catalog_RV(), data.frame(round = as.numeric(published)))
+        picked <- picked_round_RV()
+        selection <- if (length(picked) && picked %in% choices) picked else classification_round_order(choices, rounds)[1L]
+        if (isTRUE(catalog_state_RV()$loading) || selection %in% live)
+          return(list(data = classification_empty_rows(), loading = FALSE, errors = list()))
+      }
+      team_histories_RV()
     })
     historical_rows_RV <- reactive(historical_state_RV()$data)
     finances_state_RV <- reactive(classification_read_state(finances_RV))
@@ -542,6 +561,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
     })
     round_rows_RV <- reactive({
       history <- historical_rows_RV()
+      history <- history[!history$round %in% classification_unsettled_numbers(rounds_RV()), , drop = FALSE]
       for (ranking in active_ranking_RV()$results) {
         history <- classification_merge_ranking(history, ranking, teams_RV())
       }
@@ -645,6 +665,17 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       }))
     })
     filtered_rows_RV <- reactive({
+      single <- single_round_RV()
+      if (single != "all") {
+        for (ranking in active_ranking_RV()$results) {
+          if (identical(as.numeric(single), as.numeric(ranking$round_number))) {
+            observed <- ranking$rows
+            return(data.frame(team_id = observed$team_id, team_name = observed$team_name,
+              points = observed$points, rounds = 1L,
+              rank = ifelse(is.finite(observed$points), observed$position %||% NA_real_, NA_real_)))
+          }
+        }
+      }
       classification_window_table(round_rows_RV(), round_window_RV(), single_round_RV(), round_numbers_RV())
     })
     general_selection_RV <- reactive({
@@ -700,6 +731,8 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       if (isTRUE(catalog$loading) || isTRUE(ranking$loading) || isTRUE(history$loading)) {
         return("Loading official round standings…")
       }
+      if (single_round_RV() != "all" && as.numeric(single_round_RV()) %in% classification_unsettled_numbers(rounds_RV()))
+        return(resource_failure_message(NULL))
       "No published results in this selection."
     })
     output$classification_status <- renderUI({
@@ -859,7 +892,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       if (!nrow(rows)) {
         return(NULL) # The collapsed status above carries the full explanation.
       }
-      rows <- rows[order(!is.finite(rows$points), rows$rank, rows$team_name, na.last = TRUE), , drop = FALSE]
+      rows <- rows[order(!is.finite(rows$points), rows$rank, na.last = TRUE), , drop = FALSE]
       bonus_columns <- c("points_bonus", "mvp_bonus", "best_xi_bonus", "position_bonus")
       pending_only <- length(attr(rows, "bonus_pending_rounds")) > 0L &&
         !length(attr(rows, "bonus_completed_rounds"))

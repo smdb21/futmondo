@@ -57,9 +57,9 @@ shiny::testServer(fixture_server,{
   fixture_settle(session)
   status <- output[['classification-classification_status']]$html
   stopifnot(grepl('26',output[['classification-classification_table']],fixed=TRUE),
-    grepl('Historical round scores are loading',status,fixed=TRUE),
-    grepl('70.000',output[['classification-configured_rewards_ui']]$html,fixed=TRUE),
-    fixture_reads(ROUNDS_URL)==2L,fixture_reads('https://api.futmondo.com/1/ranking/round')==1L,fixture$writes==1L)
+    !grepl('Historical round scores are loading',status,fixed=TRUE),
+    grepl('70,000',output[['classification-configured_rewards_ui']]$html,fixed=TRUE),
+    fixture_reads(ROUNDS_URL)==0L,fixture_reads('https://api.futmondo.com/1/ranking/round')==1L,fixture$writes==1L)
   session$setInputs('classification-classification_view'='partial','classification-round_range_slider'=c(1,12))
   fixture_settle(session)
   stopifnot(grepl('100',output[['classification-classification_table']],fixed=TRUE))
@@ -84,7 +84,7 @@ invisible(resource_store(api_cache_key('mvp_catalog_league',context=resource_con
   legacy,resource_context(fixture$auth,'league'),'mvp_catalog_league'))
 invisible(resource_store(api_cache_key('award_round_metadata_league',context=resource_context(fixture$auth,'league')),
   list(status='ok',scope=list(account_id=unname(fixture$auth[['userid']]),championship_id='league',
-    competition_id='unknown',season='unknown',league_id='competition',current_round_id=''),
+    competition_id=league_stable_competition('league',fixture$auth[['userid']]),season=league_stable_season('league',fixture$auth[['userid']]),league_id='competition',current_round_id=''),
     rows=data.frame(round_id=paste0('r',1:38),round_number=as.numeric(1:38),
     is_finished=c(rep(TRUE,11),FALSE,rep(NA,26)),status=c(rep('done',11),'running',rep('future',26)))),
   resource_context(fixture$auth,'league'),'award_round_metadata_league'))

@@ -3370,9 +3370,12 @@ classification_ranking_rows <- function(answer, round_id, round_number) {
     if(is.finite(remaining) && (remaining<0 || remaining!=floor(remaining)))remaining <- NA_real_
     data.frame(team_id=mvp_text(row$id),team_name=mvp_text(row$name),round_id=as.character(round_id),
       round=as.numeric(round_number),points=fm_number(row$points),players_left=remaining,
+      position=fm_number(row$position),
       score_status=status,stringsAsFactors=FALSE)
   }))
   if(nrow(rows)!=length(records)||any(!nzchar(rows$team_id))||anyDuplicated(rows$team_id))return(empty)
+  invalid <- !is.finite(rows$position) | rows$position < 1 | rows$position != floor(rows$position)
+  rows$position[invalid] <- NA_real_
   rows
 }
 
@@ -3408,6 +3411,19 @@ classification_saved_future <- function(evidence,context,round_id,round_number,n
   result
 }
 
+classification_saved_ranking_evidence <- function(context, round_id) {
+  source <- encodeString(paste0("classification:", round_id), quote = '"')
+  rows <- supabase_get("rival_finance_evidence_latest", list(
+    account_id = paste0("eq.", context$account_id), championship_id = paste0("eq.", context$championship_id),
+    competition_id = paste0("eq.", context$competition_id), season = paste0("eq.", context$season),
+    evidence_type = "eq.eligibility",
+    or = paste0("(source_id.eq.", source, ",source_id.like.calendar:v1:*)"),
+    select = "account_id,championship_id,competition_id,season,evidence_type,source_id,observed_at,payload",
+    order = "observed_at.desc"
+  ))
+  list(evidence = rival_evidence_decode(rows))
+}
+
 get_classification_round_ranking <- function(login, championship_id, user_team_id, round_id, round_number) {
   if(!nzchar(mvp_text(round_id))||!is.finite(fm_number(round_number)))stop("Round identity unavailable")
   period <- league_play_period(championship_id)
@@ -3417,7 +3433,7 @@ get_classification_round_ranking <- function(login, championship_id, user_team_i
   resource <- paste0("classification_ranking_",championship_id,"_",round_id)
   get_cached_data(resource, {
     saved <- resource_optional_cache_read(function()
-      read_rival_finance_evidence(context$account_id,championship_id,context$season))
+      classification_saved_ranking_evidence(context,round_id))
     snapshots <- Filter(function(row){
       p <- row$payload
       identical(row$evidence_type,"eligibility")&&is.list(p)&&
@@ -3448,7 +3464,7 @@ get_classification_round_ranking <- function(login, championship_id, user_team_i
     payload <- list(header=list(token=login[["token"]],userid=login[["userid"]]),
       # The native client sends the opaque round ID under the misleading
       # roundNumber key. A calendar number returns answer="api.error.general".
-      query=list(championshipId=championship_id,roundNumber=as.character(round_id),userteamId=user_team_id),answer=list())
+      query=list(championshipId=championship_id,roundNumber=as.character(round_id),userteamId=user_team_id),answer=setNames(list(),character()))
     response <- futmondo_post("https://api.futmondo.com/1/ranking/round",body=toJSON(payload,auto_unbox=TRUE),
       add_headers(.headers=c("Content-Type"="application/json; charset=utf-8")))
     body <- httr::content(response)
@@ -3461,7 +3477,7 @@ get_classification_round_ranking <- function(login, championship_id, user_team_i
     # Retain only score fields, excluding profile/contact/actor payloads.
     answer <- list(metadata=list(status=mvp_text(body$answer$metadata$status)),
       ranking=lapply(seq_len(nrow(rows)),function(i)list(id=rows$team_id[i],name=rows$team_name[i],
-        points=rows$points[i],live=rows$players_left[i])))
+        points=rows$points[i],live=rows$players_left[i],position=rows$position[i])))
     stamp <- Sys.time()
     result <- list(rows=rows,round_id=round_id,round_number=round_number,answer=answer,valid_until=as.numeric(stamp)+60)
     attr(result,"observed_at") <- stamp
