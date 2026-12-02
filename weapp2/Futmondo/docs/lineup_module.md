@@ -38,7 +38,7 @@ configured statistics component to the weighted media components. It looks
 up the same role for the statistics component where available, falls back to
 that mode's first value, and uses the first matching source for each media
 component. LigaRadar uses the saved current championship settings when
-available and shows missing components as unavailable. The recorded eleven
+available. During play it sums published components and labels the result provisional. Finished custom totals require every configured component. The recorded eleven
 home scores match the attached screenshot under its custom settings. Other
 matches and in-progress status were exercised with synthetic data.
 
@@ -653,3 +653,9 @@ The [official client](https://app.futmondo.com/main.dart.js), inspected again on
 `live_sub_options()` now derives the displayed lock and eligibility from each player's uniquely matched fixture, kickoff and status. It preserves the raw source flag in persisted observations but neither true nor absent `locked` vetoes a verified pre-kickoff pair. Unknown/missing/conflicting fixtures, unknown status, missing permissions, role incompatibility and closed rounds still prevent selection. The live preflight uses the same rule for both players; ownership, competition, pair identity, dispatch deadline, explicit confirmation, single submission and uncertain-response reconciliation remain enforced.
 
 This is a correction to the existing manual action, with no new API reads, database writes, cache invalidations, timers or dependencies. Existing durable round-lineup and calendar observations are reused; kickoff continues to invalidate the pitch at the existing deadline. Offline coverage uses synthetic identities and captures only the evidenced field semantics, not the private response. Production deployment is separate from local verification.
+
+## Match statistics and live player scores · 2026-12-02
+
+The match dialog reads each club’s allowlisted `ts.<field>.total` under `answer.match.h` and `answer.match.a`. The parser adds `club_totals.home` and `club_totals.away` to the existing scoped snapshot. Numeric strings become numbers, blank totals remain unknown and source zeroes survive. The table compares passing, shots, corners, offsides, fouls, saves and cards. Possession is also drawn as a stacked bar when both shares form a valid percentage split. Older snapshots remain readable. The existing worker revisits eligible legacy results within its normal acquisition limit.
+
+The official match model’s `Im` method uses the published `s.po` entries. Its media loop adds only matching weighted entries and its statistics lookup prefers the actual match role. The raw `s.media.ss` rating is distinct from a published fantasy score. LigaRadar now sums available configured entries for provisional match scores and preserves unknown when none are available. A separately shown component is labeled with its mode when the custom calculation cannot be established. A later complete publication replaces the provisional observation. [Official client](https://app.futmondo.com/main.dart.js)

@@ -85,6 +85,34 @@ stopifnot(identical(detail$home[[1]]$statistics,list(mins_played=90L,goals=0L,cl
   lineup_match_status(detail,fixture)=='Finished',lineup_match_points(detail$home[[1]],'stats')==-1,
   lineup_match_points(detail$home[[2]],'stats')==0,lineup_match_points(detail$home[[1]],'custom',custom)==4.7,
   is.na(lineup_match_points(detail$home[[1]],'press')),length(detail$home)==12L)
+# Half-time response shape: per-mode fantasy points, raw ratings and club totals are independent.
+partial_media <- list(stats='ff',media=lapply(c('as','marca','ss','tdj'),function(m)list(media=m,pct=20)))
+half <- raw_game('live',TRUE)
+half$st <- 'Half-time'
+half$h$ps[[1]]$s$po <- list(list(mode='ff',r='centrocampista',p=2.1),
+  list(mode='stats',r='centrocampista',p=1))
+half$h$ps[[1]]$s$media <- list(ss=6.8)
+totals <- function(pass,attempt,pct,foul,corner)lapply(
+  list(accurate_pass=pass,total_pass=attempt,possession_percentage=pct,total_fouls=foul,total_corners=corner,
+    redcard=0,total_offside=''), function(x)list(fh='0',sh='',total=as.character(x)))
+half$h$ts <- totals(272,307,56,2,4)
+half$a$ts <- totals(209,244,44,7,5)
+parsed <- lineup_match_parse(half,games$rows[2,,drop=FALSE],now)
+restored <- fm_worker_decode(jsonlite::fromJSON(fm_worker_json(fm_worker_encode(parsed)),simplifyVector=FALSE))
+stopifnot(identical(restored$club_totals,parsed$club_totals),
+  !'total_offside'%in%names(restored$club_totals$home), restored$club_totals$home$redcard==0,
+  lineup_match_points(restored$home[[1]],'custom',partial_media,TRUE)==2.1,
+  is.na(lineup_match_points(restored$home[[1]],'custom',partial_media)))
+updated <- half
+updated$h$ps[[1]]$s$po[[3]] <- list(mode='as',r='centrocampista',p=5)
+updated <- lineup_match_parse(updated,games$rows[2,,drop=FALSE],now+60)
+stopifnot(lineup_match_points(lineup_match_newer(parsed,updated)$home[[1]],'custom',partial_media,TRUE)==3.1)
+comparison <- as.character(lineup_match_comparison(restored$club_totals,'Home club','Away club'))
+stopifnot(all(vapply(c('272/307','209/244','56%','44%','fm-possession-bar'),grepl,logical(1),x=comparison,fixed=TRUE)),
+  !grepl('Offsides',comparison,fixed=TRUE))
+one_side <- restored$club_totals
+one_side$away$possession_percentage <- NULL
+stopifnot(!grepl('fm-possession-bar',as.character(lineup_match_comparison(one_side,'Home','Away')),fixed=TRUE))
 wrong <- raw;wrong$h$id$`_id` <- 'wrong'
 stopifnot(is.null(lineup_match_parse(wrong,fixture,now)))
 partial <- raw;partial$a$ps[[1]]$s$po <- NULL

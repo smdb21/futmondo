@@ -64,6 +64,10 @@ lineup_UI <- function(id) {
       .fm-match-own-bench{background:rgba(202,151,65,.16)}
       .fm-match-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin:6px 0;font-size:.9em}
       .fm-match-stats dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+      .fm-match-comparison th,.fm-match-comparison td{text-align:center;overflow-wrap:anywhere}
+      .fm-match-comparison table{width:100%;table-layout:fixed}
+      .fm-possession-bar{display:flex;height:10px;background:#ce8843;border-radius:6px;overflow:hidden}
+      .fm-possession-bar span{background:#268689}
       .fm-match-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(6px,2vw,20px);align-items:center;padding:14px 4px;text-align:center}
       .fm-match-board-team{display:grid;justify-items:center;gap:6px;min-width:0;font-weight:600;overflow-wrap:anywhere}
       .fm-match-board-team img{object-fit:contain}
@@ -949,7 +953,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
             shiny::span(class='fm-match-board-status',phase)),team(row$away_name,row$away_logo)),
         shiny::div(class='fm-match-meta',shiny::span(paste('Kickoff',fm_format_datetime(row$kickoff,missing='unconfirmed'))),
           if(!is.null(score))shiny::span(paste('Score updated',fm_format_datetime(score$observed_at)))),
-        if(!value$upcoming)shiny::h4(class='fm-match-points-heading',fm_msg("ui.player_points")),
+        lineup_match_comparison(detail$club_totals, row$home_name, row$away_name),
+        if(!value$upcoming)shiny::h4(class='fm-match-points-heading',if (lineup_match_provisional(detail)) fm_msg("match.provisional_points") else fm_msg("ui.player_points")),
         if(length(feedback))shiny::p(class='fm-match-feedback',role='status',feedback))
     })
     match_modes<-shiny::reactive({
@@ -1003,7 +1008,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       snapshot<-match_round_lineup()
       answer<-if(identical(snapshot$round_id,pick$row$round_id))snapshot$answer
       ids<-function(players)vapply(round_lineup_records(players),function(p)mvp_text(p$id),character(1))
-      list(teams=detail[c('home','away')],clubs=match_row()[c('home_name','home_logo','away_name','away_logo')],
+      list(teams=detail[c('home','away')],provisional=lineup_match_provisional(detail),clubs=match_row()[c('home_name','home_logo','away_name','away_logo')],
         scoring=match_modes(),xi=ids(answer$players),
         bench=ids(answer$bench$players),lineup_known=!is.null(answer))
     })
@@ -1017,7 +1022,13 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       club_table<-function(label,logo,players){
         crest<-lineup_fixture_crest_url(logo)
         position<-vapply(players,function(p)if(p$participation=='st')p$position else Inf,numeric(1))
-        points<-vapply(players,lineup_match_points,numeric(1),mode=mode,custom=spec$custom)
+        points<-vapply(players,lineup_match_points,numeric(1),mode=mode,custom=spec$custom,provisional=view$provisional)
+        component <- mvp_text(spec$custom$stats)
+        fallback <- which(identical(mode,"custom") & nzchar(component) & is.na(points))
+        if (length(fallback)) {
+          points[fallback] <- vapply(players[fallback], lineup_match_points, numeric(1), mode=component)
+          fallback <- fallback[is.finite(points[fallback])]
+        }
         index<-switch(sort_by,high=order(-points,position),low=order(points,position),order(position))
         shiny::div(shiny::h4(label),
           if(!length(players))shiny::p(fm_msg("ui.no_player_points_published_yet"))else
@@ -1033,7 +1044,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
                     shiny::tags$summary(if(nzchar(crest))shiny::tags$img(src=crest,width=18,height=18,alt='',loading='lazy',onerror="this.hidden=true"),
                       shiny::span(player$name),if(player$participation=='bc')shiny::tags$small(fm_msg("ui.sub")),
                       if(length(role))shiny::span(class='fm-match-role',fm_known_message(role)),lineup_match_event_icons(player$statistics)))),
-                  shiny::tags$td(if(is.finite(points[i]))format(round(points[i],1),trim=TRUE)else '—'))
+                  shiny::tags$td(if(i %in% fallback) fm_msg("match.component_pending", mode=toupper(component),
+                    points=format(round(points[i],1),trim=TRUE)) else if(is.finite(points[i]))format(round(points[i],1),trim=TRUE)else '—'))
               }))))
       }
       shiny::tagList(if(!view$lineup_known)shiny::p(class='fm-match-feedback',fm_msg("ui.your_round_lineup_is_unavailable")),

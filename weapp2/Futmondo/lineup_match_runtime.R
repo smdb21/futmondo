@@ -118,6 +118,48 @@ lineup_match_player_stats <- function(data) {
     data[fields])
 }
 
+lineup_club_stat_fields <- c("possession_percentage", "accurate_pass", "total_pass", "total_scoring_att",
+  "ontarget_scoring_att", "shot_off_target", "att_ibox_target", "att_obox_target", "blocked_scoring_att",
+  "total_corners", "total_offside", "total_fouls", "saves", "total_yel_card", "redcard")
+
+lineup_club_totals <- function(ts) {
+  totals <- lapply(ts[intersect(lineup_club_stat_fields, names(ts))], function(stat) {
+    if (!is.list(stat) || is.list(stat$total) || is.logical(stat$total)) return(NULL)
+    value <- fm_number(stat$total)
+    if (is.finite(value) && value >= 0) value
+  })
+  if (isTRUE(totals$possession_percentage > 100)) totals$possession_percentage <- NULL
+  Filter(Negate(is.null), totals)
+}
+
+lineup_match_comparison <- function(stats, home, away) {
+  if (!length(stats$home) && !length(stats$away)) return(NULL)
+  value <- function(side, field) {
+    x <- stats[[side]][[field]]
+    if (is.null(x)) "—" else format(x, trim = TRUE)
+  }
+  row <- function(field, fields = field, suffix = "") {
+    if (!any(fields %in% union(names(stats$home), names(stats$away)))) return(NULL)
+    cell <- function(side) {
+      values <- vapply(fields, function(key) value(side, key), character(1))
+      if (all(values == "—")) return("—")
+      paste0(paste(values, collapse = "/"), suffix)
+    }
+    shiny::tags$tr(shiny::tags$td(cell("home")), shiny::tags$th(scope="row", fm_msg(paste0("match.stat.", field))),
+      shiny::tags$td(cell("away")))
+  }
+  h <- stats$home$possession_percentage
+  a <- stats$away$possession_percentage
+  bar <- length(h)==1L && length(a)==1L && h>=0 && a>=0 && abs(h+a-100)<0.001
+  shiny::div(class="fm-match-comparison", shiny::h4(fm_msg("match.stats_heading")),
+    shiny::tags$table(class="table table-sm", shiny::tags$thead(shiny::tags$tr(
+      shiny::tags$th(scope="col",home), shiny::tags$th(scope="col",fm_msg("match.statistic")), shiny::tags$th(scope="col",away))),
+      shiny::tags$tbody(row("possession_percentage", suffix="%"),
+        if (bar) shiny::tags$tr(`aria-hidden`="true", shiny::tags$td(colspan=3,
+          shiny::div(class="fm-possession-bar",shiny::span(style=sprintf("width:%f%%",h))))),
+        row("passes",c("accurate_pass","total_pass")), lapply(tail(lineup_club_stat_fields,-3L), row))))
+}
+
 lineup_match_parse <- function(match, fixture, observed_at) {
   if(!is.list(match)||!all(vapply(match[c('r','h','a','info')],is.list,logical(1)))||
      !is.list(match$h$id)||!is.list(match$a$id)||!identical(mvp_text(match$`_id`),fixture$match_id)||
@@ -159,7 +201,7 @@ lineup_match_parse <- function(match, fixture, observed_at) {
     starter_count <- sum(vapply(rows,function(p)p$participation=='st',logical(1)))
     starter_count==11L && all(vapply(rows,function(p)nrow(p$points)>0L,logical(1)))
   }
-  list(has_stat_fields=TRUE,status=status,minute=minute,score=score,kickoff=fixture$kickoff,
+  list(has_stat_fields=TRUE,club_totals=list(home=lineup_club_totals(match$h$ts),away=lineup_club_totals(match$a$ts)),status=status,minute=minute,score=score,kickoff=fixture$kickoff,
     home_id=fixture$home_id,away_id=fixture$away_id,round_id=fixture$round_id,
     home=home,away=away,observed_at=observed_at,source_updated_at=mvp_text(match$uAt),
     complete=nzchar(status)&&all(is.finite(score))&&has_points(home)&&has_points(away))
@@ -219,7 +261,7 @@ get_lineup_match_details <- function(login, championship_id) {
     # while the round remains visible. Retry incomplete results on later sweeps.
     legacy_cards <- identical(as.integer(game$matches[[id]]$category),2L) && !isTRUE(previous$game_stats$version==3L)
     need_stats <- id %in% recovery && (!isTRUE(previous$game_stats$complete) || legacy_cards)
-    if(!need_stats && isTRUE(previous$has_stat_fields)&&isTRUE(previous$complete)&&identical(previous$status,'F')){
+    if(!need_stats && !is.null(previous$club_totals)&&isTRUE(previous$has_stat_fields)&&isTRUE(previous$complete)&&identical(previous$status,'F')){
       observed <- as.numeric(fm_time(previous$observed_at))
       if(observed>=kickoff[i]+48*3600&&!isTRUE(previous$refresh_incomplete))next
       due[i] <- observed+6*3600
@@ -372,7 +414,14 @@ lineup_match_check <- function(auth,ctx,row,owner,prior,force,current,show) {
   })
 }
 
-lineup_match_points <- function(player, mode, custom=NULL) {
+lineup_match_provisional <- function(detail) {
+  phase <- tolower(mvp_text(detail$status))
+  if (!nzchar(phase) || phase %in% c('f', lineup_pending_statuses, 'postponed', 'cancelled', 'abandoned')) return(FALSE)
+  phase %in% c('live','first half','half time','half-time','second half','extra time','running','started') ||
+    isTRUE(fm_number(detail$minute) > 0)
+}
+
+lineup_match_points <- function(player, mode, custom=NULL, provisional=FALSE) {
   points <- player$points
   if(!is.data.frame(points)||!nrow(points))return(NA_real_)
   lookup <- function(key, exact_role=TRUE) {
@@ -394,6 +443,8 @@ lineup_match_points <- function(player, mode, custom=NULL) {
     if(is.na(stats))stats <- lookup(stats_mode,FALSE)
     values <- c(values*weights[active]/100,stats)
   }else values <- values*weights[active]/100
+  # The official match scorer sums the components already published in po.
+  if (provisional) values <- values[is.finite(values)]
   if(!length(values)||anyNA(values))NA_real_ else sum(values)
 }
 

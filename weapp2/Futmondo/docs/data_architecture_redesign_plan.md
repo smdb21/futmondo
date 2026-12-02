@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Provisional match points and club statistics · 2026-12-02
+
+Implemented and checked locally. The match dialog projects available custom score components during play and displays both clubs’ published totals from the same stored observation. [Capture and performance checks](data_review_results.md#provisional-match-points-and-club-statistics--2026-12-02)
+
 ## Selected team’s round lineups · 2026-12-02
 
 Implemented and verified in offline Shiny and Chromium. Classification opens the selected team at the standings round and lets the manager switch between its published rounds inside the dialog. The outer standings retain their selection. [Verification](data_review_results.md#selected-teams-round-lineups--2026-12-02)

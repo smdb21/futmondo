@@ -1,5 +1,9 @@
 # LigaRadar additions to the official Futmondo workflows
 
+## Provisional match points and club statistics · 2026-12-02
+
+Futmondo’s official match scorer selects published per-mode entries, weights the available media scores and adds the configured statistics score. Its statistics screen includes possession and shot comparisons. LigaRadar presents a bilingual home–away comparison in the existing fixture dialog alongside its scoring-mode selector and fantasy lineup highlights. The supplied response verifies the reported fields at half-time. The public guide explains that later corrections can change points. This is a shared match-view capability. [Official client](https://app.futmondo.com/main.dart.js) · [Official scoring guide](https://help.futmondo.com/article/206-modo-estadisticas-futmondo-ea-sports)
+
 ## Selected team’s round lineups · 2026-12-02
 
 The supplied official screen and first-party requests show a team’s round totals above its pitch. Selecting a round retrieves that team’s lineup using the published round ID. LigaRadar now offers the same round navigation in its existing Classification dialog, alongside its ordered bench and provisional-score indicators. This brings the dialog into parity with the observed official workflow. The official guide describes round and general standings. The provided responses establish the player and team scores for the reported round. [Official client](https://app.futmondo.com/main.dart.js) · [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo)

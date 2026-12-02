@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Provisional match points and club statistics · 2026-12-02
+
+An offline replay of the supplied Barcelona–Atlético half-time match through the parser, worker codec and Shiny dialog gave Koundé 2.1 and Koke 0 in the configured custom mode. Stats mode gave 1 and −5. The synthetic regression adds a later AS component and observes the custom score rise from 2.1 to 3.1. Missing media, an empty offside total, explicit red-card zeroes and an incomplete possession pair are covered. The existing acquisition suite verifies durable reuse, corrected observations and acknowledged writes.
+
+Chromium rendered the captured figures at 390 and 1440 px in Spanish and English. The bar widths matched 56% and 44%, and passing was 272/307 and 209/244. The normalized worker JSON grew from 109,541 to 111,914 bytes for this fixture. The comparison reuses the match observation and adds no independent requests, subscriptions or timers. Eligible older worker snapshots are upgraded within the existing six-match acquisition limit. The match-detail regression, bilingual catalogue (1,690 paired messages), and offline lifecycle (14 checks and ten tabs) passed. Authenticated hosted rendering remains unverified.
+
 ## Selected team’s round lineups · 2026-12-02
 
 The supplied round 23 response passed through the lineup cleaner, slot parser and scoring projection. The starting XI had recorded custom scores of 17, 26 and 0, eight unknown scores and a total of 43. The substitute’s 3 stayed separate. The team-round response independently reported 43. No authentication data was used for verification. Chromium switched the same rival between two rounds and back at 390 px and 1440 px, checking the selected round, team-specific pitch, player points and English/Spanish labels. The live classification, presets, lineup context (8 checks) and lineup parser/persistence (17 checks) suites passed.
