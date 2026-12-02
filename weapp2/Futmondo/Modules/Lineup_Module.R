@@ -1129,6 +1129,13 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         })))
     })
     schedule_active<-function(job) isTRUE(job$state%in%c('queued','preparing','dispatched','uncertain'))
+    current_schedule<-shiny::reactive({
+      job<-schedule_status()
+      round<-target()
+      if(is.null(job)||isTRUE(round$reopened)||!lineup_target_matches(round,job$round_id,job$kickoff))return(NULL)
+      ctx<-lineup_schedule_scope(context())
+      if(all(vapply(names(ctx),function(k)identical(job$context[[k]],ctx[[k]]),logical(1))))job
+    })
     schedule_status_code<-function(code){
       labels<-c(kickoff='Round started before the remaining stages could be saved.',
         waiting_for_ownership='Waiting for Futmondo to confirm that all selected players are in your squad.',
@@ -1150,7 +1157,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     shiny::observe({
       if(!lineup_schedule_enabled()||!isTRUE(is_module_active())||is.null(identity()))return()
       schedule_change()
-      shiny::invalidateLater(if(schedule_active(shiny::isolate(schedule_status())))5000 else 15000,session)
+      shiny::invalidateLater(if(schedule_active(shiny::isolate(current_schedule())))5000 else 15000,session)
       if(poll_busy)return()
       ctx<-lineup_schedule_scope(context());g<-generation;key<-loaded_key
       poll_busy<<-TRUE
@@ -1159,7 +1166,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(current(g,key)){
           previous<-shiny::isolate(schedule_status())
           schedule_status(job);schedule_error(FALSE)
-          if(!is.null(job)&&job$stage_index>(if(identical(previous$id,job$id))previous$stage_index else 0L)&&
+          if(!is.null(shiny::isolate(current_schedule()))&&job$stage_index>(if(identical(previous$id,job$id))previous$stage_index else 0L)&&
               !isTRUE(shiny::isolate(saving())))fetch(follow_official=TRUE)
         }
         NULL
@@ -1169,10 +1176,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     output$schedule_status<-shiny::renderUI({
       shiny::req(is_module_active(),lineup_schedule_enabled())
       if(schedule_error())return(fm_info(fm_msg("ui.scheduled_lineup_status_could_not_be_loaded"),error=TRUE))
-      job<-schedule_status()
+      job<-current_schedule()
       if(is.null(job))return(NULL)
-      ctx<-lineup_schedule_scope(context())
-      if(!all(vapply(names(ctx),function(field)identical(job$context[[field]],ctx[[field]]),logical(1))))return(NULL)
       multiple<-length(job$stages)>1L
       row<-if(multiple)shiny::tags$li else shiny::div
       submissions<-lapply(seq_along(job$stages),function(i){
@@ -1190,12 +1195,9 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
           shiny::actionButton(session$ns('cancel_plan'),fm_msg("ui.cancel_scheduled_saves"),disabled=schedule_busy()))
     })
     shiny::observe({
-      job<-schedule_status()
-      shiny::req(schedule_active(job),is_module_active(),source(),draft(),target(),!isTRUE(target()$reopened),
-        identical(job$round_id,target()$id),isTRUE(fm_time(job$kickoff)==target()$starts_at),
+      job<-current_schedule()
+      shiny::req(schedule_active(job),is_module_active(),source(),draft(),
         !editor_touched,is.null(preview()),!dirty(),!saving())
-      ctx<-lineup_schedule_scope(context())
-      shiny::req(all(vapply(names(ctx),function(k)identical(ctx[[k]],job$context[[k]]),logical(1))))
       stage<-tail(job$stages,1)[[1]]
       value<-lineup_schedule_draft(stage$lineup)
       rows<-projected_roster()
@@ -1207,7 +1209,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         request=list(include=isTRUE(job$doubtful)),departure=departures()$excluded_ids))
     })
     shiny::observeEvent(input$cancel_plan,{
-      job<-schedule_status()
+      job<-current_schedule()
       shiny::req(lineup_schedule_enabled(),schedule_active(job),!schedule_busy())
       schedule_busy(TRUE);g<-generation;key<-loaded_key
       promises::then(lineup_schedule_rpc('cancel',list(p_context=lineup_schedule_scope(context()),p_id=job$id),owner),

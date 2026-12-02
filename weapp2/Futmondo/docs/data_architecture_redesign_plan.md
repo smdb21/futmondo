@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Scheduled lineup notice · 2026-12-02
+
+The upcoming lineup editor shows the saved schedule for its current opening window. A previous round’s saved plan no longer triggers a notice or a lineup reload. [Verification](data_review_results.md#scheduled-lineup-notice--2026-12-02)
+
 ## Game configuration tile · 2026-11-30
 
 Pick of the Round, Squad Duels and Stats Round use the shared **Configuration** tile label for game settings in English and **Configuración** in Spanish. [Game navigation checks](data_review_results.md#game-configuration-tile--2026-11-30)

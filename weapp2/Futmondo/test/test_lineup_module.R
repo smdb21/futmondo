@@ -564,7 +564,7 @@ game<-function(id,at)list(`_id`=id,h=list(`_id`='home',name='Home'),a=list(`_id`
 games<-league_fixture_matches(list(list(`_id`='r23',matches=list(game('first',rounds$begin_process[7]),
  game('second',fm_clause_stamp(start+7200)),game('later','')))))
 attr(split_calendar,'fixture_calendar')<-list(status='ok',matches=games,scope=list(account_id='fixture',
- championship_id='league',competition_id='unknown',season='unknown'),observed_at=Sys.time()-30,valid_until=as.numeric(start))
+ championship_id='league',competition_id='unknown',season='2025-2026'),observed_at=Sys.time()-30,valid_until=as.numeric(start))
 attr(split_calendar,'lineup_active')<-list(target=list(id='r6',number=6,starts_at=fm_time(rounds$begin_process[6])))
 split_state<-shiny::reactiveVal(split_calendar)
 transfer<-transfer_state('p20',0)
@@ -599,6 +599,49 @@ shiny::testServer(lineup_Server,args=utils::modifyList(args,list(round_catalog=s
  stopifnot(lineup_target_matches(target(),pending$round$id,pending$round$starts_at,pending$round$number),identical(displayed(),xi),identical(preview(),pending),
    !save_state()$disabled,state$optimizes==1L,state$reads==1L,state$submits==0L)
  cat('PASS two published fixtures permit a full draft with verified arrivals and departures before official opening; one calculation, no admission or write, draft retained on opening\n')
+})
+reset()
+schedule_calendar<-shiny::reactiveVal(rounds)
+job_round<-'previous'
+job_kickoff<-'2026-11-27T20:00:00Z'
+job_state<-'saved'
+job_scope<-'same'
+lineup_schedule_rpc<-function(name,payload,...){
+ stopifnot(name=='read')
+ ctx<-payload$p_context
+ if(job_scope=='foreign')ctx$user_team_id<-'another-team'
+ promises::promise_resolve(list(id='scheduled',context=ctx,round_id=job_round,kickoff=job_kickoff,
+   state=job_state,stage_index=as.integer(job_state=='saved'),code=if(job_state=='queued')'waiting_for_ownership' else 'saved',
+   stages=list(list(player_id='incoming',due_at='2026-11-25T12:00:00Z',lineup=lineup_empty())),
+   outcomes=if(job_state=='saved')list(list(code='saved'))else list()))
+}
+shiny::testServer(lineup_Server,args=utils::modifyList(args,list(round_catalog=schedule_calendar)),{
+ settle(session)
+ stopifnot(schedule_status()$state=='saved',is.null(output$schedule_status),state$reads==1L)
+ job_round<<-target()$id
+ refresh_schedule();settle(session)
+ stopifnot(is.null(output$schedule_status),state$reads==1L)
+ session$setInputs(cancel_plan=1);settle(session)
+ job_kickoff<<-fm_clause_stamp(target()$starts_at)
+ job_state<<-'queued'
+ refresh_schedule();settle(session)
+ stopifnot(grepl('Waiting for Futmondo',output$schedule_status$html),grepl('cancel_plan',output$schedule_status$html))
+ job_scope<<-'foreign'
+ refresh_schedule();settle(session)
+ stopifnot(is.null(output$schedule_status))
+ job_scope<<-'same'
+ job_state<<-'saved'
+ refresh_schedule();settle(session)
+ stopifnot(grepl('Scheduled lineup · saved',output$schedule_status$html))
+ reopened<-rounds
+ reopened$partially_played<-reopened$round_id==job_round
+ schedule_calendar(reopened);settle(session)
+ stopifnot(isTRUE(target()$reopened),is.null(output$schedule_status))
+ closed<-rounds
+ closed$begin_process[7]<-fm_clause_stamp(Sys.time()-1)
+ schedule_calendar(closed);settle(session)
+ stopifnot(is.null(target()),is.null(output$schedule_status),state$submits==0L)
+ cat('PASS historical schedule produces no banner or extra lineup read; current waiting and saved outcomes follow team, round, kickoff and reopening\n')
 })
 lineup_schedule_enabled<-saved_schedule_enabled
 lineup_schedule_rpc<-saved_schedule_rpc

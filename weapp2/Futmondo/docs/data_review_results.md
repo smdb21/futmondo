@@ -1,5 +1,9 @@
 # Futmondo data review and implementation results
 
+## Scheduled lineup notice · 2026-12-02
+
+A read-only production check found two plans with a November 25 submission time and November 27 kickoff. One had been replaced, and the team's status read returned its saved replacement after kickoff. The offline Lineup fixture reproduced that response. Opening the editor made one normal lineup read, with zero additional reads for the historical stage and zero submissions. It also checked a different kickoff for the same round, another team, a current plan waiting for ownership, a current saved result, a reopened round and a closed window. The editor reuses the existing calendar timer and status poll. The scheduling and offline Shiny lifecycle suites passed. Signed-in production rendering was not tested.
+
 ## Game configuration tile · 2026-11-30
 
 Squad Duels now uses the same catalogue entry for its settings tile as Pick of the Round and Stats Round. The browser fixture opened the tile labelled **Configuration** in English and verified its accessible name **Configuración** in Spanish. It exercised activation at 320 and 1280 px. Opening the section reused the current game response, and saving each change took one read. The existing role check continued to block activation when a manager lost permission. The label change adds no requests, timers or storage.
