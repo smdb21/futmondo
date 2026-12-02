@@ -5,6 +5,11 @@ selected_player_Server<-function(...)NULL
 recent_player_points_source<-function(...)list(history=function()data.frame(),status=function()NULL)
 n<-0L;check<-function(name,expr){force(expr);n<<-n+1L;cat('PASS',name,'\n')}
 settle<-function(session){session$elapse(350);for(i in seq_len(8)){later::run_now(0);session$flushReact()}}
+check('localized position selections map to stable filter values', {
+  stopifnot(identical(players_table_position_values(c('Todos','Portero','Defensa','Centrocampista','Delantero')),
+    c('All','Goalkeeper','Defender','Midfielder','Forward')),
+    identical(players_table_position_values(c('All','Defender')),c('All','Defender')))
+})
 check('display sorting keeps source instants, numeric metrics and asking prices',{
  dates <- c('2026-10-25T02:15:00+01:00','2026-10-25T02:45:00+02:00',NA)
  original <- data.frame(id=c('a','b','c'), creationDate=dates, expirationDate=dates,
@@ -55,6 +60,18 @@ shiny::testServer(players_table_Server,args=list(players_table_RV=shiny::reactiv
  check('obsolete minimum valuation inputs cannot hide players',{
   session$setInputs(min_value_filter=3000);settle(session)
   stopifnot(identical(players_table_filtered_RV()$id,c("low","high")))
+ })
+})
+shiny::testServer(players_table_Server,args=list(players_table_RV=shiny::reactive(data.frame(
+ id=c('d','f'),name=c('Defender','Forward'),role=c('Defender','Forward'),role2='',value=1)),
+ user_teams_RV=shiny::reactive(NULL),optional_ready=function()FALSE),{
+ check('translated selections survive the delayed position filter and restore all rows', {
+  session$setInputs(position_filter='Todos');settle(session)
+  stopifnot(identical(players_table_filtered_RV()$id,c('d','f')))
+  session$setInputs(position_filter='Defensa');settle(session)
+  stopifnot(identical(players_table_filtered_RV()$id,'d'))
+  session$setInputs(position_filter='Todos');settle(session)
+  stopifnot(identical(players_table_filtered_RV()$id,c('d','f')))
  })
 })
 check('Market caps the Valuation column independently of listing and clause prices',local({

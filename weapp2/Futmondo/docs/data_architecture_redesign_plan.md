@@ -3099,3 +3099,7 @@ Implemented and verified locally. Confirmed listing changes update the active ca
 ## Player table total average — 2026-12-02
 
 Player tables: default to the source total average when the round count is blank; a supplied count selects the existing round window. See `data_review_results.md` for validation and performance review.
+
+### Localized player-table filter (2026-12-02)
+
+Implemented locally: accept authored Spanish position labels as well as stable select values in the shared player table. The reported live-session input has not been inspected; production verification remains necessary. See [player-table contract](players_table_module.md#localized-position-input-2026-12-02) and [checks](data_review_results.md#localized-player-table-filter-2026-12-02).

@@ -318,6 +318,17 @@ players_table_filter_fields <- function(rows) {
     rows[[field]]<-if(field%in%names(rows))suppressWarnings(as.logical(as.character(rows[[field]])))else rep(NA,n)
   rows
 }
+# Selectize normally sends the stable English values. Accept the authored
+# translated labels as well when a browser submits a localized selection.
+players_table_position_values <- function(values) {
+  keys <- c(All="filter.all", Goalkeeper="filter.gk", Defender="filter.def",
+    Midfielder="filter.mid", Forward="filter.fwd")
+  labels <- vapply(keys, function(key) fm_message_text(key, language="es-ES"), character(1))
+  values <- as.character(values)
+  match_label <- match(values, labels)
+  values[!is.na(match_label)] <- names(labels)[match_label[!is.na(match_label)]]
+  values
+}
 # Return the euro cap, Inf for an empty input, or NA for an invalid amount.
 players_table_clause_cap <- function(value) {
   if (is.null(value) || (length(value) == 1L && is.na(value))) return(Inf)
@@ -715,7 +726,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
         shiny::validate(shiny::need(nzchar(own_team),"Loading your team…"),errorClass="fm-loading")
         players_table<-players_table[!as.character(players_table$owner_team_id)%in%own_team,,drop=FALSE]
       }
-      positions <- position_filter()
+      positions <- players_table_position_values(position_filter())
       if (length(positions) && !"All" %in% positions) {
         players_table <- players_table %>%
           dplyr::filter(role %in% positions | role2 %in% positions)

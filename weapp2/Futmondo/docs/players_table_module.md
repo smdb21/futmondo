@@ -469,3 +469,7 @@ The shared player table centers body cells within a 46 px minimum row height. Po
 ## Player table total average — 2026-12-02
 
 A blank latest-rounds input (the default and reset state) uses the source season `average.average` as **Total average**. Entering 1–20 switches to the existing exact-window calculation; clearing it restores the total. Derived value and trend metrics follow the same displayed average. Missing source averages stay blank. Spanish headings use shorter round labels. The total mode does not subscribe to round history. The label uses the available row width while the input remains compact.
+
+### Localized position input (2026-12-02)
+
+`players_table_position_values()` maps the authored Spanish position choices to the stable filter values before applying the shared delayed position filter. Unknown values are not silently treated as All. The position options and source player names are unchanged.

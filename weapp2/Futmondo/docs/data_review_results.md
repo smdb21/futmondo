@@ -7443,3 +7443,10 @@ Local Chromium kept the original card element mounted and rendered the enabled d
 ## Player table total average — 2026-12-02
 
 Player table total-average update: the blank default uses the existing season average and avoids round-history subscription; entered counts retain the existing shared history path. The computation is a single local vector conversion and adds no API or database requests, timers, or background work. Table rebuilding on a changed count follows the existing schema path; mobile uses shorter Spanish labels. Hosted verification remains outstanding. Focused known-answer and ratio tests and the offline application lifecycle passed. Browser validation could not run because Playwright and Chromium are unavailable in this environment.
+
+### Localized player-table filter (2026-12-02)
+
+A synthetic `Todos` input reproduced zero rows after the existing position debounce. The shared filter now maps the five authored Spanish labels to their stable values; the focused suite checks `Todos`, `Defensa`, reset to `Todos`, and unchanged English values. The report's actual browser input and production deployment have not been verified, so the live cause remains unconfirmed. This adds a fixed five-label lookup only when the existing debounced filter runs: no additional API/database reads, cache invalidation, timers, or per-row work; no material mobile rendering impact is expected.
+
+The shared working-tree lifecycle run stopped at its history-read assertion while separate in-progress changes set the average control to a blank default. The task-only version is checked separately against the committed baseline.
+The isolated lifecycle run passed 14 checks plus 10 tabs; the isolated position-filter suite passed all 24 checks.
