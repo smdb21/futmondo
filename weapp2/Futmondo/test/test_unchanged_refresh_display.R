@@ -12,6 +12,8 @@ state<-function(value,phase='fresh',at=now){
 settle<-function(session)for(i in 1:12){later::run_now(0);session$flushReact()}
 team_value<-list(budget=1000,withheld=0,teamValue=10000,configuration=list(mnmp=.5))
 market_value<-data.frame(bid_id='bid',bid_price=100)
+archive<-list(historical=function()FALSE)
+league_context_revision<-function()0L
 root_exprs<-as.list(parse('server.R')[[1]][[3]])[-1L]
 shiny::testServer(function(input,output,session){
  login_token_RV<-function()fixture_auth
@@ -21,7 +23,7 @@ shiny::testServer(function(input,output,session){
  schedule_fault<-shiny::reactiveVal(FALSE)
  round_catalog_RV<-function(){if(schedule_fault())stop("Synthetic schedule failure");data.frame(round_number=14,begin_process=format(now+86400,'%Y-%m-%dT%H:%M:%SZ',tz='UTC'),is_finished=FALSE)}
  for(expr in root_exprs)if(is.call(expr)&&identical(expr[[1]],as.name('<-'))&&
-  paste(deparse(expr[[2]]),collapse='')%in%c('account_finance_visible','output$account_finance_summary','output$round_finance_amounts','output$round_clause_pending','round_finance_RV','round_finance_card_RV','round_finance_status_display',
+  paste(deparse(expr[[2]]),collapse='')%in%c('account_finance_visible','output$account_finance_summary','output$round_finance_amounts','output$round_clause_pending','selected_clause_jobs','round_finance_RV','round_finance_card_RV','round_finance_status_display',
    'output$round_finance_status','round_clause_pending_display','round_finance_checked','output$round_finance_checked',
    'round_heading_state','output$round_countdown'))eval(expr,envir=environment())
 },{
@@ -40,14 +42,14 @@ shiny::testServer(function(input,output,session){
    stopifnot(identical(original,output$round_finance_amounts))
   }
  })[['elapsed']]
- stopifnot(output$round_finance_checked!=clock,team()$observed_at==now)
+ stopifnot(!identical(output$round_finance_checked$html,clock$html),team()$observed_at==now)
  cat(sprintf('PASS ten stale/loading/fresh cycles preserve the exact balance card while original clocks advance (%.3fs)\n',elapsed))
  team(state(team_value,'failed'));settle(session)
  stopifnot(identical(original,output$round_finance_amounts),grepl('could not load',output$round_finance_status$html,fixed=TRUE),
   grepl('fm-info-error',output$round_finance_status$html,fixed=TRUE),!is.null(team()$error))
  cat('PASS genuine read failures update the independent status without repainting known money or concealing the error\n')
  changed<-team_value;changed$budget<-2000;team(state(changed));settle(session)
- stopifnot(!identical(original,output$round_finance_amounts),grepl('Balance: 2.000 EUR',output$round_finance_amounts$html,fixed=TRUE))
+ stopifnot(!identical(original,output$round_finance_amounts),grepl('Balance: €2,000',output$round_finance_amounts$html,fixed=TRUE))
  changed$budget<--10;team(state(changed));settle(session)
  stopifnot(grepl('round-countdown-warning',output$round_finance_amounts$html,fixed=TRUE),grepl('Restore at least',output$round_finance_status$html,fixed=TRUE))
  team(state(changed,'stale'));settle(session)
@@ -55,7 +57,7 @@ shiny::testServer(function(input,output,session){
   round_finance_RV()$class=='round-countdown-unavailable')
  cat('PASS changed observed money updates immediately; negative observed amounts remain marked while stale action validity stays unavailable\n')
  team(resource_state(status='loading'));market(resource_state(status='loading'));settle(session)
- stopifnot(grepl('Balance: Loading',output$round_finance_amounts$html,fixed=TRUE),!grepl('2.000 EUR',output$round_finance_amounts$html,fixed=TRUE))
+ stopifnot(grepl('Balance: Loading',output$round_finance_amounts$html,fixed=TRUE),!grepl('€2,000',output$round_finance_amounts$html,fixed=TRUE))
  cat('PASS dropping source data clears old amounts instead of treating unknown values as zero\n')
 })
 # Scheduled-job polls can change metadata without changing any visible reserve.
@@ -70,7 +72,7 @@ shiny::testServer(function(input,output,session){
  primary_team_state<-function()state(value);primary_market_state<-function()state(market_value)
  startup_primary_ready<-function()TRUE;round_catalog_RV<-function()data.frame()
  for(expr in root_exprs)if(is.call(expr)&&identical(expr[[1]],as.name('<-'))&&
-  paste(deparse(expr[[2]]),collapse='')%in%c('account_finance_visible','output$account_finance_summary','output$round_finance_amounts','output$round_clause_pending','round_finance_RV','round_finance_card_RV','round_finance_status_display',
+  paste(deparse(expr[[2]]),collapse='')%in%c('account_finance_visible','output$account_finance_summary','output$round_finance_amounts','output$round_clause_pending','selected_clause_jobs','round_finance_RV','round_finance_card_RV','round_finance_status_display',
    'output$round_finance_status','round_clause_pending_display','round_finance_checked','output$round_finance_checked',
    'round_heading_state','output$round_countdown'))eval(expr,envir=environment())
 },{
@@ -78,7 +80,7 @@ shiny::testServer(function(input,output,session){
  for(i in 1:10){next_jobs<-jobs();next_jobs[[1]]$updated_at<-now+i;jobs(next_jobs);settle(session)
   stopifnot(identical(original,output$round_finance_amounts))}
  next_jobs<-jobs();next_jobs[[1]]$reserved_amount<-200;jobs(next_jobs);settle(session)
- stopifnot(!identical(original,output$round_finance_amounts),grepl('Scheduled clause purchases: 200 EUR',output$round_clause_pending$html,fixed=TRUE))
+ stopifnot(!identical(original,output$round_finance_amounts),grepl('Scheduled clause purchases: €200',output$round_clause_pending$html,fixed=TRUE))
  cat('PASS ten scheduled-job metadata polls preserve the header; a changed reserved amount updates the shared financial ledger/display\n')
 })
 fm_clause_enabled<-original_clause_enabled;fm_clause_jobs<-original_clause_jobs

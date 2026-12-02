@@ -440,6 +440,8 @@ CREATE TABLE IF NOT EXISTS public.player_round_history_checks (
 ALTER TABLE public.player_round_history_checks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.player_round_history_checks FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.player_round_history_checks TO service_role;
+-- Seek the next scope and player in player_round_checks_league_context.
+-- The first check in each player group carries its latest source timestamp.
 CREATE OR REPLACE VIEW public.player_round_dataset
 WITH (security_invoker = true) AS
 SELECT 'point'::text AS row_kind,
@@ -456,10 +458,42 @@ SELECT 'check'::text AS row_kind,
  checked_at, result_status, point_count,
  competition_id, NULL::text AS source_round_key, NULL::text AS round_id, NULL::text AS match_id, NULL::numeric AS source_round_number
 FROM (
- SELECT DISTINCT ON (championship_id, competition_id, player_id, season, scoring_version)
- championship_id, player_id, season, scoring_version, checked_at, result_status, point_count, competition_id
- FROM public.player_round_history_checks
- ORDER BY championship_id, competition_id, player_id, season, scoring_version, checked_at DESC
+WITH RECURSIVE scopes AS (
+  (SELECT championship_id, competition_id, season, scoring_version
+   FROM public.player_round_history_checks
+   ORDER BY championship_id, competition_id, season, scoring_version LIMIT 1)
+  UNION ALL
+  SELECT next_scope.* FROM scopes AS prior
+  CROSS JOIN LATERAL (
+    SELECT championship_id, competition_id, season, scoring_version
+    FROM public.player_round_history_checks AS c
+    WHERE (c.championship_id, c.competition_id, c.season, c.scoring_version) >
+          (prior.championship_id, prior.competition_id, prior.season, prior.scoring_version)
+    ORDER BY championship_id, competition_id, season, scoring_version LIMIT 1
+  ) AS next_scope
+)
+SELECT s.championship_id, s.competition_id, s.season, s.scoring_version, latest.*
+FROM scopes AS s
+CROSS JOIN LATERAL (
+  WITH RECURSIVE latest_check AS (
+    (SELECT c.player_id, c.checked_at, c.result_status, c.point_count
+     FROM public.player_round_history_checks AS c
+     WHERE (c.championship_id, c.competition_id, c.season, c.scoring_version) =
+           (s.championship_id, s.competition_id, s.season, s.scoring_version)
+     ORDER BY c.player_id, c.checked_at DESC LIMIT 1)
+    UNION ALL
+    SELECT next_player.* FROM latest_check AS prior
+    CROSS JOIN LATERAL (
+      SELECT c.player_id, c.checked_at, c.result_status, c.point_count
+      FROM public.player_round_history_checks AS c
+      WHERE (c.championship_id, c.competition_id, c.season, c.scoring_version) =
+            (s.championship_id, s.competition_id, s.season, s.scoring_version)
+        AND c.player_id > prior.player_id
+      ORDER BY c.player_id, c.checked_at DESC LIMIT 1
+    ) AS next_player
+  )
+  SELECT * FROM latest_check
+) AS latest
 ) checks;
 REVOKE ALL ON public.player_round_dataset FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.player_round_dataset TO service_role;

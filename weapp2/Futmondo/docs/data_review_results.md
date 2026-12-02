@@ -1,5 +1,15 @@
 # Futmondo data review and implementation results
 
+## Saved round history and My Team language · 2026-12-02
+
+At 08:15:12 and 08:15:21 PST the first 1,000-row page of `player_round_dataset` returned HTTP 500. Supabase recorded statement timeouts in the same window. At 08:17 requests succeeded for offsets 0 through 4,000. `FM-HTTP-000002` is local to a Shiny process. Supabase records the route and status, but cannot correlate that reference directly.
+
+The old plan read about 220,000 check revisions in the affected league. A comparison of both full view definitions within one production statement returned 16,896 rows on each side and zero differences in either direction using `EXCEPT ALL`. The affected first page took 8,954 ms with the old plan and 989 ms with the replacement, with 277,972 and 53,686 shared buffer hits respectively. These are individual measurements under production load. After applying the migration, the service role retrieved the 1,000-row first page. The view still uses invoker privileges and denies reads to both browser roles. Neither database advisor flagged the view.
+
+The isolated database fixture verified delayed revisions, empty histories, and isolation across championships, competitions, seasons and scoring versions on fresh setup and migration. The R dataset reader preserved pagination and unknown, zero and negative scores. At 360 px, Chromium switched the populated screenshot scenario from Spanish to English and back, including all five timestamp labels and the HTTP reference. The catalogue, squad count, balance, source-time and display stability checks passed. Ten source-time changes left the shared card mounted and made zero I/O calls. The offline Shiny lifecycle passed 14 checks and 10 tabs. Signed-in production UI verification remains open.
+
+Three older standalone fixtures (`test_player_card_during_saves.R`, `test_round_history_recovery.R`, and `test_supabase_base_url.R`) also failed on the pre-change checkout. Their synthetic history writes or acquisitions fail before the display assertions. The scoped SQL and display fixtures above exercised the paths changed here.
+
 ## Compact balance summary · 2026-12-02
 
 The offline finance banner passed all 18 checks, including empty, active, loading and failed offer reads. Navigation and countdown ticks reused the shared observations. The completed-purchase fixture verified the spending limit still includes a pending reservation with zero offers. The rendering change skips two amount fields and adds no API or database reads, timers or reactive outputs.

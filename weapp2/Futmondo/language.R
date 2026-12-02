@@ -53,6 +53,18 @@ fm_msg <- function(key, ...) {
     fm_message_text(key, args))
 }
 
+# Keep the original account-local time and zone visible in either language.
+fm_observation_times <- function(times) {
+  labels <- lapply(names(times), function(key) {
+    stamp <- fm_time(times[[key]])
+    if (length(stamp) != 1L || is.na(stamp) || stamp > Sys.time()) return(NULL)
+    fm_msg(paste0("observed.", key), time = fm_format_datetime(stamp))
+  })
+  labels <- Filter(Negate(is.null), labels)
+  if (!length(labels)) return(NULL)
+  shiny::tagList(lapply(seq_along(labels), function(i) shiny::tagList(if (i > 1L) " · ", labels[[i]])))
+}
+
 # Use only at application-authored text boundaries, including older saved messages.
 fm_known_message <- function(value) {
   if (!is.character(value) || length(value) != 1L || is.na(value)) return(value)

@@ -454,9 +454,9 @@ team_effective_squad_count <- function(roster, transfers) {
   if(is.na(count))return(unavailable("Squad or pending transfer identities are incomplete or inconsistent."))
   bought<-length(setdiff(unique(as.character(incoming$player_id)),as.character(roster$id)))
   leaving<-length(intersect(unique(as.character(outgoing$player_id)),as.character(roster$id)))
+  args <- list(current=nrow(roster), bought=bought, leaving=leaving, total=count)
   list(count=count,status=if(isTRUE(transfers$observations_only))"observed"else"ok",
-    detail=paste0(nrow(roster)," current + ",bought," bought awaiting arrival − ",leaving,
-      " leaving = ",count,". Based on observed transfers; purchases are rechecked before submitting."))
+    detail=fm_message_text("squad.transfer_count", args), detail_args=args)
 }
 
 # One numeric asking price for My Team; raw fields remain player-card metadata.
@@ -774,13 +774,7 @@ incoming_clause_observed_source<-function(state){
     length(stamp)==1L&&!is.na(stamp)&&stamp<=Sys.time()
 }
 incoming_clause_source_times<-function(times){
-  if(!is.list(times))return("")
-  labels<-c(roster="Roster observed",transactions="Transactions observed")
-  paste(vapply(names(labels),function(key){
-    stamp<-fm_time(times[[key]])
-    if(length(stamp)!=1L||is.na(stamp))return("")
-    paste0(labels[[key]],": ",fm_format_datetime(stamp),".")
-  },character(1)),collapse=" ")
+  fm_observation_times(times[c("roster", "transactions")])
 }
 
 incoming_clause_source_unverified <- function(state) {

@@ -1,5 +1,11 @@
 # Player/round score matrix
 
+## Latest check per player · 2026-12-02
+
+Each page of `player_round_dataset` needs the most recent successful check per player, including checks for empty histories. The view now uses the existing `player_round_checks_league_context` index to seek the next distinct scope and, within each matching scope, the first row of each successive player ordered by descending `checked_at`. This avoids scanning every historical revision to select the most recent one. Work grows with the number of stored scopes and players in the selected scopes. The point branch, row contract, revision history and scoped incremental reader are unchanged.
+
+The history panel identifies the failed initial resource (saved history, league context, lineup or player list), HTTP status when available, and the existing support reference. All progress and diagnostic sentences are browser catalogue messages. The My Team transfer calculation passes counts in `detail_args` and retains the English `detail` for text callers. `fm_observation_times()` renders the five labelled source times independently of the surrounding cards, retaining the account timezone. [Production incident and measurements](data_review_results.md#saved-round-history-and-my-team-language--2026-12-02)
+
 The canonical observations remain in `player_match_observations`. Every row identifies a player, championship, season, scoring version, round, source score status, and observation time. Corrections are retained as revisions rather than overwriting the historical record.
 
 `player_round_points_latest` projects the latest revision for each complete identity key. A latest NULL score stays unknown; the view does not resurrect an older numeric value. It uses the existing `player_round_context_revision` index. A second index or a physically wide table is unnecessary. The view is `security_invoker=true`, has no PUBLIC/anon/authenticated grants, and grants SELECT only to the server service role. Credentials remain on the R server. This follows the [Supabase view/RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security#views).

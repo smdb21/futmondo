@@ -789,25 +789,26 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
       req(is_module_active(),optional_ready())
       status <- tryCatch(recent_points$status(),error=function(e)NULL)
       if(is.null(status))return(fm_info(fm_msg("ui.loading_round_history"),pending=TRUE))
-      messages <- character()
-      if(status$remaining+status$pending>0L)messages <- c(messages,paste0("Loading round history: ",
-        status$completed %||% (status$total-status$remaining-status$pending),"/",status$total," players."))
-      if((status$retrying %||% 0L)>0L)messages <- c(messages,paste0("Retrying ",status$retrying," player histories…"))
-      if(status$saving>0L)messages <- c(messages,paste0("Saving history: ",status$saving," pending."))
-      if(!is.null(status$save_error))messages <- c(messages,status$save_error)
-      if(status$failed>0L){
-        references<-unique(vapply(status$failure_details %||% list(),function(x)fm_scalar(x$reference,""),character(1)))
-        references<-head(references[nzchar(references)],3L)
-        messages <- c(messages,paste0(status$failed," player histories unavailable",
-          if(length(references))paste0(" (",paste(references,collapse=", "),")")else "",". Refresh to retry."))
-      }
-      if(length(status$initial_errors %||% list())){
-        references<-unique(vapply(status$initial_errors,function(x)fm_scalar(x$reference,""),character(1)))
-        messages <- c(messages,paste0("History source unavailable (",paste(references,collapse=", "),")."))
-      }
-      if(!status$matrix_complete)messages <- c(messages,"Saved round history is incomplete.")
-      if(!length(messages))return(NULL)
-      fm_info(paste(messages,collapse=" "),pending=(status$remaining+status$pending>0L||status$saving>0L)&&is.null(status$save_error)&&status$failed==0L&&!length(status$initial_errors %||% list()),error=!is.null(status$save_error)||status$failed>0L||length(status$initial_errors %||% list())>0L||
+      refs <- unique(vapply(status$failure_details, function(x) fm_scalar(x$reference, ""), character(1)))
+      refs <- head(refs[nzchar(refs)], 3L)
+      errors <- lapply(names(status$initial_errors), function(type) {
+        failure <- status$initial_errors[[type]]
+        source <- list(type="message", key=paste0("history.", type))
+        if (is.null(failure$http_status)) fm_msg("history.initial_error", source=source, ref=failure$reference)
+        else fm_msg("history.initial_http", source=source, status=failure$http_status, ref=failure$reference)
+      })
+      messages <- Filter(Negate(is.null), c(list(
+        if (status$remaining + status$pending > 0L) fm_msg("history.progress",
+          done=status$completed %||% (status$total-status$remaining-status$pending), total=status$total),
+        if ((status$retrying %||% 0L) > 0L) fm_msg("history.retry", count=status$retrying),
+        if (status$saving > 0L) fm_msg("history.saving", count=status$saving),
+        if (!is.null(status$save_error)) fm_known_message(status$save_error),
+        if (status$failed > 0L) {
+          if (length(refs)) fm_msg("history.failed_refs", count=status$failed, refs=paste(refs, collapse=", "))
+          else fm_msg("history.failed", count=status$failed)
+        }), errors, list(if (!status$matrix_complete) fm_msg("history.incomplete"))))
+      if (!length(messages)) return(NULL)
+      fm_info(shiny::tagList(messages),pending=(status$remaining+status$pending>0L||status$saving>0L)&&is.null(status$save_error)&&status$failed==0L&&!length(status$initial_errors %||% list()),error=!is.null(status$save_error)||status$failed>0L||length(status$initial_errors %||% list())>0L||
         (!isTRUE(status$matrix_complete)&&status$remaining+status$pending==0L))
     })
 
@@ -945,6 +946,8 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
             div(style="display:flex;flex-wrap:wrap;gap:6px;",
               span(class = "badge", style = "background-color: var(--fm-surface); color: var(--fm-text); font-size: 11px; padding: 3px 8px;", paste0("Total: ", total_squad, " Players")),
             if(is.list(effective))span(class="badge squad-effective-count",title=effective$detail,
+              `data-fm-title`=if (!is.null(effective$detail_args)) "squad.transfer_count",
+              `data-fm-args`=if (!is.null(effective$detail_args)) as.character(jsonlite::toJSON(effective$detail_args, auto_unbox=TRUE)),
               style="background-color:var(--fm-surface);color:var(--fm-text);font-size:11px;padding:3px 8px;white-space:normal;",
               if(length(effective$count)==1L&&!is.na(effective$count))paste0("Effective: ",effective$count," Players")else
                 if(identical(effective$status,"loading"))"Effective: Checking…"else "Effective: Unavailable"))

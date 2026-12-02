@@ -532,13 +532,13 @@ fm_worker_session<-function(session,login,leagues=function()list(),source_note=f
   fm_info(error=status_error(),source="Background sync",
    shiny::uiOutput('worker_status_message',inline=TRUE),
    shiny::tags$small(class='fm-info-neutral',style='display:block',shiny::uiOutput('worker_status_checked_at',inline=TRUE)),
-   shiny::tags$small(class='fm-info-neutral',style='display:block',shiny::textOutput('worker_roster_source_times',inline=TRUE)))
+   shiny::tags$small(class='fm-info-neutral',style='display:block',shiny::uiOutput('worker_roster_source_times',inline=TRUE)))
  })
  output$worker_status_message<-shiny::renderUI(fm_known_message(status_message()))
  shiny::outputOptions(output,"worker_status_message",suspendWhenHidden=FALSE)
  output$worker_status_checked_at<-shiny::renderUI(status_checked())
  shiny::outputOptions(output,"worker_status_checked_at",suspendWhenHidden=FALSE)
- output$worker_roster_source_times<-shiny::renderText(status_source_note())
+ output$worker_roster_source_times<-shiny::renderUI(status_source_note())
  shiny::outputOptions(output,"worker_roster_source_times",suspendWhenHidden=FALSE)
  output$worker_settings<-shiny::renderUI({
   auth<-login();if(!valid_login(auth))return(NULL);s<-fm_worker_account_state(auth[['userid']]);s$settings_revision()

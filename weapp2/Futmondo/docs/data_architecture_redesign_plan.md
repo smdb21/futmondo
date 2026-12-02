@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Saved round history and My Team language · 2026-12-02
+
+Applied the latest-check read optimization in production. My Team uses the shared language catalogue for round-history progress and failures, squad arithmetic and observation times. [Incident and verification](data_review_results.md#saved-round-history-and-my-team-language--2026-12-02)
+
 ## Compact balance summary · 2026-12-02
 
 The balance summary shows **Balance** and **Can spend** when the saved market observation records zero outgoing offers. Active offers keep the detailed breakdown. [Verification](data_review_results.md#compact-balance-summary--2026-12-02)

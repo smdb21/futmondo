@@ -282,7 +282,7 @@ account_squad_display <- function(roster_state, transfers, team_state, active_of
   list(actual=actual,effective=effective$count,cap=cap,reserved=reserved,
     active_offers=slots[[1]],purchase_reservations=slots[[2]],full=full,
     status=if(loading)"loading"else if(!all(is.finite(c(actual,effective$count,cap,reserved))))"unavailable"else if(observed)"observed"else"ok",
-    detail=effective$detail,
+    detail=effective$detail, detail_args=effective$detail_args,
     roster_observed_at=roster_state$observed_at,team_observed_at=team_state$observed_at)
 }
 
@@ -308,8 +308,9 @@ account_squad_UI <- function(state = NULL) {
     if (is.finite(purchase_slots) && purchase_slots > 0)
       shiny::tags$span(fm_msg("squad.purchase_slots", count = count(purchase_slots))),
     capacity,
-    fm_info(state$detail,
-      shiny::textOutput("account_squad_checked",inline=TRUE),
+    fm_info(if (is.null(state$detail_args)) fm_known_message(state$detail) else
+        do.call(fm_msg, c("squad.transfer_count", state$detail_args)),
+      shiny::uiOutput("account_squad_checked",inline=TRUE),
       source="Squad capacity",pending=pending,error=identical(state$status,"unavailable")))
 }
 

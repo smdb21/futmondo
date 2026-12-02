@@ -277,7 +277,7 @@ function(input, output, session) {
       if(finance$cash_unverified)tags$p(fm_msg("ui.balance_has_not_been_verified_by_the_latest")),
       if(finance$cash_stale)tags$p(fm_msg("ui.balance_check_is_out_of_date")),
       if(finance$offers_stale)tags$p(fm_msg("ui.active_offers_check_is_out_of_date")),
-      tags$span(class="fm-info-neutral",textOutput("round_finance_checked",inline=TRUE)),
+      tags$span(class="fm-info-neutral",uiOutput("round_finance_checked",inline=TRUE)),
       error=identical(finance$class,"round-countdown-warning")||
         (!finance$cash_loading&&!finance$offers_loading&&
           (!is.finite(cash)||!is.finite(commitments)||!is.finite(spendable)))||
@@ -290,14 +290,9 @@ function(input, output, session) {
   round_finance_checked<-resource_display_source(session,function(){
     if(!isTRUE(account_finance_visible()))return("")
     observations<-list(balance=round_finance_RV()$balance_observed_at,offers=primary_market_state()$observed_at)
-    text<-vapply(names(observations),function(key){
-      stamp<-fm_time(observations[[key]])
-      if(length(stamp)!=1L||is.na(stamp)||stamp>Sys.time())return("")
-      paste0(if(key=="balance")"Balance observed: "else"Offers observed: ",fm_format_datetime(stamp))
-    },character(1))
-    paste(text[nzchar(text)],collapse=" · ")
+    fm_observation_times(observations)
   })
-  output$round_finance_checked<-renderText(round_finance_checked())
+  output$round_finance_checked<-renderUI(round_finance_checked())
   shiny::outputOptions(output,"round_finance_checked",suspendWhenHidden=FALSE)
   round_catalog_read <- factual_read_adapter(session,'get_finished_rounds',login_token_RV,championship_id_RV,user_team_id_RV,
     is_active=function()valid_login(login_token_RV())&&isTRUE(startup_primary_ready()),refresh_trigger=refresh_trigger,state_only=TRUE)
@@ -578,15 +573,9 @@ function(input, output, session) {
     state<-account_squad_RV()
     state[setdiff(names(state),c("roster_observed_at","team_observed_at"))]
   })
-  output$account_squad_checked <- renderText({
+  output$account_squad_checked <- renderUI({
     state<-tryCatch(account_squad_RV(),error=function(e)NULL)
-    stamps<-c(roster="Roster observed",team="Squad limit observed")
-    text<-vapply(names(stamps),function(key){
-      at<-fm_time(state[[paste0(key,"_observed_at")]])
-      if(length(at)!=1L||is.na(at)||at>Sys.time())return("")
-      paste0(stamps[[key]],": ",fm_format_datetime(at))
-    },character(1))
-    paste(text[nzchar(text)],collapse=" · ")
+    fm_observation_times(list(roster=state$roster_observed_at, team=state$team_observed_at))
   })
   shiny::outputOptions(output,"account_squad_checked",suspendWhenHidden=FALSE)
   output$account_squad <- renderUI({
