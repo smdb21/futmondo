@@ -43,8 +43,9 @@ classification_UI <- function(id) {
 
 # Normalize observed per-team round records. Missing points stay NA; opaque
 # round IDs are resolved using the championship round catalog, never guessed.
-classification_round_rows <- function(answer, team_id, team_name, rounds = data.frame()) {
+classification_round_rows <- function(answer, team_id, team_name, rounds = data.frame(), include_id = FALSE) {
   empty <- data.frame(team_id = character(), team_name = character(), round = numeric(), points = numeric())
+  if (include_id) empty$round_id <- character()
   if (is.null(answer) || !length(answer) || isTRUE(answer$error)) {
     return(empty)
   }
@@ -81,7 +82,14 @@ classification_round_rows <- function(answer, team_id, team_name, rounds = data.
       return(NULL)
     }
     points <- suppressWarnings(as.numeric(pick(record, c("points", "score"))))
-    data.frame(team_id = as.character(team_id), team_name = as.character(team_name), round = n, points = points)
+    row <- data.frame(team_id = as.character(team_id), team_name = as.character(team_name), round = n, points = points)
+    if (include_id) {
+      catalog_id <- mvp_text(rounds$round_id[match(n, rounds$round_number)])
+      id <- mvp_text(record$id %||% record$`_id`, catalog_id)
+      if (!nzchar(id) || (nzchar(catalog_id) && id != catalog_id)) return(NULL)
+      row$round_id <- id
+    }
+    row
   }))
   if (!nrow(result)) {
     return(empty)
@@ -822,6 +830,72 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       )
     })
     selected_lineup_RV <- reactiveVal(NULL)
+    modal_round <- reactiveVal(NULL)
+    lineup_opening <- 0L
+    modal_history <- reactive({
+      selected <- selected_lineup_RV()
+      req(is_module_active(), selected, identical(selected$context, lineup_context_RV()))
+      state <- classification_read_state(function()
+        get_user_team_rounds(login_token(), championship_id(), selected$team_id))
+      catalog <- rounds_RV()
+      history <- classification_round_rows(state$data, selected$team_id, selected$team_name, catalog, include_id = TRUE)
+      if (!selected$round_id %in% history$round_id) {
+        history <- bind_rows(history, data.frame(round = as.numeric(selected$round_number),
+          round_id = selected$round_id, points = selected$points))
+      }
+      for (ranking in active_ranking_RV()$results) {
+        player_team <- match(selected$team_id, ranking$rows$team_id)
+        row <- match(ranking$round_id, history$round_id)
+        if (length(row) == 1L && !is.na(row) && !is.na(player_team) && is.finite(ranking$rows$points[player_team]))
+          history$points[row] <- ranking$rows$points[player_team]
+      }
+      list(rows = history[order(history$round, decreasing = TRUE), ], error = state$error)
+    })
+    displayed_lineup <- reactive({
+      selected <- selected_lineup_RV()
+      round <- modal_round()
+      if (!is.null(selected) && !is.null(round)) {
+        selected$round_id <- round$round_id
+        selected$round_number <- as.character(round$round)
+      }
+      selected
+    })
+    observeEvent(input$lineup_round_click, {
+      click <- input$lineup_round_click
+      selected <- selected_lineup_RV()
+      if (is.list(click) && !is.null(selected) && identical(click$team, selected$team_id) &&
+          identical(click$context, lineup_context_RV()) && identical(selected$context, click$context) &&
+          is.character(click$id) && length(click$id) == 1L) {
+        rows <- modal_history()$rows
+        i <- match(click$id, rows$round_id)
+        if (!is.na(i)) modal_round(rows[i, c("round", "round_id"), drop = FALSE])
+      }
+    })
+    output$lineup_rounds <- renderUI({
+      selected <- displayed_lineup()
+      history <- modal_history()
+      rows <- history$rows
+      tagList(
+        div(class = "fm-classification-rounds", role = "group",
+          `aria-label` = fm_message_text("stat.select_round"), `data-fm-aria-label` = "stat.select_round",
+          lapply(seq_len(nrow(rows)), function(i) {
+            active <- identical(rows$round_id[i], selected$round_id)
+            tags$button(type = "button", class = paste("btn fm-round-button", if (active) "active"),
+              `aria-pressed` = if (active) "true" else "false",
+              `data-id` = rows$round_id[i], `data-team` = selected$team_id, `data-context` = selected$context,
+              onclick = paste0("Shiny.setInputValue('", session$ns("lineup_round_click"),
+                "',{id:this.dataset.id,team:this.dataset.team,context:this.dataset.context},{priority:'event'})"),
+              fm_msg("classification.lineup_round", number = rows$round[i]), tags$br(),
+              if (is.finite(rows$points[i])) rows$points[i] else "—")
+          })),
+        if (!is.null(history$error)) fm_info(resource_failure_message(history$error), error = TRUE)
+      )
+    })
+    output$lineup_round_title <- renderUI({
+      selected <- displayed_lineup()
+      req(selected)
+      fm_msg("classification.lineup_round", number = selected$round_number)
+    })
     observeEvent(lineup_context_RV(),
       {
         # Background publications can invalidate this reactive with the same ID.
@@ -845,19 +919,31 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       if (is.na(i) || is.na(r) || !nzchar(mvp_text(catalog$round_id[r]))) {
         return()
       }
+      modal_round(NULL)
+      lineup_opening <<- lineup_opening + 1L
       selected_lineup_RV(list(
-        team_id = as.character(rows$team_id[i]), team_name = rows$team_name[i],
+        team_id = as.character(rows$team_id[i]), team_name = rows$team_name[i], points = rows$points[i],
         round_id = as.character(catalog$round_id[r]), round_number = single_round_RV(), context = lineup_context_RV()
       ))
       showModal(modalDialog(
-        title = paste(rows$team_name[i], "· Round", single_round_RV()),
+        title = tagList(rows$team_name[i], "·", uiOutput(session$ns("lineup_round_title"), inline = TRUE)),
         div(class = "player-card-close-shortcut fm-lineup-close-shortcut", modalButton(fm_msg("ui.close_lineup"))),
+        tags$script(HTML(sprintf(
+          "$('#shiny-modal').one('hidden.bs.modal',function(){Shiny.setInputValue('%s',%d,{priority:'event'})});",
+          session$ns("lineup_closed"), lineup_opening))),
+        uiOutput(session$ns("lineup_rounds")),
         uiOutput(session$ns("round_lineup_ui")), size = "l", easyClose = TRUE,
         footer = modalButton(fm_msg("ui.close"))
       ), session = session)
     })
+    observeEvent(input$lineup_closed, {
+      if (isTRUE(input$lineup_closed == lineup_opening)) {
+        selected_lineup_RV(NULL)
+        modal_round(NULL)
+      }
+    })
     live_round <- reactive({
-      selected <- selected_lineup_RV()
+      selected <- displayed_lineup()
       if(!is.function(round_calendar) || !isTRUE(is_module_active()) ||
          is.null(selected) || !identical(selected$team_id,user_team_id()) ||
          !identical(selected$context,lineup_context_RV()))return(NULL)
@@ -869,7 +955,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
     live_sub_server("live",function()!is.null(live_round()),login_token,championship_id,user_team_id,
       live_round,round_calendar)
     output$round_lineup_ui <- renderUI({
-      selected <- selected_lineup_RV()
+      selected <- displayed_lineup()
       req(!is.null(selected), identical(selected$context, lineup_context_RV()), is_module_active() == TRUE)
       if(!is.null(live_round()))return(uiOutput(session$ns("live-pitch")))
       result <- round_lineup_read_state(function() get_round_lineup_snapshot(login_token(), championship_id(), selected$team_id, selected$round_id))

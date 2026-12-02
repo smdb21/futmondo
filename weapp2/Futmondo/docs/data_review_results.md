@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Selected team’s round lineups · 2026-12-02
+
+The supplied round 23 response passed through the lineup cleaner, slot parser and scoring projection. The starting XI had recorded custom scores of 17, 26 and 0, eight unknown scores and a total of 43. The substitute’s 3 stayed separate. The team-round response independently reported 43. No authentication data was used for verification. Chromium switched the same rival between two rounds and back at 390 px and 1440 px, checking the selected round, team-specific pitch, player points and English/Spanish labels. The live classification, presets, lineup context (8 checks) and lineup parser/persistence (17 checks) suites passed.
+
+Opening a team uses its existing saved history and selected lineup. The selector only projects that team’s history and already loaded live scores. Switching loads the selected team/round through the existing snapshot adapter. Unselected lineups incur zero extra reads. The successful stored lineup is reusable after a restart. No new background jobs, timers or source fan-out were added. Hosted navigation was not exercised.
+
 ## Live round standings · 2026-12-02
 
 For the reported league, the saved calendar at 20:43 UTC marked Jornada 23 running. The worker’s latest ranking snapshot was a pre-kickoff “not started” observation from 06:25 UTC. The ranking job recorded 20 attempts and `source_rejected`. Its round identifier matched the team's published round history and its team identifier matched the authenticated manager’s league membership. No successful Jornada 23 score observation was present at inspection. The previous table ranked individually recorded team histories while the bulk result was missing. Those rows lacked the remaining-player field and could disagree across observation times.

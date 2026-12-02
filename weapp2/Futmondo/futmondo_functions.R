@@ -3319,7 +3319,7 @@ get_user_team_rounds <- function(login, championship_id, user_team_id) {
         championshipId = championship_id,
         userteamId = user_team_id
       ),
-      answer = list()
+      answer = setNames(list(), character())
     )
     headers <- c("Content-Type" = "application/json; charset=utf-8")
     print(paste0("[API] Fetching rounds for team: ", user_team_id))

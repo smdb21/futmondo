@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Selected team’s round lineups · 2026-12-02
+
+Implemented and verified in offline Shiny and Chromium. Classification opens the selected team at the standings round and lets the manager switch between its published rounds inside the dialog. The outer standings retain their selection. [Verification](data_review_results.md#selected-teams-round-lineups--2026-12-02)
+
 ## Live round standings · 2026-12-02
 
 Implemented the single-round standings correction and verified the saved ranking read and offline worker path. Production recovery for Jornada 23 requires a successful post-kickoff publication. [Verification record](data_review_results.md#live-round-standings--2026-12-02)

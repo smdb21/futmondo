@@ -134,6 +134,14 @@ const {chromium} = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES || '
       assert.match(await modal.locator('.modal-title').innerText(),/Rival Team/);
       await modal.locator('.fm-lineup-pitch [data-player-id="rival-0"]').waitFor();
       assert.equal(await modal.locator('[data-player-id="rival-3"] .fm-lineup-points').innerText(),'8*');
+      await page.evaluate(()=>fmLanguage.switchTo('es-ES'));
+      await modal.getByRole('button',{name:/Jornada 9.*72/}).click();
+      await modal.locator('.modal-title').getByText('Jornada 9',{exact:true}).waitFor();
+      await modal.getByText('Formation 4-3-3',{exact:true}).waitFor();
+      assert.equal(await modal.locator('[data-player-id="rival-3"] .fm-lineup-points').innerText(),'8');
+      await page.evaluate(()=>fmLanguage.switchTo('en'));
+      await modal.getByRole('button',{name:/Round 11.*90/}).click();
+      await modal.getByText('Formation 3-6-1',{exact:true}).waitFor();
       await modal.getByRole('button',{name:'Close',exact:true}).click();
       await page.getByRole('tab',{name:'General',exact:true}).click();
       assert.equal(await ownRow.count(),1);

@@ -12,14 +12,15 @@ get_classification_round_catalog<-function(...)catalog()
 get_user_team_rounds<-function(...){
   pulse()
   if(failed_history())stop(resource_failure(category='schema',resource='rounds'))
-  list(list(round=1,points=4),list(round=2,points=8))
+  list(list(id="r1",number=1,status="closed",points=4),list(id="r2",number=2,status="running",points=8))
 }
 get_user_team_info<-function(...)list(configuration=list())
 get_round_dreamteam<-function(...)list()
-get_round_lineup_snapshot<-function(...){
+get_round_lineup_snapshot<-function(login,championship_id,user_team_id,round_id){
+  stopifnot(user_team_id=="a")
   pulse()
   list(answer=list(strategy='3-5-2',status='running',pointSystem='custom',
-    players=list(list(id='p',name='Fixture Player',position=0,rated=TRUE,points=0,customPoints=8)),bench=list(players=list())))
+    players=list(list(id='p',name='Fixture Player',position=0,rated=TRUE,points=0,customPoints=if(round_id=="r1")4 else 8)),bench=list(players=list())))
 }
 events<-new.env(parent=emptyenv());events$modals<-character()
 settle<-function(session)for(i in 1:10){later::run_now(0);session$flushReact()}
@@ -38,6 +39,17 @@ shiny::testServer(classification_Server,args=list(is_module_active=reactive(TRUE
   check('first click opens the selected team lineup',{
     stopifnot(!is.null(selected_lineup_RV()),tail(events$modals,1)=='show',
       grepl('8*',output$round_lineup_ui$html,fixed=TRUE))
+  })
+  check('switching the open team to an older round reads its own pitch and keeps standings on round 2',{
+    stopifnot(grepl('Round 1',output$lineup_rounds$html,fixed=TRUE))
+    session$setInputs(lineup_round_click=list(team='a',id='r1',context=lineup_context_RV()))
+    settle(session)
+    stopifnot(displayed_lineup()$round_id=='r1', single_round_RV()=='2',
+      grepl('4*',output$round_lineup_ui$html,fixed=TRUE))
+    session$setInputs(lineup_round_click=list(team='other',id='r2',context=lineup_context_RV()))
+    settle(session);stopifnot(displayed_lineup()$round_id=='r1')
+    session$setInputs(lineup_round_click=list(team='a',id='r2',context=lineup_context_RV()))
+    settle(session);stopifnot(displayed_lineup()$round_id=='r2')
   })
   before<-events$modals;pulse(1L);settle(session)
   check('same-round history publication keeps the first lineup open',{

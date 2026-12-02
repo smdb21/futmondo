@@ -110,7 +110,7 @@ get_round_lineup_snapshot <- function(login,championship_id,user_team_id,round_i
     if(!is.null(saved)&&exists("publish_resource_progress",mode="function"))publish_resource_progress(saved)
     result<-tryCatch({
       payload<-list(header=list(token=login[["token"]],userid=login[["userid"]]),
-        query=list(championshipId=championship_id,userteamId=user_team_id,round=round_id),answer=list())
+        query=list(championshipId=championship_id,userteamId=user_team_id,round=round_id),answer=setNames(list(),character()))
       response<-futmondo_post("https://api.futmondo.com/1/userteam/roundlineup",body=jsonlite::toJSON(payload,auto_unbox=TRUE),
         httr::add_headers(.headers=c("Content-Type"="application/json; charset=utf-8")))
       body<-httr::content(response)

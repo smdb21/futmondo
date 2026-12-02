@@ -1,5 +1,9 @@
 # LigaRadar additions to the official Futmondo workflows
 
+## Selected team’s round lineups · 2026-12-02
+
+The supplied official screen and first-party requests show a team’s round totals above its pitch. Selecting a round retrieves that team’s lineup using the published round ID. LigaRadar now offers the same round navigation in its existing Classification dialog, alongside its ordered bench and provisional-score indicators. This brings the dialog into parity with the observed official workflow. The official guide describes round and general standings. The provided responses establish the player and team scores for the reported round. [Official client](https://app.futmondo.com/main.dart.js) · [Official guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo)
+
 ## League play periods (2026-11-29)
 
 Futmondo documents championship and points-only resets. Its general rules rank managers by points with team value as the tiebreaker. The inspected public client contains the championship team, manager-round, money-movement and pressroom routes. LigaRadar’s Advanced welcome item **Revisit league periods** lets members choose any period delimited by an administrator’s confirmed restart and revisit its standings, finances, squad and transfers. The administrator supplies the reset time and first scoring round. The public sources do not establish an equivalent archive selector in the signed-in official app. No official championship reset was performed during verification. [Official restart guide](https://help.futmondo.com/article/185-borra-reinicia-un-campeonato) · [Official rules](https://help.futmondo.com/article/91-reglas-del) · [Official client](https://app.futmondo.com/main.dart.js) · [LigaRadar period contract](league_play_periods.md)

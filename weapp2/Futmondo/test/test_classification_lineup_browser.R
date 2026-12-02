@@ -27,7 +27,7 @@ get_round_lineup_snapshot <- function(login,championship_id,user_team_id,round_i
     status=if(round_id=='round-eleven')'running'else'done',pointSystem='custom'))
 }
 ui <- shinydashboard::dashboardPage(shinydashboard::dashboardHeader(title='Lineup fixture'),shinydashboard::dashboardSidebar(disable=TRUE),
-  shinydashboard::dashboardBody(tags$head(tags$style(HTML(fm_theme_css())),includeCSS('www/custom_style.css')),
+  shinydashboard::dashboardBody(fm_language_assets(),tags$head(tags$style(HTML(fm_theme_css())),includeCSS('www/custom_style.css')),
     textOutput('requests'),classification_UI('classification')))
 server <- function(input,output,session){
   classification_Server('classification',reactive(TRUE),reactive(c(userid='fixture-account',token='synthetic')),reactive('fixture-league'),reactive('own'),
