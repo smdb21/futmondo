@@ -184,7 +184,8 @@ players_table_UI <- function(id, box_title = NULL,
             )
           },
           actionButton(ns("btn_clear_filters"), label = players_table_filter_label("Clear Filters", "eraser"),
-            class = "btn-sm btn-outline-secondary player-clear-filters", title = "Reset all table filters to default values")
+            class = "btn-sm btn-outline-secondary player-clear-filters",
+            `data-fm-clear-table` = ns("players_table"), title = "Reset all table filters to default values")
         )
       )
     ))

@@ -86,6 +86,12 @@
   }
   const pageInfoObservers = new WeakSet();
   function widget(el) {
+    if (el.matches('.rt-filter, .rt-search') && el.closest('.fm-player-table')) {
+      // These text fields filter data. Password managers can mistake the
+      // owner column for a login field, including when it is offscreen.
+      if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', 'off');
+      if (!el.hasAttribute('data-lpignore')) el.setAttribute('data-lpignore', 'true');
+    }
     if (el.matches('.rt-page-size')) {
       const select = el.querySelector('.rt-page-size-select');
       const before = select?.previousSibling;
@@ -324,6 +330,12 @@
     }
   }
   document.addEventListener('click', event => {
+    const clear = event.target.closest('[data-fm-clear-table]');
+    const tableId = clear?.dataset.fmClearTable;
+    if (tableId && document.getElementById(tableId)?.querySelector('.rt-table')) {
+      window.Reactable.setSearch(tableId, undefined);
+      window.Reactable.setAllFilters(tableId, []);
+    }
     const control = event.target.closest('.fm-language-control');
     const option = event.target.closest('[data-fm-language]');
     if (option) {

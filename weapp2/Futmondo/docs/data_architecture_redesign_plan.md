@@ -3103,3 +3103,7 @@ Player tables: default to the source total average when the round count is blank
 ### Localized player-table filter (2026-12-02)
 
 Implemented locally: accept authored Spanish position labels as well as stable select values in the shared player table. The reported live-session input has not been inspected; production verification remains necessary. See [player-table contract](players_table_module.md#localized-position-input-2026-12-02) and [checks](data_review_results.md#localized-player-table-filter-2026-12-02).
+
+### My Team table filter reset (2026-12-02)
+
+Implemented the browser-side reset of table search and column filters alongside the existing panel reset. See [player table behavior](players_table_module.md#table-filter-reset-2026-12-02) and [verification](data_review_results.md#my-team-table-filter-reset-2026-12-02).

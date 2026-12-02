@@ -7450,3 +7450,9 @@ A synthetic `Todos` input reproduced zero rows after the existing position debou
 
 The shared working-tree lifecycle run stopped at its history-read assertion while separate in-progress changes set the average control to a blank default. The task-only version is checked separately against the committed baseline.
 The isolated lifecycle run passed 14 checks plus 10 tabs; the isolated position-filter suite passed all 24 checks.
+
+### My Team table filter reset (2026-12-02)
+
+The production UI with a synthetic 17-player squad reproduced an empty table with a populated squad count when a column filter outside the initial horizontal viewport matched no rows. The original reset left the widget's filter active. Chromium verified that the corrected reset restores all 17 players after an offscreen owner filter, search, or club selection at 1440 and 390 px. The same check verified Spanish and English labels, the autofill hints after remounting, and stable row counts when toggling active clauses. The offline lifecycle passed 14 checks and 10 tabs. The focused position-filter suite passed 24 checks.
+
+The reset updates the mounted widget in place through its filter APIs. The existing DOM scan applies the hints to filter inputs once per mount. The change adds no API calls, database reads, timers, or widget remounts. Actual autofill behavior depends on the browser and extensions. The affected authenticated session was not accessible, so the live filter state was not captured.

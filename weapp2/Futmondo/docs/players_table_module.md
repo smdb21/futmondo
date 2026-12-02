@@ -473,3 +473,7 @@ A blank latest-rounds input (the default and reset state) uses the source season
 ### Localized position input (2026-12-02)
 
 `players_table_position_values()` maps the authored Spanish position choices to the stable filter values before applying the shared delayed position filter. Unknown values are not silently treated as All. The position options and source player names are unchanged.
+
+### Table filter reset (2026-12-02)
+
+**Clear Filters** resets the mounted table's global search and column filters as well as the Shiny controls above it. The button identifies its own table by the module's namespaced output ID. The existing widget scanner marks search and column filter inputs to opt out of browser autocomplete and LastPass autofill, including when a refreshed widget recreates the inputs.
