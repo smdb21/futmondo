@@ -1074,6 +1074,7 @@ class Worker:
         # bounded and acknowledged, without mutating helper descriptors.
         batch, size = [], 0
         candidates = {}
+        live_lineups = []
         async def flush():
             self.set_activity(owner, 'publishing', 'rpc/worker_enqueue_batch', 'POST')
             acknowledged = await self.store.rpc('enqueue_batch', p_account=job['account_id'],
@@ -1082,6 +1083,13 @@ class Worker:
                 raise WorkerFailure('discovery_unacknowledged')
         for descriptor in discoveries:
             descriptor = dict(descriptor)
+            if descriptor.pop('live_owned_lineup', False):
+                assert_factual(descriptor)
+                if (job['descriptor']['handler'] == 'get_finished_rounds'
+                        and descriptor['handler'] == 'get_round_lineup_snapshot'
+                        and descriptor['context']['championship_id'] == job['descriptor']['context']['championship_id']):
+                    live_lineups.append(descriptor['resource_key'])
+                continue
             if descriptor.pop('transfer_candidate', False) and job.get('league_refresh_at'):
                 context = descriptor['context']
                 candidates.setdefault(context['user_team_id'], set()).add(context['player_id'])
@@ -1096,6 +1104,16 @@ class Worker:
             size += encoded_size
         if batch:
             await flush()
+        # Reuse the existing lane and its coalesced refresh marker. A fresh,
+        # leased, failed, or already queued lineup requires no scheduling write.
+        for key in live_lineups:
+            requested = stamp()
+            await self.store.request('PATCH', 'worker_jobs', params={
+                'account_id': 'eq.' + job['account_id'], 'resource_key': 'eq.' + key,
+                'generation': 'eq.' + str(job['generation']), 'owner': 'is.null',
+                'last_error': 'is.null', 'league_refresh_at': 'is.null',
+                'checked_at': 'lt.' + stamp(time.time() - 300)},
+                json={'league_refresh_at': requested, 'requested_at': requested, 'due_at': requested})
         for team, players in candidates.items():
             ids = sorted(players)
             for start in range(0, len(ids), 64):

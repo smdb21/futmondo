@@ -176,6 +176,22 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(writes[1][1], dict(p_account='fixture', p_league='l', p_team='mine',
             p_players=['candidate'], p_core=False, p_observed_request=refresh_job['league_refresh_at']))
 
+    async def test_live_calendar_prioritizes_only_existing_expired_owned_round(self):
+        job = dict(self.job, descriptor=descriptor('get_finished_rounds'))
+        target = dict(descriptor('get_round_lineup_snapshot'), live_owned_lineup=True)
+        await self.worker.enqueue_discoveries(job, 'owner', [target])
+        self.assertEqual([name for name, _ in self.store.calls], ['worker_jobs'])
+        params = self.store.calls[0][1]['params']
+        self.assertEqual(params['resource_key'], 'eq.' + target['resource_key'])
+        self.assertEqual(params['account_id'], 'eq.' + job['account_id'])
+        self.assertEqual(params['generation'], 'eq.1')
+        for guard in ('owner', 'last_error', 'league_refresh_at'):
+            self.assertEqual(params[guard], 'is.null')
+        self.assertTrue(params['checked_at'].startswith('lt.'))
+        self.store.calls.clear()
+        await self.worker.enqueue_discoveries(self.job, 'owner', [target])
+        self.assertFalse(self.store.calls)
+
     async def test_calendar_match_window_advances_only_the_published_job(self):
         handler = descriptor('get_finished_rounds')
         job = dict(self.job, descriptor=handler, resource_key=handler['resource_key'], started_at=stamp())

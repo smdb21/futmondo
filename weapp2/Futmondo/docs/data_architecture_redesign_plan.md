@@ -3117,3 +3117,7 @@ Implemented locally: `players_in_teams_UI()` groups the existing bulk-listing bu
 ### Pre-kickoff substitution eligibility (2026-12-02)
 
 Implemented locally: correct the use of the round-lineup `locked` flag as a manual substitution prohibition. The owner's successful official Koke-for-Ilaix request and readback establish that `locked=true` can coexist with an accepted pre-kickoff substitution. Both fixture deadlines and statuses, live preflight, explicit confirmation and reconciliation remain enforced. See [contract and source evidence](lineup_module.md#pre-kickoff-substitution-eligibility--2026-12-02). Local checks and performance review are recorded in `data_review_results.md`; production deployment remains separate.
+
+### Desktop club XI and external substitutions (2026-12-02)
+
+Implemented and checked locally. The owned live pitch includes substitutes in fixture-check eligibility. The existing factual calendar pass can prioritize an expired owned lineup around kickoff. Production readback independently verified the reported external swap. Rollout of these code changes is separate.

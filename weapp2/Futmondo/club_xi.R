@@ -189,7 +189,8 @@ club_xi_source <- function(session,active,login,championship,scope) {
   })
 }
 
-club_xi_checkable <- function(feed,players,fixtures,now=Sys.time(),holds=list()) {
+club_xi_checkable <- function(feed,lineup,fixtures,now=Sys.time(),holds=list()) {
+  players <- c(lineup$players,lineup$bench)
   if(!mvp_text(feed$status) %in% c("ready","calendar_pending")||!NROW(fixtures))return(fixtures[0,,drop=FALSE])
   clubs <- vapply(players,function(p)mvp_text(p$teamId),character(1))
   kick <- as.numeric(fm_time(fixtures$kickoff))

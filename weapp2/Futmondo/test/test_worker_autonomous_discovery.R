@@ -22,6 +22,21 @@ remember_league_context(list(account_id=ctx$account_id,championship_id=ctx$champ
  competition_id=ctx$competition_id,season=ctx$season,scoring_version=ctx$scoring_version,
  observed_at=rival_finance_stamp(),expires_at=rival_finance_stamp(Sys.time()+300),complete=TRUE,payload=list()))
 handlers<-function(plan)vapply(plan,function(d)d$handler,character(1))
+league_ctx<-ctx;league_ctx$user_team_id<-''
+# An ongoing fixture plus a nearby kickoff is one active group in a split round.
+clock <- Sys.time()
+match_record <- function(id,status,offset)list(`_id`=id,st=status,h=list(id='home',name='Home'),
+ a=list(id='away',name='Away'),info=list(date=rival_finance_stamp(clock+offset)))
+calendar <- data.frame(round_id='live',round_number=23L,is_finished=FALSE,begin_process=rival_finance_stamp(clock-5400))
+attr(calendar,'fixture_calendar') <- list(status='ok',scope=league_ctx,observed_at=clock,
+ matches=league_fixture_matches(list(list(`_id`='live',matches=list(
+ match_record('earlier','live',-5400),match_record('upcoming','P',1800))))))
+plan <- fm_worker_discover('get_finished_rounds',calendar,league_ctx,auth)
+stopifnot(length(plan)==1L,isTRUE(plan[[1]]$live_owned_lineup),plan[[1]]$args$user_team_id=='mine',
+ plan[[1]]$args$round_id=='live',plan[[1]]$context$user_team_id=='mine')
+outside <- calendar
+attr(outside,'fixture_calendar')$matches$rows$kickoff[2] <- rival_finance_stamp(clock+7200)
+stopifnot(!length(fm_worker_discover('get_finished_rounds',outside,league_ctx,auth)))
 plan<-fm_worker_discover('get_active_championships',active,resource_context(auth),auth)
 stopifnot(all(c('get_resolved_league_context','get_notifications','get_notification_unread','get_teams',
  'get_market_players','get_players_from_team','get_user_team_moneymovements','fm_worker_finances')%in%handlers(plan)),
@@ -30,7 +45,6 @@ stopifnot(all(c('get_resolved_league_context','get_notifications','get_notificat
 resolved<-fm_worker_discover('get_resolved_league_context',ctx,ctx,auth)
 stopifnot(all(vapply(resolved,function(d)identical(d$context$season,'season')&&identical(d$context$scoring_version,'score'),logical(1))))
 cat('PASS account enrollment and resolved context create core schedules without browser demand or credentials\n')
-league_ctx<-ctx;league_ctx$user_team_id<-''
 plan<-fm_worker_discover('get_teams',data.frame(teamid=c('mine','rival')),league_ctx,auth)
 stopifnot(length(plan)==8L,all(c('mine','rival')%in%vapply(plan,function(d)d$args$user_team_id,character(1))))
 catalog<-get_classification_round_catalog(auth,'league')

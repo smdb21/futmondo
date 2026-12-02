@@ -54,7 +54,7 @@ stopifnot(identical(reads,"get_championship_players"),checks==1,
 # The two pitches use the persisted count and deadline; older snapshots retain their existing buttons.
 pending <- result
 pending$matches$fixture$status <- "pending"
-available <- function(feed,holds=list())club_xi_checkable(feed,list(player("f12")),fixtures,now,holds)$available_at
+available <- function(feed,holds=list())club_xi_checkable(feed,list(bench=list(player("f12"))),fixtures,now,holds)$available_at
 stopifnot(available(pending)==0)
 pending$matches$fixture$checks <- 1
 pending$matches$fixture$retry_at <- as.numeric(now)+900

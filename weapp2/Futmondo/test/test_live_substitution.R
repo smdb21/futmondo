@@ -141,7 +141,7 @@ fixture <- check_rows[1,,drop=FALSE]
 forward <- raw$players[[1]]
 unknown_xi <- list(status="ready",matches=list())
 badge_at <- function(at,holds=list()){
-  eligible <- club_xi_checkable(unknown_xi,list(forward),fixture,at,holds)
+  eligible <- club_xi_checkable(unknown_xi,list(bench=list(forward)),fixture,at,holds)
   live_sub_xi_badge(forward,fixture,eligible,unknown_xi,"xi-player",at)
 }
 kickoff <- fm_time(fixture$kickoff)
@@ -224,6 +224,8 @@ if("--browser" %in% commandArgs(TRUE)){
     sheet <- setNames(sheet,fixtures$rows$match_id)
     if(!xi_checks()){
       if(is.null(xi_deadline))xi_deadline <<- as.numeric(Sys.time())+8
+      sheet$fixture2$status <- "pending"
+      sheet$fixture2$players <- list()
       sheet$fixture1$status <- "pending"
       sheet$fixture1$retry_at <- xi_deadline
     }

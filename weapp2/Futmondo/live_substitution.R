@@ -338,7 +338,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
       feed <- club_sheet()
       round_fixtures <- fixtures()
       now <- Sys.time()
-      eligible_fixtures <- club_xi_checkable(feed,o$lineup$players,round_fixtures,now,holds=state$xi_holds)
+      eligible_fixtures <- club_xi_checkable(feed,o$lineup,round_fixtures,now,holds=state$xi_holds)
       if(mvp_text(feed$status) %in% c("ready","calendar_pending")){
         starts <- as.numeric(fm_time(round_fixtures$kickoff))-5400
         remaining <- c(starts,eligible_fixtures$available_at,as.numeric(fm_time(eligible_fixtures$kickoff)))-as.numeric(now)
@@ -400,7 +400,7 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
       state <- live_sub_round_state(root,s$key)
       if(identical(e$kind,"club_xi")){
         feed <- club_sheet()
-        rows <- club_xi_checkable(feed,options()$lineup$players,fixtures(),holds=state$xi_holds)
+        rows <- club_xi_checkable(feed,options()$lineup,fixtures(),holds=state$xi_holds)
         f <- rows[rows$match_id %in% e$fixture,,drop=FALSE]
         if(nrow(f)!=1L || f$available_at>as.numeric(Sys.time()) || isTRUE(state$xi_submitting))return()
         state$xi_submitting <- TRUE

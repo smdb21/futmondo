@@ -41,6 +41,7 @@ fm_worker_discover<-function(handler,value,context,auth,league_refresh=FALSE,sav
   if(!is.null(previous))d$interval_seconds<-min(previous$interval_seconds,interval)
   if(transfer_candidate||isTRUE(previous$transfer_candidate))d$transfer_candidate<-TRUE
   out[[d$resource_key]]<<-d
+  invisible(d$resource_key)
  }
  own_team_value<-NULL
  round_intervals<-function(catalog){
@@ -80,6 +81,27 @@ fm_worker_discover<-function(handler,value,context,auth,league_refresh=FALSE,sav
   for(route in c('/1/userteam/lineup','/1/userteam/roster','/1/userteam/information','/5/strategy/availables')){
    query<-list(championshipId=cid,userteamId=tid);if(route=='/1/userteam/information')query$type<-'market'
    add('get_worker_http_read',list(route=route,query=query),ctx,300L)
+  }
+ }
+ # Calendar publications already identify the live group. Tag only the owner's
+ # existing round read while a fixture is near kickoff, including late readback.
+ if(handler=='get_finished_rounds'){
+  now<-Sys.time()
+  groups<-lineup_current_groups(value,context,now)
+  if(length(groups)){
+   fixtures<-attr(value,'fixture_calendar')$matches$rows
+   dates<-as.numeric(fm_time(fixtures$kickoff))
+   near<-fixtures$match_id[is.finite(dates) & dates>=as.numeric(now)-900 & dates<=as.numeric(now)+5400]
+   for(group in groups){
+    if(!any(group$match_ids %in% near))next
+    tid<-own_team()
+    if(!nzchar(tid))break
+    scope<-context
+    scope$user_team_id<-tid
+    args<-list(championship_id=context$championship_id,user_team_id=tid,round_id=group$id)
+    key<-add('get_round_lineup_snapshot',args,scope,300L)
+    out[[key]]$live_owned_lineup<-TRUE
+   }
   }
  }
  if(handler=='get_active_championships'&&is.list(value$championships)){

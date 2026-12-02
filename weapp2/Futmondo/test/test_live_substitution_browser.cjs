@@ -33,6 +33,8 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
         assert.equal((await page.locator('#xi_checks').innerText()).trim(),'0');
         await page.setViewportSize({width:320,height:900});
         const checks = live.locator('.fm-club-xi-checks');
+        // Only the fantasy reserve belongs to fixture2.
+        await checks.getByRole('button',{name:/Check starting lineups two vs another/}).waitFor();
         const timer = checks.locator('.fm-browser-countdown');
         const waiting = checks.getByRole('timer',{name:/Lineup check opens at .*Real Madrid vs Deportivo Alavés/});
         await waiting.click();
