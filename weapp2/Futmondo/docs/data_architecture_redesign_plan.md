@@ -3112,3 +3112,8 @@ Implemented the browser-side reset of table search and column filters alongside 
 ### My Team offer controls (2026-12-02)
 
 Implemented locally: `players_in_teams_UI()` groups the existing bulk-listing button immediately above received offers in the full-width offers grid cell. The button wraps on phones and retains its existing ID and confirmation flow. The observed-empty offers heading uses `(0)` in English and Spanish; observation notes and unavailable/partial states remain distinct. This is a presentation adjustment with no new capability. Verification and performance review are recorded in `data_review_results.md`.
+
+
+### Pre-kickoff substitution eligibility (2026-12-02)
+
+Implemented locally: correct the use of the round-lineup `locked` flag as a manual substitution prohibition. The owner's successful official Koke-for-Ilaix request and readback establish that `locked=true` can coexist with an accepted pre-kickoff substitution. Both fixture deadlines and statuses, live preflight, explicit confirmation and reconciliation remain enforced. See [contract and source evidence](lineup_module.md#pre-kickoff-substitution-eligibility--2026-12-02). Local checks and performance review are recorded in `data_review_results.md`; production deployment remains separate.

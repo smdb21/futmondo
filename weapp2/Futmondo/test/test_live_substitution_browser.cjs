@@ -16,11 +16,14 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       assert.ok(await live.evaluate(n=>n.scrollWidth <= n.clientWidth+1));
       async function checkLocks(pitch) {
         assert.equal(await pitch.locator('.fm-lineup-empty .fm-xi-badge').count(),0);
-        for (const name of ['Locked','Started','Locked reserve']) {
+        for (const name of ['Started','Locked reserve']) {
           const tile = pitch.locator(`[data-player-id="${name}"]`);
           assert.equal(await tile.getByRole('img',{name:'Substitutions locked'}).innerText(),'🔒');
           assert.equal(await tile.getByRole('button',{name:/^Substitute /}).count(),0);
         }
+        const preKickoff = pitch.locator('[data-player-id="Locked"]');
+        assert.equal(await preKickoff.locator('.fm-lineup-lock').count(),0);
+        assert.equal(await preKickoff.getByRole('button',{name:'Substitute Locked',exact:true}).count(),1);
         const unknown = pitch.locator('[data-player-id="Unknown"]');
         assert.equal(await unknown.locator('.fm-lineup-lock,[data-event],.fm-xi-badge').count(),0);
         assert.doesNotMatch(await pitch.innerText(),/Club XI not checked|Locked by Futmondo|Match has started|Fixture (status unconfirmed|unavailable)|No eligible substitute/);

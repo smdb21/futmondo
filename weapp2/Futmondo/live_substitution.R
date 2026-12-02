@@ -42,11 +42,12 @@ live_sub_options <- function(answer, fixtures, now=Sys.time()) {
     status <- if(length(row)==1L)tolower(mvp_text(fixtures$status[row])) else ""
     started <- (is.finite(date) && date<=as.numeric(now)) ||
       status %in% c("f","started","live","running","finished")
-    locked <- isTRUE(p$locked) || started
+    # The official selector permits pre-kickoff changes with locked=true.
+    # Keep the source flag as evidence; fixture timing governs substitutions.
+    locked <- started
     reason <- if(is.null(p)||!nzchar(mvp_text(p$id))) "Empty slot" else issue
     if(is.null(reason)){
       if(locked)reason <- "Substitution locked"
-      else if(!identical(p$locked,FALSE))reason <- "Player lock unavailable"
       else if(length(row)!=1L)reason <- "Fixture unavailable"
       else if(!is.finite(date))reason <- "Kickoff unavailable"
       else if(!status %in% c("p","scheduled","pending"))reason <- "Fixture status unconfirmed"

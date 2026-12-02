@@ -21,11 +21,13 @@ stopifnot(identical(pair$outPlayer,list(index=0L,id="Forward")),
 for(who in c("out","in")){
   a <- raw
   if(who=="out")a$players[[1]]$locked <- TRUE else a$bench$players[[1]]$locked <- TRUE
-  stopifnot(!length(opts(a)$choices[[1]]))
+  stopifnot(identical(live_sub_pair(opts(a),1L,3L),pair))
   f <- rows;f$kickoff[if(who=="out")1 else 2] <- stamp(clock)
   stopifnot(!length(opts(fixtures=f)$choices[[1]]))
 }
-for(field in c("locked","teamId")){a <- raw;a$players[[1]][[field]] <- NULL;stopifnot(!length(opts(a)$choices[[1]]))}
+a <- raw;a$players[[1]]$locked <- NULL;a$bench$players[[1]]$locked <- NULL
+stopifnot(identical(live_sub_pair(opts(a),1L,3L),pair))
+a <- raw;a$players[[1]]$teamId <- NULL;stopifnot(!length(opts(a)$choices[[1]]))
 for(status in c("F","running","","?")){f <- rows;f$status[1] <- status;stopifnot(!length(opts(fixtures=f)$choices[[1]]))}
 for(flag in c("enabled","multiposition")){a <- raw;a$bench[[flag]] <- FALSE;stopifnot(!length(opts(a)$choices[[1]]))}
 a <- raw;a$status <- "closed";stopifnot(!length(opts(a)$choices[[1]]))
@@ -33,7 +35,35 @@ stopifnot(!length(opts(fixtures=rbind(rows,rows[1,]))$choices[[1]]))
 rounds <- data.frame(round_id=c("split","live","past","next"),round_number=c(6,8,7,9),
   status=c("closed","running","closed","next"),is_finished=c(FALSE,FALSE,TRUE,FALSE),partially_played=c(TRUE,FALSE,FALSE,FALSE))
 stopifnot(identical(live_sub_rounds(rounds)$round_id,c("live","split")))
-cat("PASS round identity, secondary role, both kickoff boundaries, lock flags, missing and conflicting fixture evidence\n")
+cat("PASS round identity, secondary role, both kickoff boundaries, non-authoritative lock flags, missing and conflicting fixture evidence\n")
+
+# Known-answer regression from the 2026-12-02 official successful substitution.
+# Synthetic identities only; the source lock remains true even after acceptance.
+known_now <- fm_time("2026-12-02T19:40:05Z")
+known <- list(strategy="4-5-1",status="running",
+  players=list(player("Ilaix",1,"celta","centrocampista")),
+  bench=list(enabled=TRUE,change=FALSE,multiposition=TRUE,
+    players=list(player("Koke",0,"atletico","centrocampista"))))
+known$bench$players[[1]]$locked <- TRUE
+known_rows <- data.frame(match_id=c("celta-fixture","barcelona-atletico"),
+  home_id=c("celta","barcelona"),away_id=c("opponent","atletico"),
+  kickoff=c("2027-02-07T17:00:00Z","2026-12-02T20:30:00Z"),status="P")
+known_options <- live_sub_options(known,known_rows,known_now)
+known_pair <- live_sub_pair(known_options,2L,1L)
+stopifnot(identical(known_pair$outPlayer,list(index=1L,id="Ilaix")),
+  identical(known_pair$inPlayer,list(index=0L,id="Koke")),
+  !known_options$slots[[12]]$locked,
+  known_pair$cutoff==as.numeric(fm_time("2026-12-02T20:30:00Z")))
+accepted <- known
+accepted$players[[1]] <- known$bench$players[[1]];accepted$players[[1]]$position <- 1L
+accepted$bench$players[[1]] <- known$players[[1]];accepted$bench$players[[1]]$position <- 0L
+stopifnot(live_sub_verified(accepted,known_pair),accepted$players[[1]]$locked,
+  is.null(live_sub_pair(live_sub_options(known,known_rows,fm_time("2026-12-02T20:30:00Z")),2L,1L)))
+for(status in c("started","live","finished")){
+  f <- known_rows;f$status[2] <- status
+  stopifnot(is.null(live_sub_pair(live_sub_options(known,f,known_now),2L,1L)))
+}
+cat("PASS announced pre-kickoff player remains selectable despite source lock; accepted readback and exact kickoff guard\n")
 
 auth <- c(userid="fixture-account",token="synthetic")
 ctx <- resource_context(auth,"league","own",competition_id="competition",season="season",scoring_version="scoring")
@@ -53,6 +83,9 @@ settle <- function(p){
 }
 check <- function()settle(live_sub_preflight(auth,ctx,round,pair,"fixture",function()TRUE))
 stopifnot(isTRUE(check()),length(calls)==3L)
+response$players[[1]]$locked <- response$bench$players[[1]]$locked <- TRUE
+stopifnot(isTRUE(check()))
+response <- raw
 active$championships[[1]]$userteam$id <- "rival";stopifnot(inherits(check(),"error"))
 active$championships[[1]]$userteam$id <- "own"
 response$players[[1]]$id <- "new";stopifnot(inherits(check(),"error"))
@@ -121,7 +154,10 @@ stopifnot(is.null(badge_at(clock,hold)))
 cat("PASS unresolved badge opens at first-check and retry deadlines and clears at kickoff or the check limit\n")
 
 if("--browser" %in% commandArgs(TRUE)){
-  matches$matches[[3]] <- list(id="fixture3",status="P",date=stamp(clock-60),
+  # Current-round selection requires scoped calendar context and observed play.
+  remember_league_context(c(ctx[c("account_id","championship_id","competition_id","season","scoring_version")],
+    list(observed_at=stamp(clock),expires_at=stamp(clock+3600),complete=TRUE,payload=list())))
+  matches$matches[[3]] <- list(id="fixture3",status="live",date=stamp(clock-60),
     homeTeam=list(id="three"),awayTeam=list(id="four"))
   matches$matches[[4]] <- list(id="fixture4",status="?",date=stamp(clock+7200),
     homeTeam=list(id="unknown"),awayTeam=list(id="five"))
