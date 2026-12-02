@@ -6,8 +6,9 @@
 .fm-account-finance-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:10px; }
 .fm-account-finance-heading h2 { margin:0; font-size:18px; font-weight:600; }
 .fm-account-finance-heading .round-countdown-main { color:var(--fm-muted); font-size:12px; }
-.fm-account-finance .round-countdown-finance { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px 16px; text-align:left; font-variant-numeric:tabular-nums; }
+.fm-account-finance .round-countdown-finance { display:grid; gap:8px 16px; text-align:left; font-variant-numeric:tabular-nums; }
 .fm-account-finance:has(.round-countdown-warning) { border-color:var(--fm-danger); }
+@media(min-width:768px) { .fm-account-finance .round-countdown-finance { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); } }
 @media(max-width:767px) { .fm-account-finance { padding:12px; } .fm-account-finance .round-countdown-finance { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:359px) { .fm-account-finance .round-countdown-finance { grid-template-columns:minmax(0,1fr); } }
 .fm-team-value-summary {

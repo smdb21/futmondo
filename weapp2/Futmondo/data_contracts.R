@@ -232,14 +232,19 @@ round_finance_amounts_UI <- function(finance = NULL) {
   cash_loading <- pending || isTRUE(finance$cash_loading)
   offers_loading <- pending || isTRUE(finance$offers_loading)
   count <- fm_number(finance$active_offer_count)
-  offers <- amount(finance$commitments, offers_loading)
+  total <- fm_number(finance$commitments)
+  show_offers <- !isTRUE(count == 0 && total == 0)
   item <- function(key, ...) shiny::tags$span(class = "round-countdown-finance-item", fm_msg(key, ...))
   shiny::tags$div(class=paste("round-countdown-finance", finance$class %||% "round-countdown-unavailable"),
     item("finance.cash", amount = amount(finance$cash, cash_loading)),
-    if (is.finite(count) && is.finite(fm_number(finance$commitments)))
-      item("finance.offers_count", amount = offers, count = fm_number_arg(count))
-    else item("finance.offers", amount = offers),
-    item("finance.after", amount = amount(finance$after_offers_balance, cash_loading || offers_loading)),
+    if (show_offers) {
+      offers <- amount(total, offers_loading)
+      if (is.finite(count) && is.finite(total))
+        item("finance.offers_count", amount = offers, count = fm_number_arg(count))
+      else item("finance.offers", amount = offers)
+    },
+    if (show_offers)
+      item("finance.after", amount = amount(finance$after_offers_balance, cash_loading || offers_loading)),
     item("finance.spend", amount = amount(finance$spendable_budget, cash_loading || offers_loading)))
 }
 

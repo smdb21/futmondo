@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Compact balance summary · 2026-12-02
+
+The balance summary shows **Balance** and **Can spend** when the saved market observation records zero outgoing offers. Active offers keep the detailed breakdown. [Verification](data_review_results.md#compact-balance-summary--2026-12-02)
+
 ## Current round and postponed fixtures · 2026-12-02
 
 Lineup follows the active fixture group through breaks and resumed play. The existing persisted calendar supplies the dates and match statuses. [Verification](data_review_results.md#current-round-and-postponed-fixtures--2026-12-02)

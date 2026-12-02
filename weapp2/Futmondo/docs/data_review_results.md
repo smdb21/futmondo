@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Compact balance summary · 2026-12-02
+
+The offline finance banner passed all 18 checks, including empty, active, loading and failed offer reads. Navigation and countdown ticks reused the shared observations. The completed-purchase fixture verified the spending limit still includes a pending reservation with zero offers. The rendering change skips two amount fields and adds no API or database reads, timers or reactive outputs.
+
+Chromium checked the rendered finance row with synthetic amounts in English and Spanish at 320, 390, 768 and 1440 px. Both layouts fit without horizontal overflow. The offline Shiny lifecycle passed 14 checks and 10 tab renders.
+
 ## Current round and postponed fixtures · 2026-12-02
 
 The December 2 LaLiga calendar saved at 13:40 UTC contained nine final Round 8 matches and one suspended match still dated October 10. Replaying that observation returned Round 8 with the previous selector and no current group with the corrected selector. In a separate simulation, changing the first December 2 Round 23 fixture to first-half play selected the two December games and excluded all eight February games.

@@ -107,7 +107,7 @@ shiny::testServer(app_server,{
     stopifnot(sum(calls=="get_user_team_info")==1L,sum(calls=="get_market_players")==1L,
       !any(calls=="get_financial_snapshot"))
   })
-  pending[[team_key]]$resolve(list(budget=180546496,withheld=0,teamValue=350438934));app_settle(session)
+  pending[[team_key]]$resolve(list(budget=180546496,withheld=0,teamValue=350438934,configuration=list(mnmp=.5)));app_settle(session)
   check("known balance renders in both places while offers and schedule are pending", {
     html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
     stopifnot(grepl("€180,546,496",html,fixed=TRUE),grepl("Active offers: Loading",html,fixed=TRUE),
@@ -132,10 +132,11 @@ shiny::testServer(app_server,{
     stopifnot(identical(added,"get_market_players"))
   })
   pending[[market_key]]$resolve(data.frame());app_settle(session)
-  check("verified empty market produces zero reservation and a stable observed-amount banner", {
-    html <- paste(output$round_finance_amounts$html,output$round_finance_status$html)
-    stopifnot(grepl("round-countdown-observed",html,fixed=TRUE),
-      grepl("Active offers: €0 (0)",html,fixed=TRUE),grepl("After offers: €180,546,496",html,fixed=TRUE))
+  check("verified empty market shows only balance and spending allowance", {
+    html <- output$round_finance_amounts$html
+    stopifnot(grepl("Balance: €180,546,496",html,fixed=TRUE),
+      grepl("Can spend: €355,765,963",html,fixed=TRUE),
+      !grepl("Active offers:",html,fixed=TRUE),!grepl("After offers:",html,fixed=TRUE))
   })
   before <- calls;session$setInputs(tabs="yourteam");app_settle(session);invisible(output$round_countdown)
   check("navigation reuses shared primary states", {

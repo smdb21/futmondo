@@ -17,13 +17,14 @@ produce Unavailable while the independent status retains their diagnostic.
 `round_finance_amounts_UI(finance=NULL)` formats the existing ledger without
 changing amounts, signed cash, commitments, reservations or preflight rules.
 A NULL card means pending; an empty card means unavailable. Known source amounts
-remain displayed while other reads are pending/failed.
+remain displayed while other reads are pending/failed. When the offer count and
+amount are both zero, the financial row shows only **Balance** and **Can spend**.
 
 The `.fm-summary-output` marker excludes the shell and factual child outputs from
 error-disclosure adoption and pending-marker hiding. Only their actual information
 details enter the existing page information panel. Pending schedule/purchase
 outputs cannot hide the amounts, counts, heading or shell. Mobile uses two amount
-columns below 768px and one below 360px; desktop uses four. The box is at the top
+columns below 768px and one below 360px. Desktop gives each visible amount an equal column. The box is at the top
 of content, with no dismiss control or additional sticky behavior.
 
 `account_squad_display(roster_state, transfers, team_state, active_offers,

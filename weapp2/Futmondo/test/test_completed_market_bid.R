@@ -33,9 +33,10 @@ base <- round_finance_display(resource_state(team),resource_state(data.frame()))
 pending <- fm_clause_finance(base,list(clause_job),team)
 amounts <- as.character(round_finance_amounts_UI(round_finance_card_display(pending)))
 stopifnot(pending$projected_committed_balance==-43223685,pending$spendable_budget==150462680,
- grepl('After offers: 48.433.849 EUR',amounts,fixed=TRUE),
+ grepl('Balance: €48,433,849',amounts,fixed=TRUE),grepl('Can spend: €150,462,680',amounts,fixed=TRUE),
+ !grepl('After offers:',amounts,fixed=TRUE),
  !grepl('round-countdown-warning',amounts,fixed=TRUE))
 settled <- modifyList(clause_job,list(state='succeeded',reserved_amount=0,reserved_slot=0))
 stopifnot(fm_clause_finance(base,list(settled),team)$spendable_budget==242120214,
  fm_clause_reservations(list(settled))$count==0)
-cat('PASS manual clause settlement requires matching saved evidence and a newer balance; After offers shows cash with zero offers\n')
+cat('PASS manual clause settlement requires matching saved evidence and a newer balance; compact summary includes the pending reservation in Can spend\n')
