@@ -108,7 +108,8 @@ body <- shinydashboard::dashboardBody(
     fm_information_tab(tabName = "stats_round", stat_round_UI("stats_round")),
     fm_information_tab(tabName = "duels", duels_UI("duels")),
     fm_information_tab(tabName = "picks", picks_UI("picks")),
-    fm_information_tab(tabName = "lineup", lineup_UI("lineup")),
+    # Legacy lineup links are redirected to the combined page by the server.
+    tabItem(tabName = "lineup"),
     fm_information_tab(
       tabName = "yourteam",
       fluidRow(
@@ -135,7 +136,7 @@ body <- shinydashboard::dashboardBody(
     ),
     fm_information_tab(
       tabName = "classification",
-      classification_UI(id = "classification")
+      lineup_standings_UI()
     ),
     fm_information_tab(
       tabName = "round_mvps", heading = fm_msg("awards.page_title"),

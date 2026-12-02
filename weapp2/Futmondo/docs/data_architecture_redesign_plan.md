@@ -3141,3 +3141,11 @@ Implemented and checked locally. The owned live pitch includes substitutes in fi
 ### League refresh failure translation (2026-12-02)
 
 Implemented and verified locally: register the missing league-update queue failure in the bilingual catalogue. Existing notification translation handles the selected language. No feature expansion or queue behavior change. See `data_review_results.md` for checks and limits; production deployment remains separate.
+
+## Combined lineup and standings page · 2026-12-02 · implemented locally
+
+- Replaced the two destinations with Lineup & standings / Alineación y clasificación, using My team (default), Rounds and Overall. My team supports current/past official formations and the existing upcoming manual/optimized editor. Rounds retains rival formation dialogs; Overall retains full/partial standings.
+- Preserved independent selections, upcoming drafts, live substitution safeguards, existing archived results and canonical/legacy navigation compatibility. Added shared-catalogue translations for historical formation/bench labels and focus restoration after rival dialogs.
+- Only the visible tab owns its data reads; current/past My team does not activate editor roster/transfer prerequisites. Existing durable scoped observations and freshness rules remain authoritative; no schema, dependency, worker cadence or source API change.
+- Local exit criteria met: combined behavior and quota-like failure fixtures, existing editor/scoring/substitution/context/persistence regressions, Chromium at 390/768/1440 px in English/Spanish, and the full offline lifecycle (14 checks plus 10 pages). Packaging excludes tests/internal docs and includes the new composition module. See `docs/lineup_standings_module.md` and `docs/data_review_results.md`.
+- Production rollout/data verification remains separate. The owner's December 2 Supabase quota notice reports restricted requests until December 6, 2026. No production database checks or billing/hosting changes were made, and this delivery does not claim that restriction is resolved.

@@ -10,6 +10,9 @@ fm_navigation_pages <- function(is_admin = FALSE) {
     detail = c("Current market listings", "Completed signings and sales", "Squad and offers", "Formation and fixtures",
       "Compare league players", "Squads and finances", "Standings by round",
       "League trends and transfers", "Best XI and MVPs", "League activity", "Compete with league members", "Pick players for this round", "Compare full squads by player points", "Pick players for the round’s scoring category", "League administration"))
+  pages <- pages[pages$tab != "lineup", , drop = FALSE]
+  pages$label[pages$tab == "classification"] <- "Lineup & standings"
+  pages$detail[pages$tab == "classification"] <- "Your lineups and league standings"
   pages$parent <- ifelse(pages$tab %in% c("picks","duels","stats_round"), "games", "login")
   pages
 }
@@ -94,6 +97,7 @@ fm_page_preferences <- function(session, login_token, page, is_admin,
       if (s$navigated) return(NULL)
       report(s, NULL)
       saved <- if (is.list(row)) row$page else NULL
+      if (identical(saved, "lineup")) saved <- "classification"
       s$saved <- saved
       if (is.character(saved) && length(saved) == 1L && !is.na(saved) &&
           saved %in% fm_saved_pages(shiny::isolate(is_admin()))) last_page(saved)
@@ -127,6 +131,7 @@ fm_page_preferences <- function(session, login_token, page, is_admin,
     s <- state
     if (is.null(s) || !valid_login(shiny::isolate(login_token()))) return()
     value <- page()
+    if (identical(value, "lineup")) value <- "classification"
     if (!value %in% fm_saved_pages(shiny::isolate(is_admin()))) return()
     if (s$loading && !s$navigated && identical(value, s$initial_input)) return()
     s$navigated <- TRUE

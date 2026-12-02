@@ -99,10 +99,19 @@ function(input, output, session) {
         feedback("Choose a page to refresh.")
         return()
       }
-      selection <- if (page == "classification") classification$refresh_selection() else list()
-      follow <- if (page == "lineup") lineup$after_refresh() else NULL
+      own_lineup <- identical(page, "classification") && identical(combined_view(), "my_team")
+      if (own_lineup && !identical(lineup$view(), "upcoming")) {
+        # Current/past formations reread saved observations; no editor acquisition.
+        refresh_trigger(isolate(refresh_trigger()) + 1L)
+        fm_worker_invalidate(login_token_RV()[["userid"]], league, team)
+        feedback("Reloading saved round observations.")
+        return()
+      }
+      selection <- if (page == "classification" && !own_lineup) classification$refresh_selection() else list()
+      follow <- if (own_lineup) lineup$after_refresh() else NULL
+      if (own_lineup) page <- "lineup"
       fm_worker_refresh_league(login_token_RV(), league, team, session=session, manual=TRUE,
-        feedback=feedback, page=page, label=labels[[page]], selection=selection, on_queued=follow)
+        feedback=feedback, page=page, label=if (own_lineup) labels[["classification"]] else labels[[page]], selection=selection, on_queued=follow)
       return()
     }
     invalidate_resources(resource_context(login_token_RV(),league),pattern="market|roster|teams|team_info|players|financial|capacity|round|notification|pressroom|history|summary|card",notify_availability=!isTRUE(fm_worker_mode(login_token_RV()[['userid']])))
@@ -192,7 +201,8 @@ function(input, output, session) {
   # must not deactivate reads still needed by My Team or Lineup.
   roster_sources_active <- reactive({
     valid_login(login_token_RV())&&!archive$historical()&&
-      isTRUE(input$tabs%in%c("login","yourteam","today","players_in_championship","lineup"))
+      (isTRUE(input$tabs%in%c("login","yourteam","today","players_in_championship","lineup")) ||
+        (identical(input$tabs,"classification") && identical(input$lineup_standings_view,"my_team") && identical(lineup$view(),"upcoming")))
   })
   home_visible <- reactive(valid_login(login_token_RV()) && identical(input$tabs, "login"))
   roster_source_readers <- lapply(c(roster="get_players_from_team",transactions="get_championship_pressroom"),function(handler)
@@ -354,7 +364,7 @@ function(input, output, session) {
   page_preferences <- fm_page_preferences(session, login_token_RV, reactive(input$tabs), is_admin_RV)
   destination_pages <- reactive({
     pages <- fm_navigation_pages(is_admin_RV())
-    first <- c("lineup", "yourteam", "today")
+    first <- c("classification", "yourteam", "today")
     pages[match(c(first, setdiff(pages$tab, first)), pages$tab), , drop = FALSE]
   })
   destination_grid <- function(parent, label_key) {
@@ -605,10 +615,18 @@ selected_player_RV <- players_in_teams_Server(id = "players_in_teams",
     enrolled=picks$enrolled, retry_enrollment=picks$refresh)
   output$home_picks <- renderUI(picks$home())
 
-  lineup <- lineup_Server("lineup", reactive(identical(input$tabs,"lineup")),
+  combined_view <- reactive(input$lineup_standings_view %||% "my_team")
+  observeEvent(input$tabs, {
+    if (identical(input$tabs, "lineup")) updateTabItems(session, "tabs", "classification")
+  })
+  observeEvent(list(login_token_RV()[["userid"]], championship_id_RV()), {
+    updateTabsetPanel(session, "lineup_standings_view", selected = "my_team")
+  }, ignoreNULL = FALSE)
+  lineup <- lineup_Server("lineup", reactive(identical(input$tabs,"classification") &&
+    identical(combined_view(), "my_team") && !archive$historical()),
     login_token_RV, championship_id_RV, user_team_id_RV, round_catalog_RV,
     refresh_trigger, history_refresh_trigger, clause_transfers_source=clause_transfers_RV,
-    clause_transfers_refresh=refresh_clause_transfers,round_catalog_state=round_catalog_state_RV,coach_source=coach)
+    clause_transfers_refresh=refresh_clause_transfers,round_catalog_state=round_catalog_state_RV,coach_source=coach,browse_history=TRUE)
 
   today <- today_Server(id = "today",
                is_module_active = reactive({
@@ -653,13 +671,14 @@ players_in_championship_Server(id = "players_in_championship",
 
   classification <- classification_Server(id = "classification",
                         is_module_active = reactive({
-                          input$tabs == "classification" && !archive$historical()
+                          input$tabs == "classification" && combined_view() != "my_team" && !archive$historical()
                         }),
                         login_token = login_token_RV,
                         championship_id = championship_id_RV,
                         user_team_id = user_team_id_RV,
                         user_teams_RV = user_teams_RV, refresh_trigger = refresh_trigger,
-                        league_settings_source = league_settings_source, round_calendar = round_catalog_RV)
+                        league_settings_source = league_settings_source, round_calendar = round_catalog_RV,
+                        view = reactive(if (combined_view() == "general") "partial" else "rounds"))
 
   round_mvps_Server(id = "round_mvps",
                     is_module_active = reactive({

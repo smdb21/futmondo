@@ -2301,7 +2301,7 @@
       "checksum": "1bb9ed6b173db6df62caf9be6c52b6c3"
     },
     "global.R": {
-      "checksum": "2a0930c5ed13193373cb86a3d02f6044"
+      "checksum": "2d2480cfc224dcf3544349fd6eca47c5"
     },
     "history_baseline_store.R": {
       "checksum": "fae2bbeb23335fe69729f675970cc655"
@@ -2340,10 +2340,10 @@
       "checksum": "82819033a8149d37f444c8c11391b6e3"
     },
     "Modules/Classification_Module.R": {
-      "checksum": "039a8a6195ec894a928adb1c28c10430"
+      "checksum": "b4f82d7e5b0769a4b919e664c09183cb"
     },
     "Modules/Lineup_Module.R": {
-      "checksum": "0367051e6d54e7fa6297653d0da87d4c"
+      "checksum": "7495cd08dc6f74408c7735a9792c3ad7"
     },
     "Modules/Login_Module.R": {
       "checksum": "09b68d6850c813f869a8ded5cf81729d"
@@ -2385,7 +2385,7 @@
       "checksum": "99b859171a08453d220abef588beb875"
     },
     "page_preferences.R": {
-      "checksum": "2a0be0dc300bf60b0d9cb1e9df0d2887"
+      "checksum": "d155878d3d2322d074fcd2335c990489"
     },
     "player_columns_to_hide.txt": {
       "checksum": "b37073ca56555c199582ecd6e09168e2"
@@ -2406,13 +2406,13 @@
       "checksum": "a3492d2e097d27685fc301927f6e6fca"
     },
     "round_lineup_runtime.R": {
-      "checksum": "9cb3b2a2b9da255ecf2de398ec39364a"
+      "checksum": "6c20b7507532ff06876fa97961fcfc32"
     },
     "round_settlement_runtime.R": {
       "checksum": "6941ec3d550551d6c41a20b6a4d2ff3e"
     },
     "server.R": {
-      "checksum": "122712dcb1dbd1e06f11ec9ca0301f64"
+      "checksum": "ca03da8e5397360846b0744d8aebd313"
     },
     "supabase_connector.R": {
       "checksum": "f49117c4a21dd8d417a32070c206f2cf"
@@ -2421,7 +2421,7 @@
       "checksum": "d27c0d69c8f1f25be0ca87f5a1912085"
     },
     "ui.R": {
-      "checksum": "656095b80c407448a9f2cbc49b735888"
+      "checksum": "a4e1aab16f654952a75ce0de90a7b47a"
     },
     "utils.R": {
       "checksum": "b0cc5084b225aaec12a2c150edc1d4e1"
@@ -2502,13 +2502,16 @@
       "checksum": "4d2e0e886c4a8856535ed059ad3a4881"
     },
     "www/messages.json": {
-      "checksum": "fce6e3b059da58852999793a6cc78015"
+      "checksum": "9c2855dd34e0c3d0d6140b777dea80d2"
     },
     "www/match-player-stats.js": {
       "checksum": "24a17702b260f94acb3879769278cebc"
     },
     "www/offer-dialog.js": {
       "checksum": "ed589f0baea7f743ec9687ac796f4d54"
+    },
+    "Modules/Lineup_Standings_Module.R": {
+      "checksum": "daa9bcfc83e8c79e6cb8635bd352cf11"
     }
   },
   "users": null

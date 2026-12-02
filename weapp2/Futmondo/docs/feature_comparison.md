@@ -596,3 +596,10 @@ LigaRadar’s third round rewards adverse events. An own goal earns 4 points, a 
 
 
 On 2026-12-02 the owner's signed-in official desktop capture showed both clubs' player records in the match detail and Koke in the round XI after a manual substitution. LigaRadar's existing club-sheet check now also appears when the only relevant player is on the fantasy bench, within the same pre-kickoff window. A manual check shows the club verdict on the relevant fantasy players. The official match view and the fantasy pitch serve different purposes. [Futmondo official client](https://app.futmondo.com/main.dart.js) · [Manual coach](https://help.futmondo.com/article/158-entrenador-manual)
+
+
+## Combined lineup and standings page · 2026-12-02
+
+The [official getting-started guide](https://help.futmondo.com/article/90-empieza-a-jugar-a-futmondo), reviewed December 2, describes My team for current/latest points, Round for current/past classifications, General for overall standings, and selecting a participant to inspect its formation. It also documents preparing the upcoming formation separately. LigaRadar now puts its existing upcoming editor/Optimize inside My team alongside current/past lineups, with Rounds and Overall under one menu entry. It retains custom-range points/rewards, match cards and manual-action safeguards. The three-tab classification pattern is shared with the documented official workflow, not exclusive to LigaRadar. No new source query or capability beyond the existing lineup/standings tools is added, so the existing Essentials `round_range_standings` and Advanced `lineup_optimizer` inventory entries remain accurate without a duplicate feature item.
+
+This comparison uses the authoritative public guide and the repository's previously verified API contracts; the signed-in official UI was not rechecked. Local implementation/browser checks are distinct from deployment, and the reported Supabase quota restriction prevents claiming live production-data verification.

@@ -176,7 +176,7 @@ round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press"
   safe_image<-function(url)grepl("^https://",url,ignore.case=TRUE)
   shiny::div(class=paste("fm-lineup-player",if(!occupied)"fm-lineup-empty",if(changed)if(bench)"fm-lineup-out"else"fm-lineup-in"),
     `data-slot`=index,`data-player-id`=if(occupied)mvp_text(player$id)else "",title=label,
-    if(bench)shiny::span(class="fm-lineup-order",paste("Bench",index)),
+    if(bench)shiny::span(class="fm-lineup-order",fm_msg("standings.bench_number", number = index)),
     shiny::div(class="fm-lineup-points",title=if(score$provisional)"Provisional points"else"Round points",
       if(is.finite(points))paste0(format(points,trim=TRUE),if(score$provisional)"*"else"")else "—"),
     shiny::div(class="fm-lineup-portrait",
@@ -197,9 +197,10 @@ round_lineup_pitch_ui <- function(answer, starter_control=NULL, locked_slots=NUL
   lineup<-normalize_round_lineup(answer)
   ends<-cumsum(lineup$rows);starts<-c(1L,head(ends,-1L)+1L)
   shiny::div(class="fm-round-lineup",
-    shiny::div(class="fm-lineup-heading",shiny::strong(paste("Formation",lineup$strategy)),shiny::span(fm_msg("ui.official_round_lineup"))),
+    shiny::div(class="fm-lineup-heading",shiny::strong(fm_msg("standings.formation", formation = lineup$strategy)),shiny::span(fm_msg("ui.official_round_lineup"))),
     shiny::div(class="fm-lineup-layout",
       shiny::div(class="fm-lineup-pitch",role="group",`aria-label`=paste("Pitch, formation",lineup$strategy),
+      `data-fm-aria-label`="standings.pitch",`data-fm-args`=jsonlite::toJSON(list(formation=lineup$strategy),auto_unbox=TRUE),
       shiny::div(class="fm-lineup-markings",`aria-hidden`="true",shiny::div(class="fm-lineup-circle"),shiny::div(class="fm-lineup-goal-top"),shiny::div(class="fm-lineup-goal-bottom")),
       lapply(which(lineup$rows>0),function(row){
         role<-c("FWD","MID","DEF","GK")[row]

@@ -115,3 +115,16 @@ stopifnot(read$page=='rivals',written,grepl('user_id=eq.account-1',requests[[1]]
 body<-jsonlite::fromJSON(requests[[2]]$body)
 stopifnot(identical(names(body),c('user_id','page','visited_at')),body$user_id=='account-1',body$page=='plots')
 cat('PASS real REST account filter, upsert payload, bounded timeout and credential-free data\n')
+
+# A saved legacy Lineup shortcut resolves without a migration or a restore write.
+f$delay_write <- FALSE
+f$rows$legacy <- list(page='lineup')
+before <- write_count()
+testServer(server,{
+ session$setInputs(tabs='login',user='legacy');settle(session)
+ stopifnot(nav$last_page()=='classification',write_count()==before)
+ session$setInputs(tabs='lineup');settle(session)
+ stopifnot(nav$last_page()=='classification',write_count()==before)
+})
+stopifnot(!'lineup'%in%fm_navigation_pages()$tab)
+cat('PASS legacy Lineup shortcut maps to the single combined page without an extra write\n')

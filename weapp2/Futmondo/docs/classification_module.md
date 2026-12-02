@@ -225,3 +225,8 @@ The official client inspected on December 2 posts the championship ID, manager�
 ## Browsing one team’s lineups · 2026-12-02
 
 The team dialog opens on the round selected in Classification. Each round button displays the team’s published total and selects the lineup for that team and opaque round ID. Selecting a round leaves the standings and its filters in place. Buttons use the team’s saved history from `POST /1/userteam/rounds` (championship and selected team). For live rounds with an existing bulk ranking, the displayed total uses the same observation as the standings. The pitch uses `POST /1/userteam/roundlineup` (championship, selected team and round ID). Both requests send an empty JSON object in the answer field. A missing history still permits opening the clicked lineup. Substitutes are displayed separately and a published zero remains distinct from an unscored slot. The worker stores and reuses these observations under their existing scope and freshness policies. The browser subscribes only to the selected team’s history and the displayed lineup for this dialog.
+
+
+## Combined page · 2026-12-02
+
+Classification now appears in the single **Lineup & standings** destination. My team includes current/past formations and Next round editing; Rounds and Overall retain their separate standings selections. See [combined-page behavior and interfaces](lineup_standings_module.md). Earlier descriptions of separate menu pages are superseded by this navigation contract.

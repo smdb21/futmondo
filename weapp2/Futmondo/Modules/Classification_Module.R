@@ -6,12 +6,20 @@ library(shinydashboardPlus)
 library(dplyr)
 library(plotly)
 
-classification_UI <- function(id) {
+classification_UI <- function(id, view_input = NULL) {
   ns <- NS(id)
   tagList(
     fluidRow(box(
       width = 12, title = fm_msg("ui.matchday_results"), status = "primary", solidHeader = TRUE,
-      tabsetPanel(
+      if (!is.null(view_input)) tagList(
+        conditionalPanel(paste0("input.", view_input, " === 'rounds'"),
+          div(class = "fm-classification-rounds", role = "group",
+            `aria-label` = "Select a played round", `data-fm-aria-label` = "stat.select_round",
+            uiOutput(ns("round_buttons"), inline = TRUE))),
+        conditionalPanel(paste0("input.", view_input, " === 'general'"),
+          p(fm_msg("ui.change_slider_to_see_partial_classifications")),
+          div(class = "fm-classification-range",
+            sliderInput(ns("round_range_slider"), fm_msg("ui.points_between_rounds"), min = 1, max = 38, value = c(1, 38))))) else tabsetPanel(
         id = ns("classification_view"), selected = "rounds",
         tabPanel("Round classifications",
           value = "rounds",
@@ -32,7 +40,8 @@ classification_UI <- function(id) {
     )),
     fluidRow(box(width = 12, title = fm_msg("ui.standings"), uiOutput(ns("classification_status")), reactableOutput(ns("classification_table")))),
     conditionalPanel(
-      condition = "input.classification_view !== 'partial'", ns = ns,
+      condition = if (is.null(view_input)) "input.classification_view !== 'partial'" else
+        paste0("input.", view_input, " === 'rounds'"), ns = if (is.null(view_input)) ns else NS(NULL),
       fluidRow(box(
         width = 12, title = fm_msg("ui.dream_team_and_configured_rewards"),
         uiOutput(ns("configured_rewards_ui")), uiOutput(ns("dreamteam_box_ui"))
@@ -450,7 +459,7 @@ classification_saved_bonus_source <- function(session, login, championship, user
 }
 
 classification_Server <- function(id, is_module_active, login_token, championship_id, user_team_id,
-                                  user_teams_RV, refresh_trigger = NULL, league_settings_source = NULL, round_calendar = NULL) {
+                                  user_teams_RV, refresh_trigger = NULL, league_settings_source = NULL, round_calendar = NULL, view = NULL) {
   moduleServer(id, function(input, output, session) {
     bind_factual_reads(c("get_classification_round_catalog", "get_classification_round_ranking", "get_user_team_rounds", "get_user_team_info", "get_round_dreamteam", "get_round_lineup_snapshot"), session, login_token, championship_id, user_team_id, is_active = is_module_active, refresh_trigger = refresh_trigger)
 
@@ -577,7 +586,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
     })
     round_numbers_RV <- reactive(classification_available_rounds(catalog_RV(), round_rows_RV()))
     ordered_rounds_RV <- reactive(classification_round_order(round_numbers_RV(), rounds_RV()))
-    partial_view_RV <- reactive(identical(input$classification_view, "partial"))
+    partial_view_RV <- reactive(identical(if (is.function(view)) view() else input$classification_view, "partial"))
     picked_round_RV <- reactiveVal(NULL)
     selected_round_RV <- reactive({
       numbers <- round_numbers_RV()
@@ -929,8 +938,10 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         title = tagList(rows$team_name[i], "·", uiOutput(session$ns("lineup_round_title"), inline = TRUE)),
         div(class = "player-card-close-shortcut fm-lineup-close-shortcut", modalButton(fm_msg("ui.close_lineup"))),
         tags$script(HTML(sprintf(
-          "$('#shiny-modal').one('hidden.bs.modal',function(){Shiny.setInputValue('%s',%d,{priority:'event'})});",
-          session$ns("lineup_closed"), lineup_opening))),
+          "$('#shiny-modal').one('hidden.bs.modal',function(){Shiny.setInputValue('%s',%d,{priority:'event'});var table=document.getElementById(%s);if(table){var button=Array.from(table.querySelectorAll('[data-team-id]')).find(function(n){return n.dataset.teamId===%s});if(button&&button.getClientRects().length)button.focus();}});",
+          session$ns("lineup_closed"), lineup_opening,
+          jsonlite::toJSON(session$ns("classification_table"), auto_unbox = TRUE),
+          jsonlite::toJSON(as.character(rows$team_id[i]), auto_unbox = TRUE)))),
         uiOutput(session$ns("lineup_rounds")),
         uiOutput(session$ns("round_lineup_ui")), size = "l", easyClose = TRUE,
         footer = modalButton(fm_msg("ui.close"))
@@ -1022,7 +1033,8 @@ classification_Server <- function(id, is_module_active, login_token, championshi
                 return(value)
               }
               tags$button(
-                type = "button", class = "btn btn-link fm-lineup-open", title = paste("Open round lineup for", value),
+                type = "button", class = "btn btn-link fm-lineup-open", `data-team-id` = ids[index],
+                title = paste("Open round lineup for", value),
                 onclick = paste0(
                   "event.stopPropagation();Shiny.setInputValue(", jsonlite::toJSON(session$ns("lineup_team_click"), auto_unbox = TRUE),
                   ",{id:", jsonlite::toJSON(ids[index], auto_unbox = TRUE), ",context:", jsonlite::toJSON(lineup_context_RV(), auto_unbox = TRUE),

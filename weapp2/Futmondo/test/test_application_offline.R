@@ -124,6 +124,7 @@ app_check('full server login, navigation, refresh and logout',{
    round_mvps='round_mvps-mvp_cards',notifications=c('notifications-status','notifications-items'))
   for(tab in names(tabs)){
    session$setInputs(tabs=tab);app_settle(session)
+   if(tab=='classification'){session$setInputs(lineup_standings_view='rounds');app_settle(session)}
    for(id in tabs[[tab]]) {
     if(tab=='plots') {
      subtab<-c('plots-standings_plot'='Points','plots-values_plot'='Squad values',

@@ -18,7 +18,7 @@ lineup_save_label <- function() {
   fm_msg("lineup.save")
 }
 
-lineup_UI <- function(id) {
+lineup_UI <- function(id, browse_history = FALSE) {
   ns<-shiny::NS(id)
   shiny::tagList(
     htmltools::singleton(shiny::tags$head(shiny::tags$script(src="match-player-stats.js"))),
@@ -94,13 +94,15 @@ lineup_UI <- function(id) {
     ")),
     coach_preference_script(),
     shiny::div(class='fm-lineup-editor',
-      shiny::h2(fm_msg("ui.lineup")),
-      shiny::div(class='fm-lineup-view',
+      if (!browse_history) shiny::h2(fm_msg("ui.lineup")),
+      if (browse_history) shiny::uiOutput(ns('browse_rounds')) else shiny::div(class='fm-lineup-view',
         shiny::radioButtons(ns('view'),shiny::span(class='sr-only',fm_msg("ui.lineup_to_view")),
           choiceNames=list(fm_msg('lineup.upcoming'), fm_msg('lineup.current')), choiceValues=c('upcoming','current'),selected='upcoming',inline=TRUE)),
-      shiny::conditionalPanel("input.view === 'current'",ns=ns,
-        shiny::uiOutput(ns('current_round')),shiny::uiOutput(ns('live-pitch'))),
-      shiny::conditionalPanel("input.view !== 'current'",ns=ns,
+      shiny::conditionalPanel(if (browse_history) "output.round_view === 'current'" else "input.view === 'current'",ns=ns,
+        if (!browse_history) shiny::uiOutput(ns('current_round')),shiny::uiOutput(ns('live-pitch'))),
+      if (browse_history) shiny::conditionalPanel("output.round_view === 'history'",ns=ns,
+        shiny::uiOutput(ns('history_pitch'))),
+      shiny::conditionalPanel(if (browse_history) "output.round_view === 'upcoming'" else "input.view !== 'current'",ns=ns,
       shiny::div(class='fm-lineup-round-meta',shiny::uiOutput(ns('heading')),
         shiny::div(class='fm-coach-control',
           shiny::checkboxInput(ns('automatically_hire_coach'),fm_msg("ui.automatically_hire_coach"),value=TRUE),
@@ -139,13 +141,97 @@ lineup_UI <- function(id) {
 }
 lineup_Server <- function(id,is_module_active,login_token,championship_id,user_team_id,round_catalog,
   refresh_trigger=NULL,history_refresh_trigger=NULL,clause_transfers_source=NULL,clause_transfers_refresh=NULL,round_catalog_state=NULL,
-  coach_source=NULL) {
+  coach_source=NULL,browse_history=FALSE) {
   shiny::moduleServer(id,function(input,output,session){
     page_active <- is_module_active
-    live_active <- shiny::reactive(isTRUE(page_active()) && identical(input$view,"current"))
-    is_module_active <- shiny::reactive(isTRUE(page_active()) && !identical(input$view,"current"))
+    picked_browse_round <- shiny::reactiveVal(NULL)
+    browse_groups <- shiny::reactive({
+      shiny::req(page_active(), identity())
+      groups <- lineup_current_groups(round_catalog(), fixture_scope())
+      deadlines <- unlist(lapply(groups, `[[`, "changes_at"), use.names = FALSE)
+      if (length(deadlines)) shiny::invalidateLater(min(.Machine$integer.max,
+        ceiling((min(deadlines) - as.numeric(Sys.time())) * 1000) + 1), session)
+      groups
+    })
+    history_active <- shiny::reactive(isTRUE(browse_history) && isTRUE(page_active()))
+    own_history_read <- if (browse_history) factual_read_adapter(session, "get_user_team_rounds",
+      login_token, championship_id, user_team_id, is_active = history_active,
+      refresh_trigger = refresh_trigger, state_only = TRUE)
+    own_history_state <- shiny::reactive({
+      shiny::req(browse_history, page_active(), identity())
+      own_history_read(login = login_token(), championship_id = championship_id(), user_team_id = user_team_id())
+    })
+    browse_rounds <- shiny::reactive({
+      rows <- classification_round_rows(own_history_state()$data, user_team_id(), "", round_catalog())
+      lineup_browse_rounds(round_catalog(), browse_groups(), rows)
+    })
+    browse_ready <- shiny::reactive(length(browse_rounds()) > 0L ||
+      (is.data.frame(round_catalog()) && nrow(round_catalog()) > 0L && !isTRUE(own_history_state()$loading)))
+    browse_selection <- shiny::reactive({
+      rounds <- browse_rounds()
+      picked <- picked_browse_round()
+      if (identical(picked, "upcoming") || isTRUE(picked %in% names(rounds))) return(picked)
+      if (length(rounds)) names(rounds)[1L] else "upcoming"
+    })
+    round_view <- shiny::reactive({
+      if (!browse_history) return(if (identical(input$view, "current")) "current" else "upcoming")
+      if (!isTRUE(page_active())) return("inactive")
+      if (!browse_ready()) return("loading")
+      selected <- browse_selection()
+      if (identical(selected, "upcoming")) "upcoming" else
+        if (selected %in% c(names(browse_groups()), live_sub_rounds(round_catalog())$round_id)) "current" else "history"
+    })
+    live_active <- shiny::reactive(isTRUE(page_active()) && identical(round_view(), "current"))
+    is_module_active <- shiny::reactive(isTRUE(page_active()) && identical(round_view(), "upcoming"))
+    output$round_view <- shiny::renderText(round_view())
+    shiny::outputOptions(output, "round_view", suspendWhenHidden = FALSE)
+    shiny::observeEvent(identity(), picked_browse_round(NULL), ignoreNULL = FALSE, priority = 100)
+    shiny::observe({
+      shiny::req(browse_history, page_active(), browse_ready())
+      if (is.null(picked_browse_round())) picked_browse_round(browse_selection())
+    })
+    shiny::observeEvent(input$browse_round, {
+      shiny::req(browse_history, page_active())
+      value <- input$browse_round
+      if (identical(value, "upcoming") || value %in% names(browse_rounds())) picked_browse_round(value)
+    })
+    output$browse_rounds <- shiny::renderUI({
+      rounds <- browse_rounds()
+      state <- own_history_state()
+      calendar <- if (is.function(round_catalog_state)) round_catalog_state() else list(loading = FALSE)
+      failure <- state$error %||% calendar$error
+      if (!browse_ready()) {
+        if (!is.null(failure)) return(fm_info(resource_failure_message(failure), error = TRUE))
+        if (!isTRUE(state$loading) && !isTRUE(calendar$loading))
+          return(fm_info(fm_msg("ui.round_identity_unavailable"), error = TRUE))
+        return(shiny::div(role = "status", fm_msg("ui.loading")))
+      }
+      shiny::tagList(if (!is.null(failure)) fm_info(resource_failure_message(failure), error = TRUE),
+        shiny::div(class = "fm-lineup-browse", shiny::radioButtons(session$ns("browse_round"), fm_msg("standings.select_round"),
+        choiceNames = c(list(fm_msg("standings.next_round")),
+          unname(lapply(rounds, function(r) fm_msg("home.round", round = r$number)))),
+        choiceValues = c("upcoming", names(rounds)), selected = shiny::isolate(browse_selection()), inline = TRUE)))
+    })
+    historical_active <- shiny::reactive(isTRUE(page_active()) && identical(round_view(), "history"))
+    history_read <- if (browse_history) factual_read_adapter(session, "get_round_lineup_snapshot", login_token,
+      championship_id, user_team_id, is_active = historical_active, refresh_trigger = refresh_trigger, state_only = TRUE)
+    output$history_pitch <- shiny::renderUI({
+      shiny::req(historical_active())
+      round <- browse_rounds()[[browse_selection()]]
+      shiny::req(round)
+      result <- history_read(login = login_token(), championship_id = championship_id(),
+        user_team_id = user_team_id(), round_id = round$id)
+      if (is.null(result$data)) {
+        if (isTRUE(result$loading)) return(shiny::div(role = "status", fm_msg("ui.loading")))
+        return(fm_info(resource_failure_message(result$error), error = TRUE))
+      }
+      shiny::tagList(if (identical(attr(result$data, "fetch_status"), "stale"))
+        fm_info(fm_msg("ui.showing_the_saved_lineup_while_the_latest_source"), error = !is.null(result$error)),
+        round_lineup_pitch_ui(result$data$answer))
+    })
     live_rounds <- shiny::reactive({
       shiny::req(live_active(),identity())
+      if (browse_history) return(browse_groups())
       now <- Sys.time()
       groups <- lineup_current_groups(round_catalog(),fixture_scope(),now)
       deadlines <- unlist(lapply(groups,'[[','changes_at'),use.names=FALSE)
@@ -165,6 +251,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     })
     current_group <- shiny::reactive({
       rounds <- live_rounds()
+      if (browse_history) return(browse_rounds()[[browse_selection()]])
       if(!length(rounds))return(NULL)
       selected <- input$live_round
       if(isTRUE(selected %in% names(rounds)))rounds[[selected]] else rounds[[1L]]
@@ -744,13 +831,17 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     fixture_views<-shiny::reactive({
       shiny::req(page_active(),identity())
       rounds<-round_catalog()
-      refs<-if(live_active()){
+      refs<-if(browse_history && !identical(round_view(), "upcoming")) {
+        round <- browse_rounds()[[browse_selection()]]
+        if (is.null(round)) return(list())
+        list(selected = round)
+      } else if(live_active()){
         round<-current_group()
         if(is.null(round))return(list())
         list(current=round)
       }else calendar_targets()$fixtures
       selected<-input$results_round
-      if(!live_active() && length(selected)==1L && selected %in% history_choices()){
+      if(identical(round_view(), 'upcoming') && length(selected)==1L && selected %in% history_choices()){
         ref<-match(selected,rounds$round_id)
         refs$latest<-list(id=selected,number=rounds$round_number[ref],historical=TRUE)
       }
@@ -776,7 +867,9 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         ref<-entry$ref;view<-entry$view
         split <- !live_active() && !is.null(ref$group) && nrow(view$rows)>0L
         shiny::tags$section(class='fm-lineup-fixtures',`aria-label`=label,
-          shiny::h3(if(is.null(ref))fm_known_message(label) else paste0(label,' · Round ',ref$number)),
+          `data-fm-aria-label`=if(identical(label,'Round matches'))'standings.round_matches',
+          shiny::h3(if (identical(label, 'Round matches')) fm_msg('standings.round_matches_title', round = ref$number) else
+            if(is.null(ref))fm_known_message(label) else paste0(label,' · Round ',ref$number)),
           if(split)shiny::p(class='fm-lineup-fixtures-note',
             paste0('Fixture group ',ref$group,' of ',ref$groups,'. '),
             if(ref$group==1L)paste0('Select a full XI for the round, including players whose clubs play later. ',
@@ -810,6 +903,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
             paste0('Schedule updated ',fm_format_datetime(view$observed_at),if(view$stale)' · Awaiting sync update'else '')))
       }
       if(!length(views))return(NULL)
+      if(!is.null(views$selected))return(section(views$selected,'Round matches'))
       if(!is.null(views$current))return(section(views$current,'Current-round matches'))
       shiny::tagList(section(views$next_round,'Next-round matches'),
         if(!is.null(views$upcoming_split))section(views$upcoming_split,
@@ -855,12 +949,14 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     shiny::observeEvent(input$match_close,if(!is.null(match_pick()))close_match())
     current_group_has_match<-function(row){
       group<-current_group()
+      if (browse_history) return(identical(browse_selection(), row$round_id))
       identical(group$id,row$round_id) && row$match_id %in% group$match_ids
     }
     shiny::observe({
       pick<-match_pick()
       if(!is.null(pick)&&(!isTRUE(page_active())||!identical(pick$identity,identity())||
-        !identical(pick$current,live_active())||(pick$current&&!current_group_has_match(pick$row))))close_match()
+        !identical(pick$current,live_active())||(pick$current&&!current_group_has_match(pick$row))||
+        (browse_history && !identical(round_view(), "upcoming") && !identical(browse_selection(), pick$row$round_id))))close_match()
     })
     match_detail<-shiny::reactive({
       pick<-match_pick()
@@ -1432,7 +1528,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(pending,identical(pending$key,loaded_key),identical(pending$draft,lineup_identity(draft())))
       save_manual(pending$id)
     })
-    list(after_refresh=after_refresh,draft=shiny::reactive(draft()),official=shiny::reactive(if(is.null(source()))NULL else source()$official),
+    list(view=round_view,after_refresh=after_refresh,draft=shiny::reactive(draft()),official=shiny::reactive(if(is.null(source()))NULL else source()$official),
       source=shiny::reactive(source()),saving=shiny::reactive(saving()),scores=scores)
   })
 }

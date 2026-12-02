@@ -659,3 +659,8 @@ This is a correction to the existing manual action, with no new API reads, datab
 The match dialog reads each club’s allowlisted `ts.<field>.total` under `answer.match.h` and `answer.match.a`. The parser adds `club_totals.home` and `club_totals.away` to the existing scoped snapshot. Numeric strings become numbers, blank totals remain unknown and source zeroes survive. The table compares passing, shots, corners, offsides, fouls, saves and cards. Possession is also drawn as a stacked bar when both shares form a valid percentage split. Older snapshots remain readable. The existing worker revisits eligible legacy results within its normal acquisition limit.
 
 The official match model’s `Im` method uses the published `s.po` entries. Its media loop adds only matching weighted entries and its statistics lookup prefers the actual match role. The raw `s.media.ss` rating is distinct from a published fantasy score. LigaRadar now sums available configured entries for provisional match scores and preserves unknown when none are available. A separately shown component is labeled with its mode when the custom calculation cannot be established. A later complete publication replaces the provisional observation. [Official client](https://app.futmondo.com/main.dart.js)
+
+
+## Combined page · 2026-12-02
+
+Lineup now appears in the single **Lineup & standings** destination. My team includes current/past formations and Next round editing; Rounds and Overall retain their separate standings selections. See [combined-page behavior and interfaces](lineup_standings_module.md). Earlier descriptions of separate menu pages are superseded by this navigation contract.
