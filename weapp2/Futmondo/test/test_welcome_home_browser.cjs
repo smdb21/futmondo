@@ -177,6 +177,52 @@ async function signIn(page, launcher) {
   await page.locator('.fm-home-overview').waitFor();
 }
 
+async function verifyGameSidebar(page, width) {
+  const link = id => page.locator('#menu a[data-value="' + id + '"]');
+  const iconInset = id => link(id).evaluate(el =>
+    el.querySelector('i').getBoundingClientRect().left - el.getBoundingClientRect().left);
+  const directory = link('games');
+  const toggle = page.locator('.main-header .sidebar-toggle');
+  if (width < 768) await toggle.click();
+  if (width >= 768 && await page.locator('body.sidebar-collapse').count()) await toggle.click();
+  await directory.waitFor();
+  const games = ['picks', 'duels', 'stats_round'];
+  for (const id of games) {
+    const indent = await iconInset(id) - await iconInset('games');
+    assert.ok(width >= 768 ? indent >= 16 : Math.abs(indent) < 1, `${id} sidebar indent at ${width}px: ${indent}px`);
+  }
+  assert.equal(await iconInset('admin'), await iconInset('games'));
+  if (width < 768) {
+    await toggle.click();
+    return;
+  }
+
+  const {chooseLanguage} = require('./language_menu.cjs');
+  const languages = page.locator('.main-header .fm-language-control');
+  await chooseLanguage(languages, 'es-ES');
+  for (const id of games) {
+    const child = link(id);
+    const parentId = await child.getAttribute('aria-describedby');
+    assert.equal((await page.locator('#' + parentId).innerText()).trim(), 'Juegos');
+    const fits = await child.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('span'));
+      return Array.from(range.getClientRects()).every(r => r.right <= el.getBoundingClientRect().right + 1);
+    });
+    assert.ok(fits, id + ' Spanish sidebar label fits');
+  }
+  await chooseLanguage(languages, 'en');
+  for (const id of ['games', ...games]) {
+    await link(id).press('Enter');
+    await page.locator('#shiny-tab-' + id + '.active').waitFor();
+    assert.equal(await page.locator('#menu li.active > a').getAttribute('data-value'), id);
+  }
+  await toggle.click();
+  for (const id of games) assert.equal(await iconInset(id), await iconInset('games'));
+  await toggle.click();
+  await link('login').click();
+}
+
 async function verifyGameTileWidths(page, width) {
   const columns = width < 768 ? 2 : 3;
   const home = page.locator('#home_destinations');
@@ -264,6 +310,7 @@ async function verify(browser, width, theme) {
     await page.waitForFunction(() => !document.querySelector('#login-open_login').disabled);
     if (process.argv.includes('--game-tiles')) {
       await signIn(page, launcher);
+      await verifyGameSidebar(page, width);
       await verifyGameTileWidths(page, width);
       return;
     }

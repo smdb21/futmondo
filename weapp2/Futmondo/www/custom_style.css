@@ -143,6 +143,28 @@ body.sidebar-open #menu.sidebar-menu > li > a > span {
     flex-shrink: 0;
 }
 @media (min-width: 768px) {
+    body:not(.sidebar-collapse) #menu > .fm-sidebar-game > a {
+        position: relative;
+        padding-inline-start: 42px !important;
+    }
+    body:not(.sidebar-collapse) #menu > .fm-sidebar-game > a::before,
+    body:not(.sidebar-collapse) #menu > .fm-sidebar-game:has(+ .fm-sidebar-game) > a::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: 26px;
+        border-inline-start: 1px solid var(--fm-muted);
+        pointer-events: none;
+    }
+    body:not(.sidebar-collapse) #menu > .fm-sidebar-game > a::before {
+        top: 0;
+        height: 50%;
+        width: 10px;
+        border-bottom: 1px solid var(--fm-muted);
+    }
+    body:not(.sidebar-collapse) #menu > .fm-sidebar-game:has(+ .fm-sidebar-game) > a::after {
+        top: 50%;
+        bottom: 0;
+    }
     .sidebar-mini.sidebar-collapse #menu.sidebar-menu > li:hover > a > span {
         white-space: normal;
         overflow-wrap: anywhere;

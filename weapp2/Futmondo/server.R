@@ -752,8 +752,18 @@ observeEvent(login_token_RV(),
       tabName = "login", selected = TRUE, icon = icon("house")))
     if (signed_in) {
       pages <- fm_navigation_pages(identity$admin)
-      items <- c(items, lapply(seq_len(nrow(pages)), function(i)
-        shinydashboard::menuItem(fm_known_message(pages$label[i]), tabName = pages$tab[i], icon = icon(pages$icon[i]))))
+      items <- c(items, lapply(seq_len(nrow(pages)), function(i) {
+        item <- shinydashboard::menuItem(fm_known_message(pages$label[i]),
+          tabName = pages$tab[i], icon = icon(pages$icon[i]))
+        if (pages$tab[i] == "games")
+          return(htmltools::tagAppendAttributes(item, id = "fm-sidebar-games"))
+        if (pages$parent[i] == "games") {
+          item <- htmltools::tagAppendAttributes(item, class = "fm-sidebar-game")
+          item <- htmltools::tagQuery(item)$find("a")$addAttrs(
+            `aria-describedby` = "fm-sidebar-games")$allTags()
+        }
+        item
+      }))
     }
     do.call(shinydashboard::sidebarMenu, c(list(id = "tabs"), items))
   })

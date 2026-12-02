@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Desktop Games sidebar · 2026-12-02
+
+Offline Chromium checked the expanded sidebar at 768, 1024 and 1440 px. All three game icons sat 22 px farther in than Games. Admin aligned with Games. Keyboard activation opened the directory and each game with a single active link. The Spanish game labels fit the sidebar and referenced the translated parent label. The collapsed desktop rail and the 320 px phone drawer kept their existing icon alignment. The game tile navigation checks passed at all four widths. The offline Shiny lifecycle passed 14 checks and 10 tabs.
+
+The menu uses parent metadata already present at render time. CSS draws the connectors and applies the desktop indentation without adding API or database requests, reactive dependencies, browser listeners or timers. Verified locally with synthetic accounts.
+
 ## Saved round history and My Team language · 2026-12-02
 
 At 08:15:12 and 08:15:21 PST the first 1,000-row page of `player_round_dataset` returned HTTP 500. Supabase recorded statement timeouts in the same window. At 08:17 requests succeeded for offsets 0 through 4,000. `FM-HTTP-000002` is local to a Shiny process. Supabase records the route and status, but cannot correlate that reference directly.
