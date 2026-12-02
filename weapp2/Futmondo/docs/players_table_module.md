@@ -464,3 +464,8 @@ accessible name. Existing responsive label wrapping and icon assets are reused.
 ## Player row height
 
 The shared player table centers body cells within a 46 px minimum row height. Position badges stay side by side. Wrapped player names and two-line offers use the space inside the row. Taller content can still expand the row, including after column resizing.
+
+
+## Player table total average — 2026-12-02
+
+A blank latest-rounds input (the default and reset state) uses the source season `average.average` as **Total average**. Entering 1–20 switches to the existing exact-window calculation; clearing it restores the total. Derived value and trend metrics follow the same displayed average. Missing source averages stay blank. Spanish headings use shorter round labels. The total mode does not subscribe to round history. The label uses the available row width while the input remains compact.

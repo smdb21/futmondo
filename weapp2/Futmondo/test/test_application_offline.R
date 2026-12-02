@@ -229,7 +229,7 @@ app_check('unavailable history cannot suppress live roster rows',{
  originals<-mget(c('read_league_round_points'),envir=.GlobalEnv);reads<-0L
  read_league_round_points<-function(...){reads<<-reads+1L;NULL};clear_api_cache(app_auth[["userid"]])
  shiny::testServer(players_table_Server,args=list(players_table_RV=reactive(app_roster),user_teams_RV=reactive(app_teams),login_token=reactive(app_auth),championship_id=reactive('champ'),user_team_id=reactive('team1')),{
-  app_settle(session);stopifnot(reads>0L,setequal(players_table_filtered_RV()$id,app_roster$id))
+  session$setInputs(recent_games_n=5L);app_settle(session);stopifnot(reads>0L,setequal(players_table_filtered_RV()$id,app_roster$id))
  });for(name in names(originals))assign(name,originals[[name]],envir=.GlobalEnv)
 })
 app_check('observed averages work with unknown finality and reuse matrix reads across N',{

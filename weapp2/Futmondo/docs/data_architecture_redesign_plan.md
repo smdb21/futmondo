@@ -3094,3 +3094,8 @@ Implemented and verified locally against Blanco’s saved worker observations. T
 ## Player-card market listing changes (2026-12-02)
 
 Implemented and verified locally. Confirmed listing changes update the active card and survive reopening in the same session. The existing factual worker continues to populate durable observations. The English and Spanish direct-sale controls retain the separate sale preflight and confirmation. [Player-card behavior](selected_player_module.md#market-listing-edits-in-the-player-card-2026-12-02)
+
+
+## Player table total average — 2026-12-02
+
+Player tables: default to the source total average when the round count is blank; a supplied count selects the existing round window. See `data_review_results.md` for validation and performance review.

@@ -1191,6 +1191,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--fm-text); }
 .player-average-control { margin: 0 0 8px; }
 .player-average-control .col-sm-12 { display: block; min-width: 0; }
 .player-average-control .shiny-input-container { max-width: 100%; margin-bottom: 8px; }
+.player-average-control input[type="number"] { width: 180px; max-width: 100%; }
 .player-round-progress {
   clear: both;
   min-height: 1.4em;

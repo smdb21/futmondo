@@ -208,7 +208,7 @@ players_table_UI <- function(id, box_title = NULL,
         class = "player-average-control",
         column(width=12,
           numericInput(ns("recent_games_n"),fm_msg("ui.average_points_latest_rounds"),
-            min=1,max=20,value=5,step=1,width="180px"),
+            min=1,max=20,value=NA,step=1,width="100%"),
           uiOutput(ns("recent_points_status"),class="player-round-progress")
         )
       ),
@@ -412,19 +412,26 @@ players_table_metric_cell <- function(digits=1L, title_column=NULL, divisor=1, f
     "}, ",if(isTRUE(fixed))"text"else"String(Number(text))",");
 }"))
 
+players_table_round_count <- function(n) {
+  n <- suppressWarnings(as.integer(n)[1])
+  if (!length(n) || !is.finite(n)) return(NA_integer_)
+  max(1L, min(20L, n))
+}
+
 # The visible label may reorder the round count, unit and metric in each language.
 players_table_average_header <- function(metric, n) {
+  if (is.na(n)) return(fm_msg(paste0("table.average_", metric, "_total")))
   key <- paste0("table.average_", metric, if (n == 1L) "_one" else "_many")
   if (n == 1L) fm_msg(key) else fm_msg(key, count = fm_number_arg(n))
 }
 
 # Keep the data numeric for sorting; missing averages have an empty cell.
 players_table_recent_average_column <- function(n=5L) {
-  n <- suppressWarnings(as.integer(n)[1]);if(!is.finite(n))n <- 5L
-  reactable::colDef(name=paste0("Avg Last ",max(1L,min(20L,n))),align="center",sortNALast=TRUE,
+  n <- players_table_round_count(n)
+  reactable::colDef(name=if(is.na(n)) "Total average" else paste0("Avg Last ",n),align="center",sortNALast=TRUE,
     minWidth=84, resizable=TRUE, sticky="left", class="fm-player-average",
     headerClass="fm-metric-header fm-player-average",
-    header=players_table_average_header("points", max(1L,min(20L,n))),
+    header=players_table_average_header("points", n),
     style=players_table_metric_style(), cell=players_table_metric_cell(1L,"recent_points_details")
   )
 }
@@ -535,7 +542,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
         updateCheckboxInput(session, inputId = "is_from_futmondo_filter", value = FALSE)
         updateCheckboxInput(session, inputId = "players_you_bid_filter", value = FALSE)
         updateCheckboxInput(session, inputId = "players_with_bid_filter", value = FALSE)
-        updateNumericInput(session, inputId = "recent_games_n", value = 5)
+        updateNumericInput(session, inputId = "recent_games_n", value = NA_real_)
       }, error = function(e) {
         warning(paste0("[Players Table] Clear filters error: ", e$message))
       })
@@ -603,7 +610,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     })
 
     recent_points <- recent_player_points_source(session,login_token,championship_id,user_team_id,
-      players_table_RV,is_active=function()isTRUE(is_module_active())&&isTRUE(optional_ready()),
+      players_table_RV,is_active=function()isTRUE(is_module_active())&&isTRUE(optional_ready())&&!is.na(players_table_round_count(input$recent_games_n)),
       refresh_trigger=round_history_refresh_trigger(session),required_rounds=function()input$recent_games_n %||% 5L)
 
     club_projection <- reactive({
@@ -647,10 +654,8 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
       players_table<-players_table_filter_fields(players_table)
       filter_added_fields<-setdiff(names(players_table),source_columns)
 
-      recent_n <- suppressWarnings(as.integer(input$recent_games_n)[1])
-      if (!is.finite(recent_n)) recent_n <- 5L
-      recent_n <- max(1L,min(20L,recent_n))
-      history <- if(isTRUE(optional_ready()))tryCatch(recent_points$history(),error=function(e)data.frame())else data.frame()
+      recent_n <- players_table_round_count(input$recent_games_n)
+      history <- if(!is.na(recent_n)&&isTRUE(optional_ready()))tryCatch(recent_points$history(),error=function(e)data.frame())else data.frame()
       players_table <- players_table_normalize_owner(players_table, if(isTRUE(optional_ready()))tryCatch(user_teams_RV(), error=function(e)NULL)else NULL)
       players_table <- add_recent_points_average(players_table,history,recent_n)
       if(!is.null(points_ratio_basis)) {
@@ -787,6 +792,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     
     output$recent_points_status <- renderUI({
       req(is_module_active(),optional_ready())
+      if (is.na(players_table_round_count(input$recent_games_n))) return(NULL)
       status <- tryCatch(recent_points$status(),error=function(e)NULL)
       if(is.null(status))return(fm_info(fm_msg("ui.loading_round_history"),pending=TRUE))
       refs <- unique(vapply(status$failure_details, function(x) fm_scalar(x$reference, ""), character(1)))
@@ -840,8 +846,7 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
     # Publish one consistent visible snapshot. Source clocks, expiry and history
     # progress cannot invalidate the widget when rows/identity/styles are equal.
     table_display_snapshot<-resource_display_source(session,function(){
-      recent_n<-suppressWarnings(as.integer(input$recent_games_n)[1])
-      if(!is.finite(recent_n))recent_n<-5L
+      recent_n<-players_table_round_count(input$recent_games_n)
       list(rows=table_display_data(),ids=table_display_ids(),meta=table_color_meta(),
         context=table_context_RV(),recent_n=recent_n)
     })
@@ -884,12 +889,12 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
       table_columns[["recent_points_avg"]] <- players_table_recent_average_column(recent_n)
       table_columns[["recent_points_details"]] <- reactable::colDef(show=FALSE,searchable=FALSE,filterable=FALSE)
       if(!is.null(points_ratio_basis))table_columns[["recent_points_ratio"]]<-reactable::colDef(
-        name=paste0("Avg Last ",recent_n," / ",if(points_ratio_basis=="value")"Value"else"Clause"," (€M)"),
+        name=paste0(if(is.na(recent_n)) "Total average" else paste0("Avg Last ",recent_n)," / ",if(points_ratio_basis=="value")"Value"else"Clause"," (€M)"),
         align="center",sortNALast=TRUE,minWidth=145,headerClass="fm-metric-header",
         header=players_table_average_header(if(points_ratio_basis=="value") "value" else "clause", recent_n),
         style=players_table_metric_style(),cell=players_table_metric_cell(3L))
       if(!is.null(points_ratio_basis))table_columns[["recent_points_trend"]]<-reactable::colDef(
-        name=paste0("Avg Last ",recent_n," × Trend (€M)"),
+        name=paste0(if(is.na(recent_n)) "Total average" else paste0("Avg Last ",recent_n)," × Trend (€M)"),
         align="center",sortNALast=TRUE,minWidth=104,headerClass="fm-metric-header",
         header=players_table_average_header("trend", recent_n),
         style=players_table_metric_style(),cell=players_table_metric_cell(3L,divisor=1e6,fixed=TRUE))
@@ -1002,8 +1007,17 @@ recent_points_window <- function(n,latest,order=NULL) {
 
 add_recent_points_average <- function(players_df,history_df,n=5L) {
   if(!is.data.frame(players_df))return(players_df)
-  n <- suppressWarnings(as.integer(n)[1]);if(!length(n)||!is.finite(n))n <- 5L
-  n <- max(1L,min(20L,n));count <- nrow(players_df)
+  n <- players_table_round_count(n);count <- nrow(players_df)
+  if (is.na(n)) {
+    values <- if ("average.average" %in% names(players_df)) suppressWarnings(as.numeric(as.character(players_df$average.average))) else rep(NA_real_, count)
+    values[!is.finite(values)] <- NA_real_
+    players_df$recent_points_avg <- values
+    players_df$recent_points_count <- rep(NA_integer_, count)
+    players_df$recent_points_required <- rep(NA_integer_, count)
+    players_df$recent_points_status <- ifelse(is.na(values), "missing", "reported")
+    players_df$recent_points_details <- rep("", count)
+    return(players_df)
+  }
   players_df$recent_points_avg <- rep(NA_real_,count)
   players_df$recent_points_count <- integer(count)
   players_df$recent_points_required <- rep(n,count)

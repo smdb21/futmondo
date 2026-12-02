@@ -5968,36 +5968,40 @@
   },
   "table.average_points_one": {
     "en": "Avg last round",
-    "es-ES": "Media de la última jornada"
+    "es-ES": "Media últ. jornada"
   },
   "table.average_points_many": {
     "en": "Avg last {count} rounds",
-    "es-ES": "Media de las últimas {count} jornadas"
+    "es-ES": "Media últ. {count} jorn."
   },
   "table.average_value_one": {
     "en": "Avg last round / Value (€M)",
-    "es-ES": "Media de la última jornada / valor de mercado (M€)"
+    "es-ES": "Media últ. jornada / valor (M€)"
   },
   "table.average_value_many": {
     "en": "Avg {count} / Value (€M)",
-    "es-ES": "Media de las últimas {count} jornadas / valor de mercado (M€)"
+    "es-ES": "Media últ. {count} / valor (M€)"
   },
   "table.average_clause_one": {
     "en": "Avg last round / Clause (€M)",
-    "es-ES": "Media de la última jornada / cláusula (M€)"
+    "es-ES": "Media últ. jornada / cláusula (M€)"
   },
   "table.average_clause_many": {
     "en": "Avg {count} / Clause (€M)",
-    "es-ES": "Media de las últimas {count} jornadas / cláusula (M€)"
+    "es-ES": "Media últ. {count} / cláusula (M€)"
   },
   "table.average_trend_one": {
     "en": "Avg last round × Trend (€M)",
-    "es-ES": "Media de la última jornada × variación (M€)"
+    "es-ES": "Media últ. jornada × variación (M€)"
   },
   "table.average_trend_many": {
     "en": "Avg {count} × Trend (€M)",
-    "es-ES": "Media de las últimas {count} jornadas × variación (M€)"
+    "es-ES": "Media últ. {count} × variación (M€)"
   },
+  "table.average_points_total": {"en": "Total average", "es-ES": "Media total"},
+  "table.average_value_total": {"en": "Total average / Value (€M)", "es-ES": "Media total / valor (M€)"},
+  "table.average_clause_total": {"en": "Total average / Clause (€M)", "es-ES": "Media total / cláusula (M€)"},
+  "table.average_trend_total": {"en": "Total average × Trend (€M)", "es-ES": "Media total × variación (M€)"},
   "table.sort_column": {
     "en": "Sort {column}",
     "es-ES": "Ordenar por {column}"

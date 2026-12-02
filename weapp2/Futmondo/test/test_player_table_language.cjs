@@ -19,9 +19,9 @@ const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       const control = page.locator('.fm-language-control:visible');
       await chooseLanguage(control, 'es-ES');
       const header = text => table.locator('.rt-th').getByText(text, {exact: true});
-      for (const label of ['Nombre', 'Posición', 'Media de las últimas 5 jornadas',
-        'Media de las últimas 5 jornadas / valor de mercado (M€)',
-        'Media de las últimas 5 jornadas × variación (M€)', 'Posición principal',
+      for (const label of ['Nombre', 'Posición', 'Media total',
+        'Media total / valor (M€)',
+        'Media total × variación (M€)', 'Posición principal',
         'Posición secundaria', 'Partidos jugados']) await header(label).waitFor();
       const nameSort = table.getByRole('columnheader', {name:'Ordenar por Nombre', exact:true});
       await table.getByRole('textbox', {name:'Filtrar por Nombre', exact:true}).waitFor();
@@ -57,8 +57,8 @@ const { chromium } = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await chooseLanguage(control, 'es-ES');
       await page.locator('#fixture-recent_games_n').fill('1');
       await page.locator('#fixture-recent_games_n').press('Tab');
-      await header('Media de la última jornada').waitFor();
-      await header('Media de la última jornada / valor de mercado (M€)').waitFor();
+      await header('Media últ. jornada').waitFor();
+      await header('Media últ. jornada / valor (M€)').waitFor();
       assert.equal(await chip('team').innerText(), 'Jugadores libres');
       assert.deepEqual(errors, []);
       console.log('PASS ' + width + 'px: bilingual headers, sort/filter labels, selectors, lookup, names and live round count');

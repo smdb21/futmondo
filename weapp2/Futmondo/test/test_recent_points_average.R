@@ -88,3 +88,10 @@ stopifnot(add_recent_points_average(split_players,scores,2)$recent_points_avg[2]
 sparse <- add_recent_points_average(split_players["id"],scores[scores$round!=14,],2)
 stopifnot(all(is.na(sparse$recent_points_avg)),identical(sparse$recent_points_count,c(1L,1L)))
 cat("SPLIT ROUND WINDOWS: chronological scores, signed values and missing coverage passed\n")
+
+# A blank window uses the source season average, retaining unknown and signed values.
+total <- add_recent_points_average(data.frame(id=c("a","b","c","d"), average.average=c("4.5","0","-2",NA)), data.frame(), NA)
+stopifnot(identical(total$recent_points_avg,c(4.5,0,-2,NA_real_)),
+  all(is.na(add_recent_points_average(data.frame(id="a"),data.frame(),NA)$recent_points_avg)),
+  identical(players_table_recent_average_column(NA)$name,"Total average"))
+cat("TOTAL AVERAGE: source values, signed values and missing data passed\n")
