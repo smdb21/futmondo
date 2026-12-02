@@ -50,7 +50,7 @@ live_sub_options <- function(answer, fixtures, now=Sys.time()) {
       if(locked)reason <- "Substitution locked"
       else if(length(row)!=1L)reason <- "Fixture unavailable"
       else if(!is.finite(date))reason <- "Kickoff unavailable"
-      else if(!status %in% c("p","scheduled","pending"))reason <- "Fixture status unconfirmed"
+      else if(!status %in% lineup_pending_statuses)reason <- "Fixture status unconfirmed"
     }
     list(issue=reason,kickoff=if(locked)NA_real_ else date,locked=locked)
   })

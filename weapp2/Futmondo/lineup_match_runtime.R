@@ -29,6 +29,9 @@ lineup_match_rounds <- function(rounds, now=Sys.time()) {
   result
 }
 
+# Calendar and round-fixture responses use both abbreviated and written statuses.
+lineup_pending_statuses <- c('p','pending','scheduled','not started')
+
 # Current round follows play within a fixture group. The official round ID
 # still identifies the full fantasy pitch and its substitution preflight.
 lineup_current_groups <- function(rounds,scope,now=Sys.time()) {
@@ -40,12 +43,13 @@ lineup_current_groups <- function(rounds,scope,now=Sys.time()) {
      !is.data.frame(matches$rows))return(list())
   games <- matches$rows
   phase <- tolower(games$status)
-  pending <- phase %in% c('p','pending','scheduled','')
+  scheduled <- phase %in% lineup_pending_statuses
+  pending <- scheduled | phase==''
   suspended <- phase %in% c('postponed','suspended','cancelled','canceled','abandoned')
   final <- phase=='f'
   minute <- suppressWarnings(as.numeric(games$minute %||% rep('',nrow(games))))
   live <- phase %in% c('live','first half','second half','half time','half-time','extra time','running','started') |
-    (!phase %in% c('p','pending','scheduled') & is.finite(minute) & minute>0)
+    (!scheduled & is.finite(minute) & minute>0)
   live <- live & !suspended & !final
   candidates <- intersect(games$round_id[live|final],
     rounds$round_id[!(rounds$is_finished %||% rep(FALSE,nrow(rounds))) %in% TRUE |
@@ -404,7 +408,7 @@ lineup_fixture_result <- function(row, observed_at, detail=NULL) {
     phase <- tolower(mvp_text(status))
     playing <- phase %in% c('first half','second half','half time','half-time','extra time','live')
     if(!final){
-      if(phase %in% c('p','pending','scheduled','postponed') ||
+      if(phase %in% lineup_pending_statuses || phase=='postponed' ||
          (!playing && !isTRUE(fm_number(minute)>0)) ||
          isTRUE(fm_time(row$kickoff)>fm_time(stamp)))return(NULL)
     }

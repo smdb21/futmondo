@@ -28,6 +28,21 @@ records[[2]]$matches[[1]]$h$score <- records[[2]]$matches[[1]]$a$score <- 0
 games <- league_fixture_matches(records)
 attr(rounds,'fixture_calendar') <- list(matches=games,scope=ctx[c('account_id','championship_id','competition_id','season')],
   status='ok',observed_at=now-60,valid_until=as.numeric(now)+300)
+# Replay the two December fixtures and the later installment of round 23.
+reported_at <- fm_time('2026-12-02T20:10:00Z')
+split_games <- list(make_game('first',fm_time('2026-12-02T18:00:00Z'),'F'),
+  make_game('second',fm_time('2026-12-02T20:30:00Z'),'Not Started'),
+  make_game('later',fm_time('2027-02-07T16:00:00Z'),''))
+split_games[[1]]$info$min <- 90L
+split_games[[2]]$info$min <- 0L
+split_round <- data.frame(round_id='split',round_number=23L,is_finished=FALSE)
+attr(split_round,'fixture_calendar') <- list(scope=ctx,status='ok',observed_at=fm_time('2026-12-02T20:06:14Z'),
+  matches=league_fixture_matches(list(list(id='split',matches=split_games))))
+group <- lineup_current_groups(split_round,ctx,reported_at)$split
+stopifnot(identical(group$match_ids,c('first','second')),group$group==1L,group$groups==2L,
+  group$changes_at==as.numeric(fm_time('2026-12-02T20:30:00Z')))
+attr(split_round,'fixture_calendar')$matches$rows$status[1] <- 'Not Started'
+stopifnot(!length(lineup_current_groups(split_round,ctx,reported_at)))
 played <- function(side,i){
   list(p=list(`_id`=paste0(side,i),name=paste(side,i),role='delantero'),
     s=list(st=if(i<=11)'st'else'bc',pos=if(i<=11)i else 0L,role='centrocampista',data=list(mins_played=if(i==12L)0L else 90L,goals=0L,
@@ -54,6 +69,8 @@ stopifnot(is.null(lineup_fixture_result(zero,now)))
 zero$status <- 'First Half'
 stopifnot(lineup_fixture_result(zero,now)$score=='0 – 0')
 zero$status <- 'scheduled';zero$minute <- '5'
+stopifnot(is.null(lineup_fixture_result(zero,now)))
+zero$status <- 'Not Started'
 stopifnot(is.null(lineup_fixture_result(zero,now)))
 zero$status <- 'F';zero$minute <- ''
 stopifnot(lineup_fixture_result(zero,now)$final,lineup_fixture_result(zero,now)$score=='0 – 0')
@@ -223,7 +240,8 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   attr(revised,'fixture_calendar')$matches$rows<-rows
   current_calendar(revised);settle(session)
   stopifnot(is.null(live_round()),is.null(match_pick()),is.null(output$fixtures),
-    grepl('No round is confirmed in progress',output$current_round$html))
+    grepl('No round is confirmed in progress',output$current_round$html),
+    grepl('role="status"',output$current_round$html,fixed=TRUE))
   # The rescheduled match still belongs to the original fantasy round.
   rows$kickoff[rows$match_id=='final']<-stamp(now-30*86400)
   rows$kickoff[rows$match_id=='live']<-stamp(now+600)
@@ -252,8 +270,10 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   between<-revised
   attr(between,'fixture_calendar')$matches$rows$kickoff[rows$match_id=='final']<-stamp(now-86400)
   attr(between,'fixture_calendar')$matches$rows$kickoff[rows$match_id=='live']<-stamp(now+86400)
-  attr(between,'fixture_calendar')$matches$rows$status[rows$match_id=='live']<-'scheduled'
   attr(between,'fixture_calendar')$matches$rows$kickoff[other]<-stamp(now+5*86400)
+  attr(between,'fixture_calendar')$matches$rows$status[rows$match_id=='live']<-'Not Started'
+  current_calendar(between);settle(session)
+  stopifnot(identical(live_round()$id,'started'),grepl('data-match-id="live"',output$fixtures$html,fixed=TRUE))
   stopifnot(isTRUE(lineup_current_groups(between,ctx,now)$started$groups==1L),
     !length(lineup_current_groups(between,utils::modifyList(ctx,list(championship_id='other')),now)))
   rows$status[rows$match_id=='live']<-'F'

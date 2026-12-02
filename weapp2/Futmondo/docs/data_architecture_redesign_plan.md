@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Current lineup between matches · 2026-12-02
+
+Corrected the current-round selector for Futmondo’s `Not Started` fixture status and kept idle-round feedback visible on the tab. A replay of the December 2 calendar and local phone and desktop checks passed. [Verification](data_review_results.md#current-lineup-between-matches--2026-12-02)
+
 ## Desktop Games sidebar · 2026-12-02
 
 Implemented and verified the desktop sidebar hierarchy using the existing Games parent in the page registry. [Verification](data_review_results.md#desktop-games-sidebar--2026-12-02)

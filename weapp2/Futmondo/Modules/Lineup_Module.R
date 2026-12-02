@@ -150,7 +150,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     })
     output$current_round <- shiny::renderUI({
       rounds <- live_rounds()
-      if(!length(rounds))return(fm_info(fm_msg("ui.no_round_is_confirmed_in_progress")))
+      if(!length(rounds))return(fm_info(fm_msg("ui.no_round_is_confirmed_in_progress"),inline=TRUE))
       label <- function(r)if(r$groups>1L)fm_msg("lineup.current_group",round=r$number,group=r$group,groups=r$groups) else
         fm_msg("home.round",round=r$number)
       if(length(rounds)==1L)return(shiny::h3(label(rounds[[1L]])))

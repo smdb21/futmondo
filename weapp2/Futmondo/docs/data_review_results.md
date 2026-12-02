@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Current lineup between matches · 2026-12-02
+
+Read-only inspection of the 20:06 UTC persisted calendar found one finished round 23 fixture, one marked `Not Started` for 20:30 UTC and eight scheduled for February. Replaying the 38 rounds and 380 fixtures at 20:10 UTC with synthetic identifiers reproduced the empty selector on the previous revision. The corrected selector returned round 23 and both December fixtures. Seven local runs took a median of 21 ms. The app reuses the persisted calendar, the existing kickoff timer and the existing round-lineup read. The mapping adds no new acquisition, polling, storage or per-session history.
+
+The match-details and worker-discovery tests passed. The substitution fixture verified pre-kickoff eligibility, kickoff locks and manual confirmation. Offline Chromium rendered the pitch at 390 and 1440 px between a finished match and a `Not Started` match. A separate check at both widths switched an idle round between English and Spanish and verified the message stayed visible after leaving and reopening the tab. The offline Shiny lifecycle passed 14 checks and 10 tabs. Authenticated production rendering after rollout was not verified.
+
 ## Desktop Games sidebar · 2026-12-02
 
 Offline Chromium checked the expanded sidebar at 768, 1024 and 1440 px. All three game icons sat 22 px farther in than Games. Admin aligned with Games. Keyboard activation opened the directory and each game with a single active link. The Spanish game labels fit the sidebar and referenced the translated parent label. The collapsed desktop rail and the 320 px phone drawer kept their existing icon alignment. The game tile navigation checks passed at all four widths. The offline Shiny lifecycle passed 14 checks and 10 tabs.

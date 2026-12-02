@@ -47,7 +47,7 @@ known <- list(strategy="4-5-1",status="running",
 known$bench$players[[1]]$locked <- TRUE
 known_rows <- data.frame(match_id=c("celta-fixture","barcelona-atletico"),
   home_id=c("celta","barcelona"),away_id=c("opponent","atletico"),
-  kickoff=c("2027-02-07T17:00:00Z","2026-12-02T20:30:00Z"),status="P")
+  kickoff=c("2027-02-07T17:00:00Z","2026-12-02T20:30:00Z"),status=c("P","Not Started"))
 known_options <- live_sub_options(known,known_rows,known_now)
 known_pair <- live_sub_pair(known_options,2L,1L)
 stopifnot(identical(known_pair$outPlayer,list(index=1L,id="Ilaix")),
@@ -157,7 +157,8 @@ if("--browser" %in% commandArgs(TRUE)){
   # Current-round selection requires scoped calendar context and observed play.
   remember_league_context(c(ctx[c("account_id","championship_id","competition_id","season","scoring_version")],
     list(observed_at=stamp(clock),expires_at=stamp(clock+3600),complete=TRUE,payload=list())))
-  matches$matches[[3]] <- list(id="fixture3",status="live",date=stamp(clock-60),
+  matches$matches[[1]]$status <- matches$matches[[2]]$status <- "Not Started"
+  matches$matches[[3]] <- list(id="fixture3",status="F",date=stamp(clock-60),
     homeTeam=list(id="three"),awayTeam=list(id="four"))
   matches$matches[[4]] <- list(id="fixture4",status="?",date=stamp(clock+7200),
     homeTeam=list(id="unknown"),awayTeam=list(id="five"))
