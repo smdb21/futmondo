@@ -140,23 +140,32 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     page_active <- is_module_active
     live_active <- shiny::reactive(isTRUE(page_active()) && identical(input$view,"current"))
     is_module_active <- shiny::reactive(isTRUE(page_active()) && !identical(input$view,"current"))
-    live_rounds <- shiny::reactive({shiny::req(live_active()); live_sub_rounds(round_catalog())})
+    live_rounds <- shiny::reactive({
+      shiny::req(live_active(),identity())
+      now <- Sys.time()
+      groups <- lineup_current_groups(round_catalog(),fixture_scope(),now)
+      deadlines <- unlist(lapply(groups,'[[','changes_at'),use.names=FALSE)
+      if(length(deadlines))shiny::invalidateLater(min(.Machine$integer.max,ceiling((min(deadlines)-as.numeric(now))*1000)+1),session)
+      groups
+    })
     output$current_round <- shiny::renderUI({
       rounds <- live_rounds()
-      if(!nrow(rounds))return(fm_info(fm_msg("ui.no_round_is_confirmed_in_progress")))
-      if(nrow(rounds)==1L)return(shiny::h3(paste("Round",rounds$round_number[1L])))
+      if(!length(rounds))return(fm_info(fm_msg("ui.no_round_is_confirmed_in_progress")))
+      label <- function(r)if(r$groups>1L)fm_msg("lineup.current_group",round=r$number,group=r$group,groups=r$groups) else
+        fm_msg("home.round",round=r$number)
+      if(length(rounds)==1L)return(shiny::h3(label(rounds[[1L]])))
       previous <- shiny::isolate(input$live_round)
-      shiny::selectInput(session$ns("live_round"),fm_msg("ui.round_in_progress"),
-        setNames(rounds$round_id,paste("Round",rounds$round_number)),
-        selected=if(isTRUE(previous %in% rounds$round_id))previous else rounds$round_id[1L])
+      shiny::radioButtons(session$ns("live_round"),fm_msg("ui.round_in_progress"),
+        choiceNames=unname(lapply(rounds,label)),choiceValues=names(rounds),inline=TRUE,
+        selected=if(isTRUE(previous %in% names(rounds)))previous else names(rounds)[1L])
     })
-    live_round <- shiny::reactive({
+    current_group <- shiny::reactive({
       rounds <- live_rounds()
-      if(!nrow(rounds))return(NULL)
-      i <- if(nrow(rounds)==1L)1L else match(input$live_round %||% "",rounds$round_id)
-      if(is.na(i))return(NULL)
-      list(id=rounds$round_id[i],number=rounds$round_number[i])
+      if(!length(rounds))return(NULL)
+      selected <- input$live_round
+      if(isTRUE(selected %in% names(rounds)))rounds[[selected]] else rounds[[1L]]
     })
+    live_round <- shiny::reactive(current_group()[c('id','number')])
 
     # Resolve the login preference even while the Lineup tab is hidden.
     if(!is.null(coach_source)){
@@ -732,7 +741,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(page_active(),identity())
       rounds<-round_catalog()
       refs<-if(live_active()){
-        round<-live_round()
+        round<-current_group()
         if(is.null(round))return(list())
         list(current=round)
       }else calendar_targets()$fixtures
@@ -743,7 +752,11 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       }
       scope<-fixture_scope()
       clubs<-fixture_clubs_read(login=login_token(),championship_id=championship_id())
-      lapply(refs,function(ref)list(ref=ref,view=lineup_fixture_view(rounds,ref,scope,clubs_state=clubs)))
+      lapply(refs,function(ref){
+        view<-lineup_fixture_view(rounds,ref,scope,clubs_state=clubs)
+        if(!is.null(ref$match_ids))view$rows<-view$rows[view$rows$match_id %in% ref$match_ids,,drop=FALSE]
+        list(ref=ref,view=view)
+      })
     })
     output$fixtures<-shiny::renderUI({
       views<-fixture_views()
@@ -757,7 +770,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       }
       section<-function(entry,label){
         ref<-entry$ref;view<-entry$view
-        split <- !is.null(ref$group) && nrow(view$rows)>0L
+        split <- !live_active() && !is.null(ref$group) && nrow(view$rows)>0L
         shiny::tags$section(class='fm-lineup-fixtures',`aria-label`=label,
           shiny::h3(if(is.null(ref))fm_known_message(label) else paste0(label,' · Round ',ref$number)),
           if(split)shiny::p(class='fm-lineup-fixtures-note',
@@ -800,7 +813,9 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(!is.null(views$latest))section(views$latest,if(isTRUE(views$latest$ref$historical))'Past results' else 'Latest started round'))
     })
     visible_matches<-shiny::reactive({
-      dplyr::bind_rows(lapply(fixture_views(),function(entry){
+      views<-fixture_views()
+      if(!length(views))return(league_fixture_empty())
+      dplyr::bind_rows(lapply(views,function(entry){
         rows<-entry$view$rows
         if(nrow(rows)){
           rows$round_number<-entry$ref$number
@@ -834,10 +849,14 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::removeModal()
     }
     shiny::observeEvent(input$match_close,if(!is.null(match_pick()))close_match())
+    current_group_has_match<-function(row){
+      group<-current_group()
+      identical(group$id,row$round_id) && row$match_id %in% group$match_ids
+    }
     shiny::observe({
       pick<-match_pick()
       if(!is.null(pick)&&(!isTRUE(page_active())||!identical(pick$identity,identity())||
-        !identical(pick$current,live_active())||(pick$current&&!identical(pick$row$round_id,live_round()$id))))close_match()
+        !identical(pick$current,live_active())||(pick$current&&!current_group_has_match(pick$row))))close_match()
     })
     match_detail<-shiny::reactive({
       pick<-match_pick()
@@ -857,7 +876,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       sequence<-pick$sequence
       current_check<-function()!closed && shiny::isolate(
         identical(match_pick()$sequence,sequence)&&identical(identity(),pick$identity)&&isTRUE(page_active())&&
-        identical(live_active(),pick$current)&&(!pick$current||identical(live_round()$id,row$round_id)))
+        identical(live_active(),pick$current)&&(!pick$current||current_group_has_match(row)))
       show<-function(detail){
         if(!current_check()||identical(shiny::isolate(checked_match()),detail))return()
         checked_match(detail)

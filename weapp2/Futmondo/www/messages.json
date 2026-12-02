@@ -1882,6 +1882,10 @@
     "en": "No published round history",
     "es-ES": "No hay historial de jornadas publicado"
   },
+  "lineup.current_group": {
+    "en": "Round {round} · Fixture group {group} of {groups}",
+    "es-ES": "Jornada {round} · Grupo de partidos {group} de {groups}"
+  },
   "ui.no_round_is_confirmed_in_progress": {
     "en": "No round is confirmed in progress.",
     "es-ES": "No se ha confirmado que haya una jornada en juego."

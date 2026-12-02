@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Current round and postponed fixtures · 2026-12-02
+
+Lineup follows the active fixture group through breaks and resumed play. The existing persisted calendar supplies the dates and match statuses. [Verification](data_review_results.md#current-round-and-postponed-fixtures--2026-12-02)
+
 ## Scheduled lineup notice · 2026-12-02
 
 The upcoming lineup editor shows the saved schedule for its current opening window. A previous round’s saved plan no longer triggers a notice or a lineup reload. [Verification](data_review_results.md#scheduled-lineup-notice--2026-12-02)

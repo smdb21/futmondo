@@ -29,6 +29,56 @@ lineup_match_rounds <- function(rounds, now=Sys.time()) {
   result
 }
 
+# Current round follows play within a fixture group. The official round ID
+# still identifies the full fantasy pitch and its substitution preflight.
+lineup_current_groups <- function(rounds,scope,now=Sys.time()) {
+  calendar <- attr(rounds,'fixture_calendar',exact=TRUE)
+  matches <- calendar$matches
+  if(!is.data.frame(rounds)||!identical(calendar$status,'ok')||
+     !all(vapply(c('account_id','championship_id','competition_id','season'),function(k)
+       !is.null(scope[[k]]) && identical(calendar$scope[[k]],scope[[k]]),logical(1)))||
+     !is.data.frame(matches$rows))return(list())
+  games <- matches$rows
+  phase <- tolower(games$status)
+  pending <- phase %in% c('p','pending','scheduled','')
+  suspended <- phase %in% c('postponed','suspended','cancelled','canceled','abandoned')
+  final <- phase=='f'
+  minute <- suppressWarnings(as.numeric(games$minute %||% rep('',nrow(games))))
+  live <- phase %in% c('live','first half','second half','half time','half-time','extra time','running','started') |
+    (!phase %in% c('p','pending','scheduled') & is.finite(minute) & minute>0)
+  live <- live & !suspended & !final
+  candidates <- intersect(games$round_id[live|final],
+    rounds$round_id[!(rounds$is_finished %||% rep(FALSE,nrow(rounds))) %in% TRUE |
+      (rounds$partially_played %||% rep(FALSE,nrow(rounds))) %in% TRUE])
+  candidates <- intersect(candidates,games$round_id[(live|pending) & nzchar(games$kickoff)])
+  rows <- which(games$round_id %in% candidates & nzchar(games$kickoff) & !suspended)
+  if(!length(rows)||!league_fixture_matches_valid(matches))return(list())
+  observed <- fm_time(calendar$observed_at)
+  if(length(observed)!=1L || is.na(observed) || observed>now)return(list())
+  dates <- as.numeric(fm_time(games$kickoff[rows]))
+  ids <- games$round_id[rows]
+  windows <- attr(rounds,'fixture_windows',exact=TRUE)
+  if(is.null(windows))windows <- lineup_fixture_windows(rounds,matches)
+  groups <- league_fixture_date_groups(split(dates,ids),
+    tapply(as.numeric(windows$begin),windows$round_id,min),
+    tapply(as.numeric(windows$end),windows$round_id,max),max_gap=7*86400)
+  result <- list()
+  started <- groups[groups$begin<=now,,drop=FALSE]
+  groups <- started[order(started$begin,decreasing=TRUE),,drop=FALSE]
+  for(i in which(!duplicated(groups$round_id))){
+    group <- groups[i,,drop=FALSE]
+    inside <- ids==group$round_id & dates>=as.numeric(group$begin) & dates<=as.numeric(group$end)
+    played <- inside & dates<=as.numeric(observed)
+    underway <- any(played & live[rows])
+    remaining <- inside & pending[rows] & dates>as.numeric(now)
+    if(!underway && !(any(played & final[rows]) && any(remaining)))next
+    result[[group$round_id]] <- list(id=group$round_id,number=rounds$round_number[match(group$round_id,rounds$round_id)],
+      starts_at=group$begin,ends_at=group$end,group=group$index,groups=group$groups,
+      changes_at=if(!underway && any(remaining))max(dates[remaining]),match_ids=games$match_id[rows[inside]])
+  }
+  result
+}
+
 # A first fixture supplies a cutoff for a local draft between editable rounds.
 # Reuse the fixture view to validate the stored dates and league scope.
 lineup_fixture_draft_round <- function(rounds,ref,scope,now=Sys.time()) {

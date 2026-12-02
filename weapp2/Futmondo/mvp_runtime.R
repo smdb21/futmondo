@@ -250,16 +250,15 @@ lineup_active_target <- function(active, championship_id, user_team_id, now=Sys.
 
 # A split is observable when a whole other round fits between two kickoffs
 # of this round. Keep the original fixture and round IDs throughout.
-league_fixture_date_groups <- function(times) {
+league_fixture_date_groups <- function(times,first=vapply(times,min,numeric(1)),
+    last=vapply(times,max,numeric(1)),max_gap=Inf) {
   empty <- data.frame(round_id=character(),begin=as.POSIXct(character(),tz='UTC'),
     end=as.POSIXct(character(),tz='UTC'),index=integer(),groups=integer())
   if(!length(times))return(empty)
-  first <- vapply(times,min,numeric(1))
-  last <- vapply(times,max,numeric(1))
   dplyr::bind_rows(lapply(names(times),function(id){
     dates <- sort(unique(times[[id]]))
     cuts <- vapply(seq_len(length(dates)-1L),function(i)
-      any(first>dates[i] & last<dates[i+1L]),logical(1))
+      dates[i+1L]-dates[i]>=max_gap || any(first>dates[i] & last<dates[i+1L]),logical(1))
     start <- c(1L,which(cuts)+1L)
     stop <- c(which(cuts),length(dates))
     data.frame(round_id=id,begin=fm_time(dates[start]),end=fm_time(dates[stop]),

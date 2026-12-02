@@ -183,8 +183,9 @@ lineup_fetch_bundle <- function(...)promises::promise_resolve(list(version=1L,ro
   source=list(wire=list(strategy='4-4-2',players=list()),locked=list()),
   observed_at=stamp(now),expires_at=stamp(now+60)))
 settle <- function(session)for(i in 1:25){later::run_now(0);session$flushReact()}
+current_calendar <- shiny::reactiveVal(rounds)
 shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_token=function()auth,
-  championship_id=function()'league',user_team_id=function()'team',round_catalog=function()rounds,
+  championship_id=function()'league',user_team_id=function()'team',round_catalog=current_calendar,
   clause_transfers_source=function()list(outgoing_status='ok',outgoing_records=outgoing_clause_empty())),{
   settle(session);before<-draft();stopifnot(!length(history_choices()))
   cards<-xml2::read_html(output$fixtures$html)
@@ -213,8 +214,53 @@ shiny::testServer(lineup_Server,args=list(is_module_active=function()TRUE,login_
   stopifnot(grepl('Finished',output$match_header$html),db_match_requests==1L)
   session$setInputs(live_round='future');settle(session)
   html<-output$fixtures$html
-  stopifnot(is.null(match_pick()),grepl('Current-round matches · Round 14',html),
-    grepl('future-id',html),!grepl('data-match-id="final"',html,fixed=TRUE),source_requests==0L)
+  stopifnot(live_round()$id=='started',grepl('Current-round matches · Round 13',html),
+    !grepl('future-id',html),source_requests==0L)
+  revised<-rounds
+  rows<-attr(revised,'fixture_calendar')$matches$rows
+  rows$status[rows$match_id=='live']<-'suspended'
+  revised$partially_played[1]<-TRUE
+  attr(revised,'fixture_calendar')$matches$rows<-rows
+  current_calendar(revised);settle(session)
+  stopifnot(is.null(live_round()),is.null(match_pick()),is.null(output$fixtures),
+    grepl('No round is confirmed in progress',output$current_round$html))
+  # The rescheduled match still belongs to the original fantasy round.
+  rows$kickoff[rows$match_id=='final']<-stamp(now-30*86400)
+  rows$kickoff[rows$match_id=='live']<-stamp(now+600)
+  rows$status[rows$match_id=='live']<-'scheduled'
+  attr(revised,'fixture_calendar')$matches$rows<-rows
+  current_calendar(revised);settle(session)
+  stopifnot(is.null(live_round()))
+  now <<- now+601
+  stopifnot(!length(lineup_current_groups(revised,ctx,now)))
+  rows$status[rows$match_id=='live']<-'First Half'
+  attr(revised,'fixture_calendar')$matches$rows<-rows
+  stopifnot(!length(lineup_current_groups(revised,ctx,now)))
+  attr(revised,'fixture_calendar')$observed_at<-now
+  current_calendar(revised);settle(session)
+  stopifnot(live_round()$id=='started',grepl('Fixture group 2 of 2',output$current_round$html),
+    grepl('data-match-id="live"',output$fixtures$html),!grepl('data-match-id="final"',output$fixtures$html),
+    fm_message_text('lineup.current_group',list(round=13,group=2,groups=2),'es-ES')=='Jornada 13 · Grupo de partidos 2 de 2')
+  overlap<-revised
+  other<-which(rows$match_id=='future-id')
+  attr(overlap,'fixture_calendar')$matches$rows$kickoff[other]<-stamp(now-60)
+  attr(overlap,'fixture_calendar')$matches$rows$status[other]<-'live'
+  current_calendar(overlap);settle(session)
+  stopifnot(length(live_rounds())==2L,live_round()$id=='future',grepl('type="radio"',output$current_round$html))
+  session$setInputs(live_round='started');settle(session)
+  stopifnot(live_round()$id=='started',!grepl('future-id',output$fixtures$html))
+  between<-revised
+  attr(between,'fixture_calendar')$matches$rows$kickoff[rows$match_id=='final']<-stamp(now-86400)
+  attr(between,'fixture_calendar')$matches$rows$kickoff[rows$match_id=='live']<-stamp(now+86400)
+  attr(between,'fixture_calendar')$matches$rows$status[rows$match_id=='live']<-'scheduled'
+  attr(between,'fixture_calendar')$matches$rows$kickoff[other]<-stamp(now+5*86400)
+  stopifnot(isTRUE(lineup_current_groups(between,ctx,now)$started$groups==1L),
+    !length(lineup_current_groups(between,utils::modifyList(ctx,list(championship_id='other')),now)))
+  rows$status[rows$match_id=='live']<-'F'
+  attr(revised,'fixture_calendar')$matches$rows<-rows
+  current_calendar(revised);settle(session)
+  stopifnot(is.null(live_round()),is.null(output$fixtures),source_requests==0L)
+  now <<- now-601
 })
 cat('PASS worker fallback restores durable observations and reuses the rolling sheet across cards\n')
 

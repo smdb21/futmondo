@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Current round and postponed fixtures · 2026-12-02
+
+The December 2 LaLiga calendar saved at 13:40 UTC contained nine final Round 8 matches and one suspended match still dated October 10. Replaying that observation returned Round 8 with the previous selector and no current group with the corrected selector. In a separate simulation, changing the first December 2 Round 23 fixture to first-half play selected the two December games and excluded all eight February games.
+
+The offline Lineup test exercised the idle interval, a published reschedule before play, the resumed group, its final whistle, simultaneous matchdays, and an ordinary overnight gap. It checked the rendered match list and original pitch identity. The populated group label switched between English and Spanish in the language client. The fixture, Home, substitution and message catalogue checks passed. The offline Shiny lifecycle passed 14 checks and 10 tabs. The selector made no source requests. Eight runs on the stored 38-round, 380-match calendar took a median of 0.5 ms while idle and 22 ms for the simulated active group. The active view reuses calendar publications and wakes once when a pending group's last scheduled kickoff is due. Signed-in production rendering remains unverified.
+
 ## Scheduled lineup notice · 2026-12-02
 
 A read-only production check found two plans with a November 25 submission time and November 27 kickoff. One had been replaced, and the team's status read returned its saved replacement after kickoff. The offline Lineup fixture reproduced that response. Opening the editor made one normal lineup read, with zero additional reads for the historical stage and zero submissions. It also checked a different kickoff for the same round, another team, a current plan waiting for ownership, a current saved result, a reopened round and a closed window. The editor reuses the existing calendar timer and status poll. The scheduling and offline Shiny lifecycle suites passed. Signed-in production rendering was not tested.
