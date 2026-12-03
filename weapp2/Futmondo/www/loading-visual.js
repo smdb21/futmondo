@@ -63,30 +63,46 @@
   var circle = [];
   for (var c = 0; c <= 48; c++) circle.push([210 + 36 * Math.cos(c * tau / 48), 140 + 36 * Math.sin(c * tau / 48)]);
   paths.push(circle);
-  // Three stepped concrete terraces with timber benches and a central aisle.
+  // Fixed geometry on the far touchline. Batch each row's seats by kit color.
+  var standLeft = 106, standRight = 314, roofRear = 5, roofFront = 19, roofHeight = 32;
   var terraceFaces = [];
-  for (var row = 2; row >= 0; row--) {
-    var front = 30-5*row, rear = front-5, level = 3+3*row;
-    terraceFaces.push({tone:'#847e72', points:[[145,front,level-3],[275,front,level-3],[275,front,level],[145,front,level]]},
-      {tone:'#c5bba6', points:[[145,front,level],[275,front,level],[275,rear,level],[145,rear,level]]});
-    for (var bench = 0; bench < 2; bench++) {
-      var benchLeft = bench ? 214 : 148, benchRight = bench ? 272 : 206;
-      terraceFaces.push({tone:'#a95938', points:[[benchLeft,front-1,level+.5],[benchRight,front-1,level+.5],
-        [benchRight,rear+1,level+.5],[benchLeft,rear+1,level+.5]]});
+  function standPanel(tone, points) { terraceFaces.push({tone:tone, points:points}); }
+  function seatBlock(left, right, front, level, accent) {
+    standPanel('#67757b', [[left,front,level-4],[right,front,level-4],[right,front,level],[left,front,level]]);
+    standPanel('#aebbb9', [[left,front,level],[right,front,level],[right,front-5,level],[left,front-5,level]]);
+    var seats = [];
+    for (var x = left+2; x+5 < right; x += 7) {
+      seats.push([x,front-.7,level+.5],[x+5,front-.7,level+.5],
+        [x+5,front-4,level+1.4],[x,front-4,level+1.4]);
     }
+    standPanel(accent ? 'homeStripe' : 'homeBase', seats);
   }
-  // A short corrugated canopy shelters the left seating block.
-  for (var postX of [148,204]) {
-    for (var postY of [16,29]) {
-      terraceFaces.push({tone:'#697570', points:[[postX,postY,0],[postX+1.4,postY,0],
-        [postX+1.4,postY,22],[postX,postY,22]]});
-    }
+  // The upper deck bridges the passage. The lower blocks leave its mouth open.
+  for (var row = 3; row >= 0; row--) {
+    var upper = row >= 2, front = (upper ? 29 : 32)-5*row;
+    var level = 4+4*row+(upper ? 3 : 0);
+    seatBlock(standLeft, upper ? 210 : 198, front, level, row % 2);
+    seatBlock(upper ? 210 : 222, standRight, front, level, row % 2);
   }
-  terraceFaces.push({tone:'#788d88', points:[[143,13,24],[209,13,24],[209,32,22],[143,32,22]]},
-    {tone:'#51675f', points:[[143,32,22],[209,32,22],[209,32,20],[143,32,20]]});
-  for (var seamX = 151; seamX < 209; seamX += 12) {
-    terraceFaces.push({tone:'#9baba3', points:[[seamX,13,24],[seamX+1,13,24],
-      [seamX+1,32,22],[seamX,32,22]]});
+  // Recessed portal with a dark interior, side reveals and a walkway to the turf.
+  standPanel('#839397', [[198,34,0],[222,34,0],[222,20,0],[198,20,0]]);
+  standPanel('#243239', [[198,25,0],[222,25,0],[222,25,10],[198,25,10]]);
+  standPanel('#536269', [[198,30,0],[201,25,0],[201,25,9],[198,30,9]]);
+  standPanel('#67757b', [[219,25,0],[222,30,0],[222,30,9],[219,25,9]]);
+  standPanel('#bac5c3', [[196,30,10],[224,30,10],[224,19,11],[196,19,11]]);
+  standPanel('#73848a', [[196,30,8.5],[224,30,8.5],[224,30,10],[196,30,10]]);
+  // A cantilevered roof covers only the upper rows. Slim uprights frame its bays.
+  for (var postX of [standLeft+2,158,210,262,standRight-3]) {
+    standPanel('#647981', [[postX,roofRear+2,0],[postX+1.5,roofRear+2,0],
+      [postX+1.5,roofRear+2,roofHeight],[postX,roofRear+2,roofHeight]]);
+  }
+  standPanel('#8da3a8', [[standLeft-2,roofRear,roofHeight],[standRight+2,roofRear,roofHeight],
+    [standRight+2,roofFront,roofHeight-2],[standLeft-2,roofFront,roofHeight-2]]);
+  standPanel('#536970', [[standLeft-2,roofFront,roofHeight-4],[standRight+2,roofFront,roofHeight-4],
+    [standRight+2,roofFront,roofHeight-2],[standLeft-2,roofFront,roofHeight-2]]);
+  for (var seamX = standLeft+14; seamX < standRight; seamX += 24) {
+    standPanel('#b3c2c4', [[seamX,roofRear,roofHeight],[seamX+1,roofRear,roofHeight],
+      [seamX+1,roofFront,roofHeight-2],[seamX,roofFront,roofHeight-2]]);
   }
   var formation = [[.06,.5],[.22,.15],[.25,.38],[.25,.62],[.22,.85],[.44,.22],[.41,.5],[.44,.78],[.64,.18],[.72,.5],[.64,.82]];
   var actors = [];
@@ -151,8 +167,8 @@
         top = Math.min(top,camera.py+3); bottom = Math.max(bottom,camera.py+3);
       }
       // Include the back corners of the highest terrace on short screens.
-      for (var end = 145; end <= 275; end += 130) {
-        project(camera,end,13,24*turn);
+      for (var end of [standLeft-2,standRight+2]) {
+        project(camera,end,roofRear,roofHeight*turn);
         top = Math.min(top,camera.py-1);
       }
       if (!pass) camera.zoom *= Math.min(1,(instance.height-16*turn)/(bottom-top));
@@ -205,6 +221,8 @@
     var mode = palette.light ? 1 : 0;
     palette.teams = selectedClubs.map(function (club) { return club.base[mode]; });
     palette.stripes = selectedClubs.map(function (club) { return club.stripe ? club.stripe[mode] : null; });
+    root.style.setProperty('--fm-stand-base',palette.teams[0]);
+    root.style.setProperty('--fm-stand-stripe',palette.stripes[0] || palette.teams[0]);
     palette.whiteEdge = palette.light ? '#657286' : '#a5afbf';
     palette.edges = selectedClubs.map(function (club) {
       return club.family === 'white' ? palette.whiteEdge : palette.light && club.edge || null;
@@ -278,9 +296,10 @@
       for (var i = 0; i < panel.points.length; i++) {
         var p = panel.points[i], x = p[0], y = p[1];
         if (camera) { project(camera,x,y,p[2]*camera.turn); x = camera.px; y = camera.py; }
-        if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+        if (i % 4 === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
       }
-      ctx.fillStyle = panel.tone;
+      ctx.fillStyle = panel.tone === 'homeBase' ? palette.teams[0] :
+        panel.tone === 'homeStripe' ? palette.stripes[0] || palette.teams[0] : panel.tone;
       ctx.fill();
     }
   }

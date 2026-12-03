@@ -247,6 +247,27 @@ function checkGeometry(phases) {
   assert.equal(feet.length, 22, 'Every raised player retains one ground anchor');
   for (let i = 0; i < 22; i++) assert.ok(heads[i][1] < feet[i][1] - 4, 'A player head rises visibly above its ground anchor');
 }
+function checkStand(geometry, colors) {
+  const seats = geometry.filter(mark => mark.kind === 'fill' && mark.path.filter(p => p.op === 'moveTo').length > 1 &&
+    mark.path.every((p, i) => p.op === (i%4 === 0 ? 'moveTo' : 'lineTo')));
+  assert.equal(seats.length, 8, 'Four seat rows have two seating blocks each');
+  const roof = geometry.find(mark => mark.color === '#8da3a8');
+  const tunnel = geometry.find(mark => mark.color === '#243239');
+  const walk = geometry.find(mark => mark.color === '#839397');
+  const bounds = (mark, axis) => mark.path.map(p => p.args[axis]);
+  const roofFront = Math.max(...bounds(roof,1));
+  for (const [i, block] of seats.entries()) {
+    const ys = bounds(block,1), xs = bounds(block,0);
+    assert.ok(Math.min(...ys) > 0 && Math.max(...ys) < 36, 'All seats line the far touchline');
+    assert.ok(i < 4 ? Math.max(...ys) <= roofFront : Math.min(...ys) > roofFront,
+      'Only the upper two rows sit under the roof');
+    assert.equal(block.color, Math.floor(i/2)%2 ? colors[0] : colors.stripes[0] || colors[0]);
+    if (i >= 4) assert.ok(Math.max(...xs) < Math.min(...bounds(tunnel,0)) ||
+      Math.min(...xs) > Math.max(...bounds(tunnel,0)), 'The lower tier leaves an opening for the tunnel');
+  }
+  assert.ok(Math.max(...bounds(walk,1)) > Math.max(...seats.flatMap(mark => bounds(mark,1))),
+    'The tunnel walkway reaches past the first row');
+}
 function checkTeams(phases, teamColors) {
   assert.notEqual(teamColors[0], teamColors[1], 'The selected clubs have distinct primary colors');
   function countTeams(marks, expected, label) {
@@ -275,7 +296,7 @@ function checkTeams(phases, teamColors) {
   }
   const bodies = phases.rising.filter(mark => mark.kind === 'fill' && mark.alpha > 0.65 &&
     teamColors.includes(mark.color) && mark.path.length >= 8 &&
-    mark.path.every(command => command.op === 'moveTo' || command.op === 'lineTo'));
+    mark.path.slice(1).every(command => command.op === 'lineTo'));
   countTeams(bodies, 11, 'Solid foosball bodies');
   const sides = phases.rising.filter(mark => mark.kind === 'fill' && Math.abs(mark.alpha - 0.58) < 0.01 &&
     teamColors.includes(mark.color) && mark.path.length >= 8);
@@ -302,9 +323,7 @@ function checkTeams(phases, teamColors) {
     'Radar dots retain the club stripe or a neutral readable edge');
   }
   assert.equal(particleMarks(phases.pitch).length, 0, 'No particle dots along the opening field lines');
-  const benches = phases.pitch.filter(mark => mark.kind === 'fill' && mark.color === '#a95938');
-  assert.equal(benches.length, 6, 'Three rows of benches split by one aisle');
-  assert.ok(benches.every(mark => mark.path.every(p => p.args[1] < 36)), 'Stand is outside one touchline');
+  checkStand(phases.pitch, teamColors);
   const expectedParticles = particleMarks(phases.flock).length;
   assert.ok([180, 320].includes(expectedParticles), 'Flock retains the configured particle budget');
   for (const name of ['morph', 'flock', 'lateFlock'].filter(name => phases[name])) {
@@ -341,7 +360,7 @@ function checkGoalFacing(geometry, teamColors) {
   const lateral = lineIntersection(pitch[0], pitch[3], pitch[1], pitch[2]);
   const bodies = geometry.filter(mark => mark.kind === 'fill' && mark.alpha > 0.65 &&
     teamColors.includes(mark.color) && mark.path.length >= 8 &&
-    mark.path.every(command => command.op === 'moveTo' || command.op === 'lineTo'));
+    mark.path.slice(1).every(command => command.op === 'lineTo'));
   assert.equal(bodies.length, 22, 'Both teams retain eleven molded body fronts');
   for (const body of bodies) {
     // The known molded-shirt shoulders share height and depth. Their lateral
@@ -640,6 +659,7 @@ async function clubChecks(browser) {
     await page.goto(origin + '/?kits=' + seed);
     await waitDraw(page, 'fixture-hero');
     const colors = await readTeamColors(page);
+    checkStand(await captureGeometry(page), colors);
     assert.equal(colors.ids[0], catalog[i], 'Every catalog club can be selected on a new page load');
     await checkPairIdentity(page, colors.ids);
     assert.ok(await page.evaluate(() => typeof window.fixtureRestoreRandom === 'undefined' &&

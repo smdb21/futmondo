@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Welcome stadium grandstand · 2026-12-03
+
+Implemented the open lower deck, covered upper deck and central players’ tunnel in the shared welcome pitch. The seats follow the first club’s kit. [Rendering and performance checks](data_review_results.md#welcome-stadium-grandstand--2026-12-03)
+
 ## Provisional match points and club statistics · 2026-12-02
 
 Implemented and checked locally. The match dialog projects available custom score components during play and displays both clubs’ published totals from the same stored observation. [Capture and performance checks](data_review_results.md#provisional-match-points-and-club-statistics--2026-12-02)

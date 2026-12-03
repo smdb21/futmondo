@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Welcome stadium grandstand · 2026-12-03
+
+Offline Chromium checked the four seating rows on the far touchline across all ten seeded home kits, the upper roof footprint and the gap in the lower tier for the tunnel. A Barcelona capture confirmed the tunnel mouth is visible in the tilted view. The reduced-motion illustration retained the Barcelona shirt and stripe colors after switching between light and dark themes.
+
+The stand reuses one prebuilt geometry shared by all instances, with eight seat batches per visible stand. It adds no network requests, database work or animation timers. At 4× CPU throttling, 95th-percentile drawing time during the camera sequence was 3.2 ms at 1440 px and 3.4 ms at both 390 and 320 px. The compressed loading assets and R helper totalled 14,001 bytes. The offline Shiny lifecycle passed 14 checks and ten tabs. Verification used local fixtures.
+
 ## Provisional match points and club statistics · 2026-12-02
 
 An offline replay of the supplied Barcelona–Atlético half-time match through the parser, worker codec and Shiny dialog gave Koundé 2.1 and Koke 0 in the configured custom mode. Stats mode gave 1 and −5. The synthetic regression adds a later AS component and observes the custom score rise from 2.1 to 3.1. Missing media, an empty offside total, explicit red-card zeroes and an incomplete possession pair are covered. The existing acquisition suite verifies durable reuse, corrected observations and acknowledged writes.

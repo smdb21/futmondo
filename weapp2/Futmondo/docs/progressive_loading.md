@@ -38,9 +38,13 @@ player detection at 20.7, and the return to the pitch at 23.7. It uses the exist
 colors and compact-size stroke scaling; no models, textures or network assets
 are required. The extended loop never prolongs loading or changes readiness.
 
-The playing surface spans 344 × 208 scene units. Three terraced bench rows
-sit outside the far touchline, with a central aisle and a short corrugated roof
-over one seating block. The static illustration shows the same stand from above.
+The playing surface spans 344 × 208 scene units. A single grandstand runs along the far touchline.
+Its uncovered lower deck flanks a central players’ tunnel that opens towards the pitch.
+The upper deck crosses above the tunnel under a full-width ribbed roof. Both decks
+use the first club’s shirt and stripe colors, with a single color for plain kits.
+The renderer batches individual seats by row and block and includes the roof in
+the establishing camera view. The static illustration shows the stand from above
+and inherits the same club colors when reduced motion is enabled.
 All 22 figures use 80% of the original model scale, including their shoes,
 shadows and the particle positions used for the featured player’s dissolve.
 Ball size and receiving positions follow the same scale.
