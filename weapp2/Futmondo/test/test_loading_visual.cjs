@@ -264,6 +264,17 @@ function checkGeometry(phases) {
 }
 function checkStand(geometry, colors) {
   const rows = geometry.filter(mark => mark.color === '#283940');
+  const benches = geometry.filter(mark => mark.color === '#718187');
+  assert.equal(benches.length,2);
+  const field = pitchCorners(geometry), halfway = (field[2][0]+field[3][0])/2;
+  for (const [team,base] of benches.entries()) {
+    assert.ok(base.path.every(p => p.args[1] > field[2][1] && (team ? p.args[0] > halfway : p.args[0] < halfway)));
+    const i = geometry.indexOf(base), seats = geometry[i+1], canopy = geometry[i+2];
+    assert.equal(seats.color,colors[team]);
+    assert.equal(seats.path.length,8*2*4,'Each dugout has eight individual seats and backs');
+    assert.equal(canopy.color,'#b3cbd0');
+    assert.ok(canopy.alpha > 0 && canopy.alpha < base.alpha);
+  }
   const roofs = geometry.filter(mark => mark.color === '#8da3a8');
   const corners = pitchCorners(geometry), width = corners[1][0]-corners[0][0];
   const ys = mark => mark.path.map(p => p.args[1]);
@@ -616,9 +627,11 @@ async function fullscreenChecks(browser) {
     assert.equal(await page.locator('#fixture-hero .fm-loading-fallback').isVisible(), true,
       JSON.stringify(await page.locator('#fixture-hero').evaluate(node => ({ready: node.dataset.fmDrawing, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, visibility: getComputedStyle(node.querySelector('svg')).visibility, rect: node.getBoundingClientRect().toJSON()}))));
     const staticStand = await page.locator('#fixture-hero svg').evaluate(svg => ({
-      sectors: [...svg.querySelectorAll('[stroke^="var(--fm-stand"]')].map(group => getComputedStyle(group).stroke),
+      sectors: [...svg.querySelectorAll('g[stroke^="var(--fm-stand"]')].map(group => getComputedStyle(group).stroke),
+      benches: [...svg.querySelectorAll('[stroke-dasharray="4 1"] path')].map(path => getComputedStyle(path).stroke),
       rows: svg.querySelector('[stroke="#283940"]').getAttribute('d').match(/M374 /g).length
     }));
+    assert.deepEqual(staticStand.benches,['rgb(247, 248, 252)','rgb(36, 86, 166)']);
     assert.equal(staticStand.rows,48);
     assert.equal(staticStand.sectors.length,16);
     assert.ok(staticStand.sectors.every(fill => fill === 'rgb(247, 248, 252)'), 'Static seats use the selected Madrid kit');
@@ -710,13 +723,51 @@ async function shotChecks(browser) {
       await page.waitForFunction(n => window.loadingFixture.draws['fixture-hero'] > n,n);
       return page.evaluate(() => window.loadingFixture.geometry);
     }
-    const flight = await at(5000);
+    const colors = await readTeamColors(page);
+    const attacking = colors[side ? 0 : 1], defending = colors[side ? 1 : 0];
+    function nearest(points,target) {
+      return points.reduce((best,p) => Math.hypot(p[0]-target[0],p[1]-target[1]) <
+        Math.hypot(best[0]-target[0],best[1]-target[1]) ? p : best);
+    }
+    function anchor(g,color,target) {
+      const feet = g.filter(m => m.kind === 'fill' && m.color === color &&
+        m.path.length === 1 && m.path[0].op === 'ellipse');
+      return nearest(feet.map(m => m.path[0].args),target);
+    }
+    async function checkKick(base,release) {
+      const trap = await at(base), spot = trap.find(isContactShadow).path[0].args;
+      const straight = anchor(trap,attacking,spot);
+      const wind = await at(base+60), contact = await at(base+release), follow = await at(base+245);
+      const direction = side ? 1 : -1;
+      assert.ok(direction*(anchor(wind,attacking,spot)[0]-straight[0]) < -.4,'Boot winds back');
+      assert.ok(direction*(anchor(follow,attacking,spot)[0]-straight[0]) > .4,'Boot snaps forward');
+      const ballAtBoot = contact.find(isBall).path[0].args;
+      const toes = contact.filter(m => m.kind === 'fill' && m.color === attacking && m.path.length === 4);
+      assert.ok(toes.some(m => m.path.some(p => Math.hypot(p.args[0]-ballAtBoot[0],p.args[1]-ballAtBoot[1]) < 1)),
+        'Boot reaches the ball at release');
+      // Width across the shoulders converges on the lateral vanishing point when upright.
+      // Signed deviations alternate as the receiver rocks side to side.
+      function shoulderTilt(g) {
+        const bodies = g.filter(m => m.kind === 'fill' && m.color === attacking && m.path.length === 14 &&
+          m.alpha > .7 && m.path.slice(1).every(p => p.op === 'lineTo'));
+        const a = nearest(bodies.map(m => m.path[2].args),spot);
+        const b = bodies.find(m => m.path[2].args === a).path[11].args;
+        const c = pitchCorners(g), v = lineIntersection(c[0],c[3],c[1],c[2]);
+        return Math.sign((b[0]-a[0])*(v[1]-a[1])-(b[1]-a[1])*(v[0]-a[0]));
+      }
+      const swings = [wind,follow,await at(base+350),await at(base+490)].map(shoulderTilt);
+      assert.deepEqual(swings,[swings[0],-swings[0],swings[0],-swings[0]],'Receiver wobbles twice');
+    }
+    await checkKick(4500,120);
+    const flight = await at(5050);
     const ball = flight.find(isBall).path[0].args, shadow = flight.find(isContactShadow).path[0].args;
     assert.ok(Math.hypot(ball[0]-shadow[0],ball[1]-shadow[1]) > 4*ball[2],'Shot lifts off the turf');
-    for (const [t,scored] of [[5420,true],[5590,true],[25700+5420,false]]) {
+    const keepers = [];
+    for (const [t,scored] of [[5420,true],[5590,true],[6200,true],[25700+5420,false],[25700+5590,false],[25700+6200,false]]) {
       const g = await at(t), turf = pitchCorners(g), point = g.find(isContactShadow).path[0].args;
       const edge = side ? [turf[1],turf[2]] : [turf[0],turf[3]];
       const [a,b] = edge, dx = b[0]-a[0], dy = b[1]-a[1];
+      keepers.push(anchor(g,defending,[(a[0]+b[0])/2,(a[1]+b[1])/2]));
       const cross = p => dx*(p[1]-a[1])-dy*(p[0]-a[0]);
       assert.equal(cross(point)*cross(turf[side ? 0 : 1]) < 0,scored,'Only the finishing loop crosses the opposing goal line');
       if (scored) {
@@ -729,9 +780,12 @@ async function shotChecks(browser) {
         assert.ok(along > 0 && along < 1,'Shot finishes between the posts');
       }
     }
+    const shifts = keepers.slice(0,3).map((k,i) => Math.hypot(k[0]-keepers[i+3][0],k[1]-keepers[i+3][1]));
+    assert.ok(shifts[0] < .5 && shifts[1] > 1 && shifts[2] < .01,'Opposing keeper lunges late and recovers');
+    await checkKick(3*25700+4500,180);
     await page.close();
   }
-  console.log('PASS both attacking directions, airborne finish, net hold and alternating passing loop');
+  console.log('PASS passing and shooting gestures, both attacking directions, airborne finish, net hold and alternating passing loop');
 }
 
 async function clubChecks(browser) {
@@ -757,7 +811,11 @@ async function clubChecks(browser) {
     {seed: '0.75,0.7', ids: ['juventus', 'dortmund']}
   ]) {
     for (const theme of ['dark', 'light']) {
-      await page.goto(origin + '/?kits=' + variant.seed);
+      // Inspect upright kit geometry on the pass-only loop. Shot checks sample
+      // the same figures while the striker and opposing keeper tilt.
+      const choices = variant.seed.split(',');
+      while (choices.length < 4) choices.push(choices.at(-1));
+      await page.goto(origin + '/?kits=' + choices.concat('0').join(','));
       await page.evaluate(theme => localStorage.setItem('futmondo.color-theme', theme), theme);
       await page.reload();
       await waitDraw(page, 'fixture-hero');
@@ -797,7 +855,7 @@ async function clubChecks(browser) {
   await page.evaluate(() => localStorage.setItem('futmondo.color-theme', 'light'));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
-  await page.goto(origin + '/?kits=0.75,0.7');
+  await page.goto(origin + '/?kits=0.75,0.7,0,0,0');
   await waitDraw(page, 'fixture-hero');
   await page.waitForTimeout(5200);
   const worstGeometry = await captureGeometry(page);

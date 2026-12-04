@@ -46,8 +46,14 @@ fm_pitch_radar <- function(sweep = FALSE) {
   ) else '<path d="M210 140L286 64" stroke="currentColor" stroke-width="1.4" opacity=".5"/>'
 
   shiny::HTML(paste0(
-      '<svg class="fm-loading-fallback" viewBox="-137 -108 540 360" focusable="false" aria-hidden="true">',
+      '<svg class="fm-loading-fallback" viewBox="-150 -108 567 378" focusable="false" aria-hidden="true">',
       fm_stadium_elevation,
+      '<g fill="#718187"><path d="M146 250h44v10h-44z M230 250h44v10h-44z"/></g>',
+      '<g fill="none" stroke-width="4" stroke-dasharray="4 1">',
+      '<path stroke="var(--fm-stand-base,#f7f8fc)" d="M148 255h40"/>',
+      '<path stroke="var(--fm-away-seat,#2456a6)" d="M232 255h40"/></g>',
+      '<path fill="#b3cbd0" fill-opacity=".35" stroke="#526c75" stroke-width="1"',
+      ' d="M146 250h44v10h-44z M230 250h44v10h-44z"/>',
       '<g fill="none" stroke="currentColor" stroke-width="1.4">',
       '<rect x="38" y="36" width="344" height="208" rx="2"/>',
       '<path d="M210 36V244 M38 91H87V189H38 M382 91H333V189H382 ',

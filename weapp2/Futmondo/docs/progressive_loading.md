@@ -53,7 +53,11 @@ The opening camera fits the roof and the pitch in both dimensions. It holds the
 tilted view before banking down towards the midfielder, then increases optical zoom
 to frame that figure for the dissolve. The reduced-motion and canvas fallbacks
 show the same sectors, row counts, tunnel and roof in a fixed elevation above the
-pitch. The R helper builds the shared static stand markup once when sourced.
+pitch. Two transparent-roofed team dugouts face the field from the opposite
+touchline, separated at halfway. Each has eight seats in its club’s primary
+color. Their footprints and canopies participate in the camera fit, and the
+static illustration uses the same placement and kit colors. The R helper builds
+the shared static stand markup once when sourced.
 
 The animated pitch has transparent boundaries, boxes, halfway line, center
 circle and penalty spots. The canvas clears those shapes from the turf before drawing
@@ -67,7 +71,12 @@ choosing which plays first. On a finishing loop the second pass finds a forward,
 who traps the ball and shoots at the opposing goal while it is still in the wide
 shot. The ball rises up to 1.6 m, crosses between the posts and settles in the net.
 `drawBallPlay()` projects a ground shadow and draws a short trail at the ball’s
-actual height. The ball fades with the camera approach and returns to the same
+actual height. The ball carrier winds back, swings the boot through the release
+point, and rocks side to side twice on receiving a pass. A shot has a larger
+follow-through. The opposing keeper slides and tilts towards the shot just after
+it reaches the net, then returns upright. The renderer computes the active pose
+once for each moving figure and projects its head, faces and shadow with the
+same tilt. Gestures settle before the camera isolates the midfielder. The ball fades with the camera approach and returns to the same
 starting boot at the loop seam. Both loop types reuse the same clock and ball.
 
 The private `cameraAt(t, instance)` helper computes the view once per frame,

@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Foosball gestures and team dugouts · 2026-12-04
+
+Linked the ball carrier’s kick and receiving wobble and the opposing keeper’s late lunge to the existing play. Added two covered, kit-colored dugouts on the near touchline. [Rendering and matched performance checks](data_review_results.md#foosball-gestures-and-team-dugouts--2026-12-04)
+
 ## Goal-end stand and shots · 2026-12-04
 
 Extended both tiers around the left corner into the goal end. The welcome scene alternates team passing and a forward’s shot into the opposing net. [Rendering and timing checks](data_review_results.md#goal-end-stand-and-shots--2026-12-04)

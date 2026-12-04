@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Foosball gestures and team dugouts · 2026-12-04
+
+Seeded browser replays in both attacking directions verified the backswing, toe contact at pass and shot release, forward swing, two changes of lean in each direction on reception, and the opposing keeper’s late slide and recovery. The close-up and loop-seam checks cover the return to neutral. Geometry checks locate the two eight-seat dugouts outside the near touchline on opposite sides of halfway, with their respective primary kit colors. Chromium exercised the static illustration and the full welcome-to-login flow at 320 and 1440 px. The offline Shiny lifecycle passed 14 checks and ten tabs.
+
+The same Chromium fixture ran the renderer from commit 618edf6 and the updated renderer with a 4× CPU slowdown. Each run used 140 warm-up draws and measured the next 140 callbacks across passing and finishing loops from 3.60 to 6.36 seconds. At 320 px, p95 drawing time changed from 4.7 to 5.5 ms. At 390 px it changed from 5.5 to 6.0 ms and at 1440 px from 5.5 to 4.7 ms. These are local drawing-callback times, not physical-device or display-completion measurements. Both versions fit the 33.4 ms frame budget. Initializing pose fields alongside projection fields removed a slowdown seen in the first implementation. The fixed dugout panels reuse the stadium drawing path. The gestures add no timers, assets to fetch or server work. Combined gzip size of the JS, CSS and R helper is 17,123 bytes, up from 15,853 bytes.
+
 ## Goal-end stand and shots · 2026-12-04
 
 Local Chromium geometry checks matched the endpoints of all 48 seating rows and the roof across both joins. The corner and goal end use three and five additional kit-colored sectors. The static SVG uses concentric arcs for the same tiers. Seeded replays in both attacking directions checked an airborne shot, a ball between the posts and beyond the line inside the frame, a hold in the net and a passing-only next loop. The full application startup passed at 320 and 1440 px with zero source HTTP attempts. The offline Shiny lifecycle passed 14 checks and ten tabs.
