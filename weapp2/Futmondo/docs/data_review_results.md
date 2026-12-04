@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Stadium-scale welcome scene · 2026-12-04
+
+Local browser captures at 320, 390 and 1440 px covered the opening stadium view, the tilted grandstand and the midfielder close-up. Geometry checks cover the roof footprint, two decks with 20 and 28 rows, the tunnel at halfway, a 7.32 m goal mouth and a 22 cm ball on a 105 m field. Seeded passes reached the receiving boot. The static illustration carried the Barcelona kit colors in reduced motion. The offline lifecycle passed 14 checks and ten tabs. The full application startup passed in Chromium at 320 and 1440 px, including dismissal, login and transition to ready with zero source HTTP attempts.
+
+Seat divisions and rows are precomputed, shared across canvases and filled in batches. The change adds no data reads, network assets, timers or per-chair DOM elements. In the camera run with 4× CPU throttling, p95 draw work measured 4.1 ms at 1440 px, 3.7 ms at 390 px and 3.9 ms at 320 px. The previous four-row scene recorded 3.2–3.4 ms in a separate run. Compressed JS, CSS and the R helper grew from 14,001 to 14,837 bytes. These measurements use local headless Chromium.
+
 ## Welcome stadium grandstand · 2026-12-03
 
 Offline Chromium checked the four seating rows on the far touchline across all ten seeded home kits, the upper roof footprint and the gap in the lower tier for the tunnel. A Barcelona capture confirmed the tunnel mouth is visible in the tilted view. The reduced-motion illustration retained the Barcelona shirt and stripe colors after switching between light and dark themes.

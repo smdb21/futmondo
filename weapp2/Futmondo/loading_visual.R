@@ -1,3 +1,22 @@
+# Precompute the fixed elevation once for reduced motion and unavailable canvas.
+fm_stadium_elevation <- local({
+  sectors <- vapply(0:7, function(i) sprintf(
+    '<path fill="var(--fm-stand-%s,#f7f8fc)" d="M%.1f -88h38v59h-38z M%.1f -21h38v49h-38z"/>',
+    if (i %% 2L) "stripe" else "base", 47.5+41*i, 47.5+41*i), character(1))
+  rows <- c(-88+(0:27)*2.1, -21+(0:19)*2.45)
+  paste0('<path fill="#b6c1bf" d="M46 -88h328V28H46z"/>', paste0(sectors, collapse=""),
+    '<g fill="none" stroke="#273944" stroke-opacity=".38" stroke-dasharray=".4 1.6">',
+    '<path stroke-width="59" d="M46 -58.5h328"/><path stroke-width="49" d="M46 3.5h328"/></g>',
+    '<path fill="none" stroke="#283940" stroke-opacity=".46" stroke-width=".7" d="',
+    paste0(sprintf("M46 %.2fh328", rows), collapse=" "), '"/>',
+    '<path fill="#455860" d="M46 -29h328v6H46z"/>',
+    '<path fill="#839397" d="M200 17h20v18h-20z"/><path fill="#243239" d="M200 14h20v14h-20z"/>',
+    '<path fill="#b9c7c8" d="M198 12h24v4h-24z"/>',
+    '<path fill="#8da3a8" d="M43 -99h334v11H43z"/><path fill="#415962" d="M43 -88h334v3H43z"/>',
+    '<path stroke="#c5d1d0" stroke-width=".8" d="',
+    paste0(sprintf("M%.1f -99l3 11", 46+(0:15)*20.5),collapse=" "), '"/>')
+})
+
 # Pitch and radar shared by the loader fallback and disconnect dialog.
 fm_pitch_radar <- function(sweep = FALSE) {
   beam <- if (sweep) paste0(
@@ -12,22 +31,15 @@ fm_pitch_radar <- function(sweep = FALSE) {
   ) else '<path d="M210 140L286 64" stroke="currentColor" stroke-width="1.4" opacity=".5"/>'
 
   shiny::HTML(paste0(
-      '<svg class="fm-loading-fallback" viewBox="0 0 420 280" focusable="false" aria-hidden="true">',
-      '<path fill="#aebbb9" d="M106 19h208v3h-208z M106 22h92v10h-92z M222 22h92v10h-92z"/>',
-      '<g fill="none" stroke-width="3" stroke-dasharray="5 2">',
-      '<path stroke="var(--fm-stand-base,#f7f8fc)" d="M108 29.5h88m28 0h88"/>',
-      '<path stroke="var(--fm-stand-stripe,#f7f8fc)" d="M108 24.5h88m28 0h88"/></g>',
-      '<path fill="#839397" d="M198 21h24v13h-24z"/><path fill="#243239" d="M198 25h24v5h-24z"/>',
-      '<path fill="#bac5c3" d="M196 19h28v7h-28z"/>',
-      '<path fill="#8da3a8" d="M104 5h212v14H104z"/><path fill="#536970" d="M104 18h212v2H104z"/>',
-      '<path stroke="#b3c2c4" d="M120 5v13m24-13v13m24-13v13m24-13v13m24-13v13m24-13v13m24-13v13m24-13v13m24-13v13"/>',
+      '<svg class="fm-loading-fallback" viewBox="-60 -108 540 360" focusable="false" aria-hidden="true">',
+      fm_stadium_elevation,
       '<g fill="none" stroke="currentColor" stroke-width="1.4">',
       '<rect x="38" y="36" width="344" height="208" rx="2"/>',
       '<path d="M210 36V244 M38 91H87V189H38 M382 91H333V189H382 ',
       'M38 116H56V164H38 M382 116H364V164H382"/>',
-      '<path d="M38 122H26V158H38 M382 122H394V158H382"/>',
-      '<path opacity=".45" stroke-width=".8" d="M32 122V158 M388 122V158 ',
-      'M26 131H38 M26 140H38 M26 149H38 M382 131H394 M382 140H394 M382 149H394"/>',
+      '<path d="M38 128h-7v24h7 M382 128h7v24h-7"/>',
+      '<path opacity=".45" stroke-width=".8" d="M34.5 128v24 M385.5 128v24 ',
+      'M31 134h7 M31 140h7 M31 146h7 M382 134h7 M382 140h7 M382 146h7"/>',
       '<circle cx="210" cy="140" r="36"/>',
       '<circle cx="210" cy="140" r="76" opacity=".2"/>',
       '<circle cx="210" cy="140" r="108" opacity=".12"/>',

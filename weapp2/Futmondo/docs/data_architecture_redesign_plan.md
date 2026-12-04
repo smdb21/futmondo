@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Stadium-scale welcome scene · 2026-12-04
+
+Implemented a full-length lateral stand with 48 seat rows, a common metre scale for play and a wide-to-close camera move. [Local rendering and performance checks](data_review_results.md#stadium-scale-welcome-scene--2026-12-04)
+
 ## Welcome stadium grandstand · 2026-12-03
 
 Implemented the open lower deck, covered upper deck and central players’ tunnel in the shared welcome pitch. The seats follow the first club’s kit. [Rendering and performance checks](data_review_results.md#welcome-stadium-grandstand--2026-12-03)

@@ -38,21 +38,20 @@ player detection at 20.7, and the return to the pitch at 23.7. It uses the exist
 colors and compact-size stroke scaling; no models, textures or network assets
 are required. The extended loop never prolongs loading or changes readiness.
 
-The playing surface spans 344 × 208 scene units. A single grandstand runs along the far touchline.
-Its uncovered lower deck flanks a central players’ tunnel that opens towards the pitch.
-The upper deck crosses above the tunnel under a full-width ribbed roof. Both decks
-use the first club’s shirt and stripe colors, with a single color for plain kits.
-The renderer batches individual seats by row and block and includes the roof in
-the establishing camera view. The static illustration shows the stand from above
-and inherits the same club colors when reduced motion is enabled.
-All 22 figures use 80% of the original model scale, including their shoes,
-shadows and the particle positions used for the featured player’s dissolve.
-Ball size and receiving positions follow the same scale.
+The playing surface spans 344 × 208 scene units. Its 105 m length sets a common
+scale for the 1.80 m players, their shadows, the 22 cm ball and both 7.32 × 2.44 m
+goal frames. Passes end at the boot in the same coordinates. The radar uses fixed
+map symbols so its detections stay legible.
 
-A netted goal stands at each end of the loading pitch. The posts meet the goal
-line, and the mesh extends behind it. Both goals share the pitch camera and
-fade as it approaches the midfielder. The static illustration shows them from
-above when reduced motion is enabled or the canvas is unavailable.
+Along the far touchline, 20 exposed rows flank the halfway tunnel. Above the
+concourse, 28 steeper rows sit under a full-width cantilevered roof. Eight sectors
+alternate the first club’s shirt and stripe colors. Each deck batches its row
+edges and its seat divisions into two paths shared by all loading scenes.
+The opening camera fits the roof and the pitch in both dimensions. It holds the
+tilted view before banking down towards the midfielder, then increases optical zoom
+to frame that figure for the dissolve. The reduced-motion and canvas fallbacks
+show the same sectors, row counts, tunnel and roof in a fixed elevation above the
+pitch. The R helper builds the shared static stand markup once when sourced.
 
 The animated pitch has transparent boundaries, boxes, halfway line, center
 circle and penalty spots. The canvas clears those shapes from the turf before drawing

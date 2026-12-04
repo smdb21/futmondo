@@ -192,7 +192,7 @@ function isBall(mark) {
 }
 function isPlayerHead(mark) {
   return mark.kind === 'fill' && !isBall(mark) && mark.path.length === 1 &&
-    mark.path[0].op === 'arc' && mark.path[0].args[2] > 1.5;
+    mark.path[0].op === 'arc' && mark.path[0].args[2] > 0;
 }
 function isContactShadow(mark) {
   return mark.kind === 'fill' && mark.color === '#122619' && mark.path[0]?.op === 'ellipse';
@@ -227,9 +227,13 @@ function checkBall(phases) {
 }
 function checkGeometry(phases) {
   const flat = pitchCorners(phases.pitch);
-  const expected = [[38, 36], [382, 36], [382, 244], [38, 244]];
-  for (let i = 0; i < 4; i++) for (let axis = 0; axis < 2; axis++)
-    assert.ok(Math.abs(flat[i][axis] - expected[i][axis]) < 1, 'Flat pitch retains its known corner positions');
+  const width = flat[1][0]-flat[0][0], height = flat[3][1]-flat[0][1];
+  assert.ok(width > 230 && width < 344 && Math.abs(width/height-344/208) < .001,
+    'Opening camera fits the wider stadium while preserving the field dimensions');
+  const posts = phases.pitch.find(mark => mark.path.length === 8 && ['#e6eef4','#43566a'].includes(mark.color));
+  assert.ok(Math.abs((posts.path[3].args[1]-posts.path[0].args[1])/width-7.32/105) < .0001);
+  const ballDiameter = 2*phases.pitch.find(isBall).path[0].args[2];
+  assert.ok(Math.abs(ballDiameter/width-.22/105) < .0001, 'Ball and pitch share the metre scale');
   checkGoalFrames(phases.rising);
   const tilted = pitchCorners(phases.tilted);
   assert.ok(Math.abs(tilted[0][1] - tilted[1][1]) > 5, 'The rotated pitch edge is visibly sloped');
@@ -242,31 +246,39 @@ function checkGeometry(phases) {
   }
   const heads = phases.rising.filter(isPlayerHead).map(mark => mark.path[0].args);
   const feet = phases.rising.filter(mark => mark.kind === 'fill' && !isContactShadow(mark) && mark.path.length === 1 &&
-    mark.path[0].op === 'ellipse' && mark.path[0].args[2] > 2 && mark.path[0].args[2] < 15).map(mark => mark.path[0].args);
+    mark.path[0].op === 'ellipse' && Math.abs(mark.alpha-.14) < .01).map(mark => mark.path[0].args);
   assert.equal(heads.length, 22, 'Both teams have eleven raised player heads');
   assert.equal(feet.length, 22, 'Every raised player retains one ground anchor');
-  for (let i = 0; i < 22; i++) assert.ok(heads[i][1] < feet[i][1] - 4, 'A player head rises visibly above its ground anchor');
+  for (let i = 0; i < 22; i++) {
+    const scaleAtFoot = feet[i][2]/4;
+    assert.ok(heads[i][1] < feet[i][1]-12*scaleAtFoot);
+    assert.ok(Math.abs(heads[i][2]/scaleAtFoot-2.9) < .04, 'Head and shadow use the same local scale');
+  }
+  const meanHeight = heads.reduce((total, head, i) => total+feet[i][1]-head[1]+head[2],0)/heads.length;
+  const frame = phases.rising.find(mark => mark.kind === 'stroke' && mark.path.length === 8 &&
+    ['#e6eef4','#43566a'].includes(mark.color)).path;
+  const meanCrossbar = [0,3,4,7].reduce((total, foot) =>
+    total+frame[foot].args[1]-frame[foot%4 ? foot-1 : foot+1].args[1],0)/4;
+  assert.ok(Math.abs(meanHeight/meanCrossbar-1.8/2.44) < .1, 'Formation height matches the goal at stadium scale');
 }
 function checkStand(geometry, colors) {
-  const seats = geometry.filter(mark => mark.kind === 'fill' && mark.path.filter(p => p.op === 'moveTo').length > 1 &&
-    mark.path.every((p, i) => p.op === (i%4 === 0 ? 'moveTo' : 'lineTo')));
-  assert.equal(seats.length, 8, 'Four seat rows have two seating blocks each');
+  const rows = geometry.filter(mark => mark.color === '#283940');
+  assert.deepEqual(rows.map(mark => mark.path.length/4), [28,20], 'Upper and lower seating rows');
   const roof = geometry.find(mark => mark.color === '#8da3a8');
   const tunnel = geometry.find(mark => mark.color === '#243239');
   const walk = geometry.find(mark => mark.color === '#839397');
-  const bounds = (mark, axis) => mark.path.map(p => p.args[axis]);
-  const roofFront = Math.max(...bounds(roof,1));
-  for (const [i, block] of seats.entries()) {
-    const ys = bounds(block,1), xs = bounds(block,0);
-    assert.ok(Math.min(...ys) > 0 && Math.max(...ys) < 36, 'All seats line the far touchline');
-    assert.ok(i < 4 ? Math.max(...ys) <= roofFront : Math.min(...ys) > roofFront,
-      'Only the upper two rows sit under the roof');
-    assert.equal(block.color, Math.floor(i/2)%2 ? colors[0] : colors.stripes[0] || colors[0]);
-    if (i >= 4) assert.ok(Math.max(...xs) < Math.min(...bounds(tunnel,0)) ||
-      Math.min(...xs) > Math.max(...bounds(tunnel,0)), 'The lower tier leaves an opening for the tunnel');
+  const corners = pitchCorners(geometry), width = corners[1][0]-corners[0][0];
+  const ys = mark => mark.path.map(p => p.args[1]);
+  assert.ok(Math.min(...ys(roof)) < Math.min(...ys(rows[0])) && Math.max(...ys(rows[0])) <= Math.max(...ys(roof)));
+  assert.ok(Math.min(...ys(rows[1])) > Math.max(...ys(roof)) && Math.max(...ys(walk)) < corners[0][1]);
+  assert.ok(roof.path[1].args[0]-roof.path[0].args[0] > width*.94, 'Roof spans nearly a full touchline');
+  assert.ok(Math.abs((tunnel.path[0].args[0]+tunnel.path[1].args[0])/2-210) < .01);
+  assert.ok(Math.max(...ys(walk)) > Math.max(...ys(rows[1])), 'Walk reaches past the front row');
+  for (const row of rows) {
+    const end = geometry.indexOf(row);
+    assert.deepEqual(geometry.slice(end-9,end-1).map(mark => mark.color),
+      Array.from({length:8}, (_,i) => i%2 ? colors.stripes[0] || colors[0] : colors[0]));
   }
-  assert.ok(Math.max(...bounds(walk,1)) > Math.max(...seats.flatMap(mark => bounds(mark,1))),
-    'The tunnel walkway reaches past the first row');
 }
 function checkTeams(phases, teamColors) {
   assert.notEqual(teamColors[0], teamColors[1], 'The selected clubs have distinct primary colors');
@@ -306,7 +318,7 @@ function checkTeams(phases, teamColors) {
     const points = [...body.path, ...sides[i].path].map(command => command.args);
     const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
     const width = Math.max(...xs) - Math.min(...xs), height = Math.max(...ys) - Math.min(...ys);
-    assert.ok(width >= 4 && width <= 20 && height >= 8 && height <= 32, 'Goal-facing foosball bodies retain a substantial filled volume');
+    assert.ok(width > .6 && width < 4 && height > 1.6 && height < 6, 'Goal-facing foosball bodies retain a substantial filled volume');
     assert.ok(polygonArea(body.path.map(command => command.args)) + polygonArea(sides[i].path.map(command => command.args)) > width * height * 0.3,
       'The front and side form a solid molded body, not a thin stick figure');
 
@@ -393,7 +405,7 @@ function checkGoalFacing(geometry, teamColors) {
     assert.equal(heads[i].color, feet[i].color, 'The head and foot retain the same team identity');
     const foot = feet[i].path.map(command => command.args);
     const forward = ((foot[1][0] - foot[0][0]) * goal[0] + (foot[1][1] - foot[0][1]) * goal[1]) / goalLength;
-    assert.ok(direction * forward > 1.6, 'Each short toe points toward its opposing goal');
+    assert.ok(direction * forward > .25, 'Each short toe points toward its opposing goal');
     // Compare like-axis dimensions on the projected model. A shoe can remain
     // directional without being wider than the shoulders or longer than the
     // torso depth, as the previous pedestal-like foot was.
@@ -408,7 +420,7 @@ function checkGoalFacing(geometry, teamColors) {
       'The shoe is shorter than the torso depth rather than a projecting pedestal');
     assert.ok(shoeWidth > shoulderWidth * 0.3 && shoeWidth < shoulderWidth * 0.72,
       'The shoe is narrower than the shirt rather than a wide base');
-    assert.ok(polygonArea(foot) > 3.2, 'The shortened foot still has a visible solid top');
+    assert.ok(polygonArea(foot) > .09, 'The shortened foot still has a visible solid top');
   }
 }
 async function readTeamColors(page) {
@@ -589,6 +601,13 @@ async function fullscreenChecks(browser) {
     await stopped(page, ['fixture-hero', 'fixture-compact']);
     assert.equal(await page.locator('#fixture-hero .fm-loading-fallback').isVisible(), true,
       JSON.stringify(await page.locator('#fixture-hero').evaluate(node => ({ready: node.dataset.fmDrawing, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, visibility: getComputedStyle(node.querySelector('svg')).visibility, rect: node.getBoundingClientRect().toJSON()}))));
+    const staticStand = await page.locator('#fixture-hero svg').evaluate(svg => ({
+      sectors: [...svg.querySelectorAll('[fill^="var(--fm-stand"]')].map(path => getComputedStyle(path).fill),
+      rows: svg.querySelector('[stroke="#283940"]').getAttribute('d').match(/M46 /g).length
+    }));
+    assert.equal(staticStand.rows,48);
+    assert.equal(staticStand.sectors.length,8);
+    assert.ok(staticStand.sectors.every(fill => fill === 'rgb(247, 248, 252)'), 'Static seats use the selected Madrid kit');
     await page.screenshot({path: path.join(screenshotDir, `${viewport.width}-fullscreen-reduced-motion.png`)});
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
@@ -605,18 +624,21 @@ async function pitchMarkingChecks(browser) {
       await page.reload({waitUntil: 'domcontentloaded'});
       await waitDraw(page, 'fixture-hero');
       for (const id of ['fixture-hero', 'fixture-compact']) {
-        const samples = await page.locator('#'+id+' canvas').evaluate(canvas => {
+        const corners = pitchCorners(await captureGeometry(page,id));
+        const samples = await page.locator('#'+id+' canvas').evaluate((canvas,corners) => {
           const ctx = canvas.getContext('2d'), m = ctx.getTransform();
           const pixels = ctx.getImageData(0,0,canvas.width,canvas.height).data;
           function alpha(x,y) {
-            const col = Math.floor(x*m.a+m.e), row = Math.floor(y*m.d+m.f);
+            const k = (corners[1][0]-corners[0][0])/344;
+            const col = Math.floor((corners[0][0]+(x-38)*k)*m.a+m.e);
+            const row = Math.floor((corners[0][1]+(y-36)*k)*m.d+m.f);
             return pixels[(row*canvas.width+col)*4+3];
           }
           // Sample a clear stretch of the halfway line.
           const line = Array.from({length: 24}, (_,i) => alpha(210,55+i));
           return {line: Math.max(...line), spot: alpha(76,140), turf: alpha(80,145),
             mode: ctx.globalCompositeOperation};
-        });
+        },corners);
         assert.ok(samples.turf > 100 && samples.line < samples.turf*.35 && samples.spot < samples.turf*.35,
           width+' '+theme+' '+id+' transparent markings amid visible turf '+JSON.stringify(samples));
         assert.equal(samples.mode, 'source-over', 'Later scene elements use normal drawing');
@@ -629,12 +651,14 @@ async function pitchMarkingChecks(browser) {
 
 async function ballStartChecks(browser) {
   const {page} = await createPage(browser, 390);
-  for (const [seed, expected] of [['0,0,0.25,0.75', [160.4,85.6]], ['0,0,0.75,0.25', [134.8,160.4]]]) {
+  for (const [seed, expected] of [['0,0,0.25,0.75', [165.2-6*(1.8*344/105/30),85.6]], ['0,0,0.75,0.25', [130+6*(1.8*344/105/30),160.4]]]) {
     await page.goto(origin + '/?kits=' + seed, {waitUntil: 'domcontentloaded'});
     for (const id of ['fixture-hero', 'fixture-compact']) {
       const frame = await captureGeometry(page,id);
       const [x,y] = frame.find(isContactShadow).path[0].args;
-      assert.ok(frame.some(isBall) && Math.hypot(x-expected[0],y-expected[1]) < .01,
+      const corners = pitchCorners(frame), scale = (corners[1][0]-corners[0][0])/344;
+      assert.ok(frame.some(isBall) && Math.hypot(x-corners[0][0]-(expected[0]-38)*scale,
+        y-corners[0][1]-(expected[1]-36)*scale) < .01,
         'The ball starts next to the chosen boot on both loaders');
     }
   }
@@ -643,10 +667,11 @@ async function ballStartChecks(browser) {
   await page.waitForTimeout(Math.max(0, 2940-elapsed));
   const received = await captureGeometry(page);
   const [contactX,contactY] = received.find(isContactShadow).path[0].args;
-  const shoes = received.filter(mark => mark.kind === 'fill' && mark.path.length === 4 &&
+  const colors = await readTeamColors(page);
+  const shoes = received.filter(mark => colors.includes(mark.color) && mark.kind === 'fill' && mark.path.length === 4 &&
     mark.path.every(p => p.op === 'moveTo' || p.op === 'lineTo'));
   assert.ok(shoes.some(shoe => shoe.path.some(p =>
-    Math.hypot(p.args[0]-contactX,p.args[1]-contactY) < 6)), 'The pass arrives within a shoe length of a player');
+    Math.hypot(p.args[0]-contactX,p.args[1]-contactY) < 1.5)), 'The pass arrives within a shoe length of a player');
   await page.close();
   console.log('PASS two seeded starts in both the hero and compact pitch');
 }

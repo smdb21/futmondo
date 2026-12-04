@@ -38,7 +38,9 @@
   var selectedClubs = [firstClub,opponents[Math.floor(Math.random()*opponents.length)]];
   var teamIds = selectedClubs.map(function (club) { return club.id; }).join(' ');
   var leftGoal = 38, rightGoal = 382, farTouchline = 36, nearTouchline = 244;
-  var playerScale = .8;
+  var unitsPerMetre = (rightGoal-leftGoal)/105;
+  var playerScale = 1.8*unitsPerMetre/30;
+  var ballRadius = .11*unitsPerMetre;
   var paths = [
     [[leftGoal,farTouchline],[rightGoal,farTouchline],[rightGoal,nearTouchline],[leftGoal,nearTouchline],[leftGoal,farTouchline]],
     [[210,farTouchline],[210,nearTouchline]],
@@ -48,62 +50,93 @@
     [[rightGoal,116],[364,116],[364,164],[rightGoal,164]]
   ];
   // Local coordinates are outward depth, position across the goal, and height.
-  var goalFrame = [[[0,122,0],[0,122,14],[0,158,14],[0,158,0]]];
+  var goalHalf = 7.32*unitsPerMetre/2, crossbar = 2.44*unitsPerMetre;
+  var postA = 140-goalHalf, postB = 140+goalHalf;
+  var goalFrame = [[[0,postA,0],[0,postA,crossbar],[0,postB,crossbar],[0,postB,0]]];
   var goalNet = [
-    [[0,122,0],[12,122,0],[12,158,0],[0,158,0]],
-    [[0,122,14],[8,122,12],[8,158,12],[0,158,14]]
+    [[0,postA,0],[7,postA,0],[7,postB,0],[0,postB,0]],
+    [[0,postA,crossbar],[5,postA,7],[5,postB,7],[0,postB,crossbar]]
   ];
-  for (var netY = 122; netY <= 158; netY += 6) {
-    goalNet.push([[0,netY,14],[8,netY,12],[12,netY,0]]);
+  for (var netCol = 0; netCol <= 6; netCol++) {
+    var netY = postA+(postB-postA)*netCol/6;
+    goalNet.push([[0,netY,crossbar],[5,netY,7],[7,netY,0]]);
   }
   for (var netRow = 1; netRow <= 2; netRow++) {
-    var depth = 12-4*netRow/3, height = 4*netRow;
-    goalNet.push([[0,122,height],[depth,122,height],[depth,158,height],[0,158,height]]);
+    var depth = 7-2*netRow/3, height = 7*netRow/3;
+    goalNet.push([[0,postA,height],[depth,postA,height],[depth,postB,height],[0,postB,height]]);
   }
   var circle = [];
   for (var c = 0; c <= 48; c++) circle.push([210 + 36 * Math.cos(c * tau / 48), 140 + 36 * Math.sin(c * tau / 48)]);
   paths.push(circle);
-  // Fixed geometry on the far touchline. Batch each row's seats by kit color.
-  var standLeft = 106, standRight = 314, roofRear = 5, roofFront = 19, roofHeight = 32;
+  // Each deck is one rake with eight seating sectors. Its 20 or 28 rows
+  // share a single batched path; the renderer never iterates over chairs.
+  var standLeft = 46, standRight = 374, bay = (standRight-standLeft)/8;
+  var roofRear = -99, roofFront = -24, roofHeight = 99;
   var terraceFaces = [];
-  function standPanel(tone, points) { terraceFaces.push({tone:tone, points:points}); }
-  function seatBlock(left, right, front, level, accent) {
-    standPanel('#67757b', [[left,front,level-4],[right,front,level-4],[right,front,level],[left,front,level]]);
-    standPanel('#aebbb9', [[left,front,level],[right,front,level],[right,front-5,level],[left,front-5,level]]);
-    var seats = [];
-    for (var x = left+2; x+5 < right; x += 7) {
-      seats.push([x,front-.7,level+.5],[x+5,front-.7,level+.5],
-        [x+5,front-4,level+1.4],[x,front-4,level+1.4]);
+  function standPanel(tone, points, shade) {
+    terraceFaces.push({tone:tone, points:points, shade:shade || 1});
+  }
+  function strip(left, right, front, top, rear, back) {
+    return [[left,front,top],[right,front,top],[right,rear,back],[left,rear,back]];
+  }
+  function deck(front, level, rows, rise) {
+    var rear = front-2.5*rows, back = level+rows*rise;
+    standPanel('#68777e', strip(standLeft,standRight,front,0,front,level));
+    for (var x of [standLeft,standRight]) {
+      standPanel('#78888c', [[x,front,0],[x,front,level],[x,rear,back],[x,rear,0]]);
     }
-    standPanel(accent ? 'homeStripe' : 'homeBase', seats);
+    standPanel('#b6c1bf', strip(standLeft,standRight,front,level,rear,back));
+    for (var sector = 0; sector < 8; sector++) {
+      var left = standLeft+sector*bay+1.6;
+      standPanel(sector%2 ? 'homeStripe' : 'homeBase',
+        strip(left,left+bay-3.2,front,level,rear,back));
+    }
+    // Narrow joints break each row into chairs, sharing one path for the deck.
+    var joints = [];
+    for (var seat = standLeft+2; seat < standRight-2; seat += 2) {
+      joints.push.apply(joints,strip(seat,seat+.4,front,level,rear,back));
+    }
+    standPanel('#273944',joints,.38);
+    var rowEdges = [];
+    for (var row = 0; row < rows; row++) {
+      var y = front-row*2.5, z = level+row*rise;
+      rowEdges.push.apply(rowEdges,strip(standLeft,standRight,y,z,y-.65,z+.26*rise));
+    }
+    standPanel('#283940',rowEdges,.46);
   }
-  // The upper deck bridges the passage. The lower blocks leave its mouth open.
-  for (var row = 3; row >= 0; row--) {
-    var upper = row >= 2, front = (upper ? 29 : 32)-5*row;
-    var level = 4+4*row+(upper ? 3 : 0);
-    seatBlock(standLeft, upper ? 210 : 198, front, level, row % 2);
-    seatBlock(upper ? 210 : 222, standRight, front, level, row % 2);
+  // Draw rear supports before the seats, and the concourse behind the lower deck.
+  for (var pier = 0; pier <= 8; pier++) {
+    var px = standLeft+pier*bay;
+    standPanel('#50666d',strip(px-1,px+1,roofRear,0,roofRear,94));
   }
-  // Recessed portal with a dark interior, side reveals and a walkway to the turf.
-  standPanel('#839397', [[198,34,0],[222,34,0],[222,20,0],[198,20,0]]);
-  standPanel('#243239', [[198,25,0],[222,25,0],[222,25,10],[198,25,10]]);
-  standPanel('#536269', [[198,30,0],[201,25,0],[201,25,9],[198,30,9]]);
-  standPanel('#67757b', [[219,25,0],[222,30,0],[222,30,9],[219,25,9]]);
-  standPanel('#bac5c3', [[196,30,10],[224,30,10],[224,19,11],[196,19,11]]);
-  standPanel('#73848a', [[196,30,8.5],[224,30,8.5],[224,30,10],[196,30,10]]);
-  // A cantilevered roof covers only the upper rows. Slim uprights frame its bays.
-  for (var postX of [standLeft+2,158,210,262,standRight-3]) {
-    standPanel('#647981', [[postX,roofRear+2,0],[postX+1.5,roofRear+2,0],
-      [postX+1.5,roofRear+2,roofHeight],[postX,roofRear+2,roofHeight]]);
+  deck(-25,35,28,1.8);
+  standPanel('#455860',strip(standLeft,standRight,-25,26,-25,35));
+  for (var door = 1; door < 8; door++) {
+    var center = standLeft+door*bay;
+    standPanel('#25343b',strip(center-3.5,center+3.5,-25,26,-25,32.5));
   }
-  standPanel('#8da3a8', [[standLeft-2,roofRear,roofHeight],[standRight+2,roofRear,roofHeight],
-    [standRight+2,roofFront,roofHeight-2],[standLeft-2,roofFront,roofHeight-2]]);
-  standPanel('#536970', [[standLeft-2,roofFront,roofHeight-4],[standRight+2,roofFront,roofHeight-4],
-    [standRight+2,roofFront,roofHeight-2],[standLeft-2,roofFront,roofHeight-2]]);
-  for (var seamX = standLeft+14; seamX < standRight; seamX += 24) {
-    standPanel('#b3c2c4', [[seamX,roofRear,roofHeight],[seamX+1,roofRear,roofHeight],
-      [seamX+1,roofFront,roofHeight-2],[seamX,roofFront,roofHeight-2]]);
+  standPanel('#d1d9d6',strip(standLeft,standRight,-22,26,-25,26));
+  standPanel('#d1d9d6',strip(standLeft,standRight,-25,33.5,-25,35));
+  deck(28,2,20,1.2);
+  // The tunnel cuts through the lowest rows and exits at halfway.
+  standPanel('#839397',strip(200,220,35,0,23,0));
+  standPanel('#243239',strip(200,220,28,0,28,9));
+  standPanel('#586b71',[[200,31,0],[202,28,0],[202,28,8],[200,31,8]]);
+  standPanel('#667980',[[218,28,0],[220,31,0],[220,31,8],[218,28,8]]);
+  standPanel('#b9c7c8',strip(198,222,31,9,13,9.2));
+  standPanel('#71858a',strip(198,222,31,8,31,9));
+  // Pale metal roof, raised leading edge and exposed diagonal truss bracing.
+  standPanel('#8da3a8',strip(standLeft-3,standRight+3,roofFront,roofHeight,roofRear,94));
+  standPanel('#415962',strip(standLeft-3,standRight+3,roofFront,roofHeight-4,roofFront,roofHeight));
+  var roofSeams = [], roofBraces = [];
+  for (var rib = 0; rib <= 16; rib++) {
+    var x = standLeft+rib*bay/2;
+    roofSeams.push.apply(roofSeams,strip(x,x+.8,roofFront,roofHeight,roofRear,94));
+    if (rib < 16) roofBraces.push([x,roofFront,roofHeight-3.5],[x+1.8,roofFront,roofHeight-3.5],
+      [x+bay/2,roofFront,roofHeight-.5],[x+bay/2-1.8,roofFront,roofHeight-.5]);
   }
+  standPanel('#c5d1d0',roofSeams);
+  standPanel('#acbdbf',roofBraces);
   var formation = [[.06,.5],[.22,.15],[.25,.38],[.25,.62],[.22,.85],[.44,.22],[.41,.5],[.44,.78],[.64,.18],[.72,.5],[.64,.82]];
   var actors = [];
   for (var team = 0; team < 2; team++) {
@@ -157,25 +190,26 @@
       aimX: 210, aimY: 140, aimZ: 0, range: 600, rollCos: 1, rollSin: 0 };
     // Fit the board/shadow in short portrait scenes before placing it below
     // the sky. Extra scaling is needed only when perspective exceeds the box.
-    var top, bottom;
+    var top, bottom, halfWidth;
     for (var pass = 0; pass < 2; pass++) {
-      top = Infinity; bottom = -Infinity;
+      top = Infinity; bottom = -Infinity; halfWidth = 0;
       for (var i = 0; i < 4; i++) {
         project(camera,paths[0][i][0],paths[0][i][1],0);
         top = Math.min(top,camera.py); bottom = Math.max(bottom,camera.py);
+        halfWidth = Math.max(halfWidth,Math.abs(camera.px-210)+4);
         project(camera,paths[0][i][0],paths[0][i][1],-9);
         top = Math.min(top,camera.py+3); bottom = Math.max(bottom,camera.py+3);
       }
-      // Include the back corners of the highest terrace on short screens.
-      for (var end of [standLeft-2,standRight+2]) {
-        project(camera,end,roofRear,roofHeight*turn);
-        top = Math.min(top,camera.py-1);
+      for (var end of [standLeft-3,standRight+3]) {
+        for (var edge = 0; edge < 2; edge++) {
+          project(camera,end,edge ? roofFront : roofRear,(edge ? roofHeight : 94)*turn);
+          top = Math.min(top,camera.py);
+          halfWidth = Math.max(halfWidth,Math.abs(camera.px-210));
+        }
       }
-      if (!pass) camera.zoom *= Math.min(1,(instance.height-16*turn)/(bottom-top));
+      if (!pass) camera.zoom *= Math.min(1,(instance.height-14)/(bottom-top),203/halfWidth);
     }
-    var low = 7*turn-instance.offset-top;
-    var high = instance.height-instance.offset-7*turn-bottom;
-    camera.lift = Math.max(low,Math.min(high,(9+(instance.mobile ? instance.height*.20 : 25))*turn));
+    camera.lift = 140-(top+bottom)/2;
     // Fit only the establishing view. Following the turning board's extreme
     // corner here would push the camera up and down during the flyby.
     var flight = ease((t-flightStart)/flightDuration);
@@ -193,7 +227,8 @@
       camera.aimZ = 15*playerScale*approach;
       camera.rollCos = Math.cos(.15*bend); camera.rollSin = Math.sin(.15*bend);
       camera.range = mix(600,240,flight);
-      camera.zoom *= mix(1,Math.min(5.5,instance.height/45)*240/600,approach);
+      var closeZoom = Math.min(135,instance.height*.5)/(30*playerScale)*240/600;
+      camera.zoom = mix(camera.zoom,closeZoom,approach*approach);
       camera.lift *= 1-approach;
       camera.approach = approach;
     }
@@ -289,9 +324,9 @@
   }
   function terraces(ctx, camera, opacity) {
     if (opacity <= .001) return;
-    ctx.globalAlpha = opacity;
     for (var face = 0; face < terraceFaces.length; face++) {
       var panel = terraceFaces[face];
+      ctx.globalAlpha = opacity*panel.shade;
       ctx.beginPath();
       for (var i = 0; i < panel.points.length; i++) {
         var p = panel.points[i], x = p[0], y = p[1];
@@ -336,12 +371,12 @@
     var u = clamp((seconds-.18)/1.47);
     return u*(1.6-.6*u);
   }
-  function groundPass(ctx, ball, t, opacity, camera, markScale) {
+  function groundPass(ctx, ball, t, opacity, camera) {
     var leg = Math.floor(t/1.65), seconds = t-leg*1.65;
     var from = passRoute[leg%passRoute.length], to = passRoute[(leg+1)%passRoute.length];
     var progress = passProgress(seconds);
     var worldX = mix(from.x,to.x,progress), worldY = mix(from.y,to.y,progress);
-    var worldRadius = 2.7*playerScale*Math.pow(markScale,.25);
+    var worldRadius = ballRadius;
     project(camera,worldX,worldY,0);
     var footX = camera.px, footY = camera.py, footprint = worldRadius*camera.k;
     ball.depth = camera.sy*worldX+camera.cy*worldY;
@@ -465,7 +500,7 @@
       var positiveSide = camera.eyeY >= actor.y;
       var outline = palette.edges[actor.team];
       ctx.strokeStyle = outline || color;
-      ctx.lineWidth = .55*markScale;
+      ctx.lineWidth = Math.min(.55*markScale,1.4*playerScale*camera.k);
       ctx.globalAlpha = alpha*rise*.9;
       playerFace(ctx,camera,actor,front ? frontFace : backFace,rise,cut,outline);
       ctx.globalAlpha = alpha*rise*.58;
@@ -487,10 +522,9 @@
           projectPlayer(camera,actor,0,0,cut*rise);
           ctx.save(); ctx.beginPath(); ctx.rect(0,camera.py,420,420); ctx.clip();
         }
-        var headScale = Math.sqrt(markScale);
         ctx.globalAlpha = alpha*rise*.9;
         projectPlayer(camera,actor,0,0,27*rise);
-        ctx.beginPath(); ctx.arc(camera.px,camera.py,2.9*playerScale*camera.k*headScale*rise,0,tau); ctx.fill();
+        ctx.beginPath(); ctx.arc(camera.px,camera.py,2.9*playerScale*camera.k*rise,0,tau); ctx.fill();
         if (outline) ctx.stroke();
         if (clipped) ctx.restore();
       }
@@ -533,7 +567,7 @@
     ctx.fillStyle = palette.accent;
     ctx.beginPath(); ctx.arc(210,140,2,0,tau); ctx.fill();
   }
-  function players(ctx, opacity, t) {
+  function players(ctx, opacity, t, camera) {
     if (opacity <= .001) return;
     var beam = t * tau / 4 - Math.PI / 2;
     for (var team = 0; team < 2; team++) {
@@ -542,6 +576,7 @@
         var x = actors[team*formation.length+i].x + Math.sin(t*.9+phase) * (i ? 5 : 1.5);
         var y = actors[team*formation.length+i].y + Math.cos(t*.7+phase) * (i ? 6 : 2);
         var angle = Math.atan2(y-140,x-210);
+        if (camera) { project(camera,x,y,0); x = camera.px; y = camera.py; }
         var elapsed = ((beam-angle) % tau + tau) % tau;
         var pulse = Math.exp(-elapsed*3.3);
         var color = palette.teams[team];
@@ -551,7 +586,7 @@
         ctx.lineWidth = .7;
         ctx.beginPath(); ctx.arc(x,y,4+(1-pulse)*7,0,tau); ctx.stroke();
         ctx.globalAlpha = opacity * (.65+.35*pulse);
-        ctx.beginPath(); ctx.arc(x,y,playerScale*(2.4+pulse*.65),0,tau);
+        ctx.beginPath(); ctx.arc(x,y,1.92+pulse*.52,0,tau);
         ctx.fill();
         ctx.strokeStyle = palette.stripes[team] || palette.edges[team] || color;
         ctx.lineWidth = palette.stripes[team] ? 1.2 : .8;
@@ -573,7 +608,15 @@
     var board = (1-leave)*.56 + ease((t-detectionStart)/1.2)*(.25+.31*returnPitch);
     if (camera) raisedBoard(ctx,1-leave,instance.markScale,camera);
     var fieldCamera = camera || (board > .001 ? cameraAt(0,instance) : null);
-    terraces(ctx,fieldCamera,camera ? 1-ease((t-flightStart)/2) : returnPitch);
+    if (!camera && fieldCamera) {
+      // The detected formation starts on the centered radar, then returns
+      // smoothly to the opening stadium frame as the rings fade.
+      var widen = ease((t-returnStart)/(returnDuration/2));
+      fieldCamera.zoom = mix(Math.min(1,(instance.height-14)/214),fieldCamera.zoom,widen);
+      fieldCamera.lift *= widen;
+    }
+    terraces(ctx,fieldCamera,camera ? 1-ease((t-flightStart)/2) :
+      ease((t-returnStart-returnDuration/2)/(returnDuration/2)));
     pitch(ctx,board,instance.markScale,fieldCamera);
     for (var actorIndex = 0; actorIndex < actors.length; actorIndex++)
       instance.lifts[actorIndex] = ease((t-riseStart-actors[actorIndex].delay)/riseDuration);
@@ -582,7 +625,7 @@
     var ballDepth;
     if (ballOpacity > .001) {
       var ball = instance.ball;
-      groundPass(ctx,ball,camera ? Math.max(0,t-1.2) : 0,ballOpacity,fieldCamera,instance.markScale);
+      groundPass(ctx,ball,camera ? Math.max(0,t-1.2) : 0,ballOpacity,fieldCamera);
       ballDepth = ball.depth;
       if (camera) risingPlayers(ctx,1-leave,instance.markScale,camera,instance.lifts,t,ballDepth,false);
       soccerBall(ctx,ball,ballOpacity);
@@ -640,7 +683,7 @@
         ctx.stroke();
       }
     }
-    players(ctx,ease((t-detectionStart)/.9)*(1-returnPitch),t);
+    players(ctx,ease((t-detectionStart)/.9)*(1-returnPitch),t,fieldCamera);
     ctx.globalAlpha = 1;
   }
   function visible(instance) {
