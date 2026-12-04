@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Pitch-level welcome camera · 2026-12-04
+
+Implemented possession tracking, a two-player goal celebration and a close-up of the conceding keeper in the existing Canvas 2D welcome scene. [Local rendering and timing checks](data_review_results.md#pitch-level-welcome-camera--2026-12-04)
+
 ## Foosball gestures and team dugouts · 2026-12-04
 
 Linked the ball carrier’s kick and receiving wobble and the opposing keeper’s late lunge to the existing play. Added two covered, kit-colored dugouts on the near touchline. [Rendering and matched performance checks](data_review_results.md#foosball-gestures-and-team-dugouts--2026-12-04)

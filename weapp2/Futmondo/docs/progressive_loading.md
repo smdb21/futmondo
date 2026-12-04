@@ -13,30 +13,23 @@ behavior. The visual follows actual readiness and never delays completion to
 finish an animation. It does not represent real player positions or progress.
 
 The local `www/loading-visual.js` and `www/loading-visual.css` assets animate a
-25.7-second loop. The pitch tilts into perspective and 22 table-football figures
-rise facing their opposing goals. The camera banks across the formation in a descending
-half-turn that flows directly into a close-up of the midfielder. Only that figure dissolves from
-head to foot, releasing a flock in its kit colors.
-The flock gathers into radar rings and reveals moving player dots before
-returning to the flat pitch. The component uses the existing `--fm-*` colors and updates on light/dark changes. Its canvas is
-hidden from assistive technology; the separate text supplies the loading status.
-Reduced-motion preferences or unavailable canvas rendering retain the static
-pitch/radar illustration.
+31-second loop. The opening view fits the stadium, and 22 foosball players rise as
+the pitch tilts. At 2.85 seconds the camera descends onto the field. It follows the
+ball, pulls back during passes and closes in on each receiver for a 0.9-second
+trap and kick. In the standard welcome canvas the receiver fills roughly a third
+of the scene height. On alternating loops the third pass finds a striker. The camera follows
+the shot into the goal at 10.8 seconds and holds on the keeper’s late dive.
+At 11.9 seconds it cuts to the scorer and a teammate hopping together. At 14.4
+seconds it cuts to the keeper, who slumps and frowns. On passing-only loops it
+continues tracking play until the last reception.
 
-The added 3D stage uses a small perspective projection in Canvas 2D rather than
-a separate graphics engine: the pitch rotates from 1.2–3.2 seconds, players rise
-from 2.2–5.2 seconds. From 5.45 to 12.7 seconds one continuous flight carries the
-camera forward. Its sightline sweeps across the formation as it leans into
-the turn, closes the distance and levels out on the midfielder. Nearby
-players pass faster in the frame than those across the pitch.
-The camera holds still as the close-up particles disperse into the flock from 12.7–14.4 seconds. The formed
-flock moves across the sky for 4.3 seconds. Each particle keeps its body position until release, initially
-travels upward on a curved path, then joins the cloud above the pitch. The
-remaining figure is clipped from the head down in sync with release; the pitch
-and ground shadows fade during departure. Radar assembly starts at 18.7 seconds,
-player detection at 20.7, and the return to the pitch at 23.7. It uses the existing particle budget, local theme
-colors and compact-size stroke scaling; no models, textures or network assets
-are required. The extended loop never prolongs loading or changes readiness.
+The final participant dissolves from head to foot between 18 and 19.7 seconds.
+Particles rise from the visible surface of the figure and form a moving flock
+in that club’s kit colors. Radar assembly starts at 24 seconds, player detection
+at 26 seconds and the return to the pitch at 29 seconds. The canvas follows
+theme changes and is hidden from assistive technology. Separate text supplies
+the loading status. Reduced-motion preferences and unavailable canvas rendering
+use the static pitch/radar illustration.
 
 The playing surface spans 344 × 208 scene units. Its 105 m length sets a common
 scale for the 1.80 m players, their shadows, the 22 cm ball and both 7.32 × 2.44 m
@@ -49,9 +42,7 @@ There are eight seating sectors along the touchline, three in the bend and five
 behind the goal. They alternate the first club’s shirt and stripe colors.
 The tunnel opens at halfway. Each row in the curve uses twelve joined segments,
 precomputed with the straight rows and seat divisions when the renderer loads.
-The opening camera fits the roof and the pitch in both dimensions. It holds the
-tilted view before banking down towards the midfielder, then increases optical zoom
-to frame that figure for the dissolve. The reduced-motion and canvas fallbacks
+The opening camera fits the roof and the pitch in both dimensions. The reduced-motion and canvas fallbacks
 show the same sectors, row counts, tunnel and roof in a fixed elevation above the
 pitch. Two transparent-roofed team dugouts face the field from the opposite
 touchline, separated at halfway. Each has eight seats in its club’s primary
@@ -63,26 +54,22 @@ The animated pitch has transparent boundaries, boxes, halfway line, center
 circle and penalty spots. The canvas clears those shapes from the turf before drawing
 the ball and players, letting the page background show through in either theme.
 The lines stay clear of decorative dots throughout the loop. Particles first
-appear on the midfielder during the close-up and fade with the radar rings.
+appear on the final participant during the close-up and fade with the radar rings.
 
 Each page chooses an outfield player and a team for the opening pass. The
 shared animation alternates a passing loop with a finishing loop, randomly
-choosing which plays first. On a finishing loop the second pass finds a forward,
-who traps the ball and shoots at the opposing goal while it is still in the wide
-shot. The ball rises up to 1.6 m, crosses between the posts and settles in the net.
-`drawBallPlay()` projects a ground shadow and draws a short trail at the ball’s
-actual height. The ball carrier winds back, swings the boot through the release
-point, and rocks side to side twice on receiving a pass. A shot has a larger
-follow-through. The opposing keeper slides and tilts towards the shot just after
-it reaches the net, then returns upright. The renderer computes the active pose
-once for each moving figure and projects its head, faces and shadow with the
-same tilt. Gestures settle before the camera isolates the midfielder. The ball fades with the camera approach and returns to the same
-starting boot at the loop seam. Both loop types reuse the same clock and ball.
+choosing which plays first. The shot rises up to 1.6 m, crosses between the posts and settles in the net.
+`samplePlay()` supplies the current carrier, target, ball position and progress
+to both `cameraAt()` and `drawBallPlay()`. The latter projects the ground shadow
+and draws a four-segment trail at the ball’s actual height. The carrier wobbles
+twice on reception, swings back and kicks through the ball. The scorer’s nearest
+outfield teammate joins the celebration. The keeper straightens before the
+dissolve. The ball returns to its starting boot at the loop seam.
 
-The private `cameraAt(t, instance)` helper computes the view once per frame,
-fitting the establishing view to the canvas. During flight the framing uses
-that reference view, so a rotating corner cannot shift or rescale the pitch. Camera rotation
-eases to rest at takeoff, so particles leave stable body positions. `project()`
+`cameraAt(t, instance, play)` fits the stadium until the field view takes over.
+It uses the viewport height to set the close-up scale and pass distance to set
+the tracking scale. It frames the net and keeper together for the finish.
+Fully offscreen figures skip face drawing. `project()`
 treats the existing pitch coordinates as the ground plane and positive Z as
 height, reusing the camera's `px`, `py` and perspective-scale slots for projected
 points. `raisedBoard()` draws the shallow edge and shadow; `risingPlayers()`

@@ -7,10 +7,12 @@
   var epoch = null;
   var lastFrame = -Infinity;
   var tau = Math.PI * 2;
-  // Time to rise and read the figures, then watch the cloud in motion.
-  var riseStart = 2.2, riseDuration = 2.6;
-  var flightStart = 5.45, flightDuration = 7.25;
-  var takeoffStart = flightStart + flightDuration, takeoffDuration = 1.7;
+  var riseStart = .8, riseDuration = 1.15;
+  var playStart = 1.2, possession = 2.6, trapTime = .9, shotTime = .9;
+  var fieldStart = 2.85, shotLeg = 3, lastPassLeg = 6;
+  var goalTime = playStart+shotLeg*possession+trapTime+shotTime;
+  var celebrationCut = goalTime+1.1, keeperCut = celebrationCut+2.5;
+  var takeoffStart = 18, takeoffDuration = 1.7;
   var flockStart = takeoffStart + takeoffDuration;
   var radarStart = flockStart + 4.3, radarDuration = 2;
   var detectionStart = radarStart + radarDuration;
@@ -214,14 +216,22 @@
   // Alternate passing and finishing loops; all instances share the same play.
   var firstShotLoop = Math.random() < .5 ? 1 : 0;
   var striker = actors[teamOffset+9];
-  if (passOrder[(firstReceiver+1)%passOrder.length] === 9) striker = actors[teamOffset+10];
+  if (passOrder[(firstReceiver+shotLeg-1)%passOrder.length] === 9) striker = actors[teamOffset+10];
   var strikeBoot = {actor:striker, x:striker.x+6*playerScale*striker.facing,y:striker.y};
   var opposingKeeper = actors[teamOffset ? 0 : formation.length];
-  var assistDistance = Math.hypot(strikeBoot.x-passRoute[1].x,strikeBoot.y-passRoute[1].y);
+  var assist = passRoute[shotLeg-1];
+  var assistDistance = Math.hypot(strikeBoot.x-assist.x,strikeBoot.y-assist.y);
   var netTarget = {x:striker.facing > 0 ? rightGoal+4 : leftGoal-4,
     y:140+(strikeBoot.y <= 140 ? 1 : -1)*goalHalf*.58};
   var shotDistance = Math.hypot(netTarget.x-strikeBoot.x,netTarget.y-strikeBoot.y);
-  var subject = actors[7]; // Near-side midfielder, clear of the opposing formation.
+  var teammate = actors.filter(function (actor) {
+    return actor.team === striker.team && actor !== striker && actor !== actors[teamOffset];
+  }).reduce(function (nearest,actor) {
+    return Math.hypot(actor.x-striker.x,actor.y-striker.y) <
+      Math.hypot(nearest.x-striker.x,nearest.y-striker.y) ? actor : nearest;
+  });
+  var joinX = striker.x-5.5*striker.facing-teammate.x, joinY = striker.y+2-teammate.y;
+
   // Molded table-football body with a short shoe, not a projecting plinth.
   var figurine = [[-2,24],[-5.5,22],[-6,16],[-3.5,14],[-2.5,3],[-3.2,3],
     [-3.2,0],[3.2,0],[3.2,3],[2.5,3],[3.5,14],[6,16],[5.5,22],[2,24]];
@@ -242,20 +252,20 @@
   function clamp(x) { return Math.max(0, Math.min(1, x)); }
   function ease(x) { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }
   function mix(a, b, w) { return a + (b - a) * w; }
-  function cameraAt(t, instance) {
-    var turn = ease((t-1.2)/2);
-    var yaw = turn*(-.32 + .54*ease((t-2.6)/1.9));
+  function cameraAt(t, instance, play) {
+    var turn = ease((t-.8)/1.75);
+    var yaw = turn*(-.32 + .54*ease((t-1.9)/.6));
     var tilt = turn*.96;
     // Initialize projection and pose slots together; every stadium vertex uses this object.
     var camera = { cy: Math.cos(yaw), sy: Math.sin(yaw), ct: Math.cos(tilt),
       st: Math.sin(tilt), zoom: 1-.08*turn, lift: 0, approach: 0, turn: turn,
-      aimX: 142, aimY: 140, aimZ: 0, range: 600, rollCos: 1, rollSin: 0,
+      aimX: 142, aimY: 140, aimZ: 0, range: 600,
       px: 0, py: 0, k: 1, eyeX: 0, eyeY: 0, kicker: null, kick: 0, wobble: 0, dive: 0,
-      posed: false, pivot: 0, kickSin: 0, kickCos: 1, leanSin: 0, leanCos: 1, slide: 0 };
+      join: 0, cheer: 0, sad: 0, hop: 0, walkX: 0, height: instance.height, offset: instance.offset, posed: false, pivot: 0, kickSin: 0, kickCos: 1, leanSin: 0, leanCos: 1, slide: 0 };
     // Fit the board/shadow in short portrait scenes before placing it below
     // the sky. Extra scaling is needed only when perspective exceeds the box.
     var top, bottom, halfWidth;
-    for (var pass = 0; pass < 2; pass++) {
+    for (var pass = 0; pass < 2 && t < fieldStart+1.15; pass++) {
       top = Infinity; bottom = -Infinity; halfWidth = 0;
       for (var i = 0; i < 4; i++) {
         project(camera,paths[0][i][0],paths[0][i][1],0);
@@ -272,28 +282,44 @@
       }
       if (!pass) camera.zoom *= Math.min(1,(instance.height-14)/(bottom-top),203/halfWidth);
     }
-    camera.lift = 140-(top+bottom)/2;
-    // Fit only the establishing view. Following the turning board's extreme
-    // corner here would push the camera up and down during the flyby.
-    var flight = ease((t-flightStart)/flightDuration);
-    if (flight > 0) {
-      var approach = flight*flight;
-      var bend = Math.sin(Math.PI*flight);
-      yaw += Math.PI*flight*(2-flight);
-      tilt += .16*flight;
+    if (bottom !== undefined) camera.lift = 140-(top+bottom)/2;
+    if (t > fieldStart && play) {
+      var enter = ease((t-fieldStart)/1.15);
+      var closeScale = Math.min(100,instance.height*.36)/(30*playerScale);
+      var aimX = play.xField, aimY = play.yField, aimZ = 2.5;
+      var transit = Math.sin(Math.PI*play.progress);
+      var scale = mix(closeScale,Math.min(closeScale,Math.max(5,240/play.distance)),transit);
+      var direction = striker.facing;
+      if (play.shooting) {
+        // Pull back just enough to put the posts, keeper and arriving ball in one shot.
+        var goalFrame = ease(play.progress);
+        aimX = mix(aimX,(netTarget.x+opposingKeeper.x)/2,goalFrame);
+        aimY = mix(aimY,(netTarget.y+opposingKeeper.y)/2,goalFrame);
+        scale = mix(scale,6,goalFrame);
+        camera.join = ease((t-goalTime)/1.1);
+        if (t >= celebrationCut && t < keeperCut) {
+          aimX = striker.x-2.75*direction; aimY = striker.y+1;
+          aimZ = 3.4; scale = closeScale;
+          camera.cheer = t-celebrationCut;
+        } else if (t >= keeperCut) {
+          aimX = opposingKeeper.x; aimY = opposingKeeper.y;
+          scale = closeScale*1.15; direction = opposingKeeper.facing;
+          camera.sad = ease((t-keeperCut)/.45)*(1-ease((t-16.8)/.7));
+        }
+      }
+      // Settle on the last participant before its particles lift off.
+      camera.approach = ease((t-16.8)/1.0);
+      scale = mix(scale,Math.min(135,instance.height*.5)/(30*playerScale),camera.approach);
+      if (!play.shooting && play.leg === lastPassLeg)
+        aimX = mix(aimX,play.from.actor.x,camera.approach);
+      aimZ = mix(aimZ,15*playerScale,camera.approach);
+      yaw = mix(yaw,direction*.52,enter); tilt = mix(tilt,1.24,enter);
       camera.cy = Math.cos(yaw); camera.sy = Math.sin(yaw);
       camera.ct = Math.cos(tilt); camera.st = Math.sin(tilt);
-      // Look ahead along the curved pass, leaning into it before leveling
-      // out. Bringing the eye closer gives near and far players parallax.
-      camera.aimX = mix(142,subject.x,approach) + 46*bend;
-      camera.aimY = mix(140,subject.y,approach) - 20*bend;
-      camera.aimZ = 15*playerScale*approach;
-      camera.rollCos = Math.cos(.15*bend); camera.rollSin = Math.sin(.15*bend);
-      camera.range = mix(600,240,flight);
-      var closeZoom = Math.min(135,instance.height*.5)/(30*playerScale)*240/600;
-      camera.zoom = mix(camera.zoom,closeZoom,approach*approach);
-      camera.lift *= 1-approach;
-      camera.approach = approach;
+      camera.range = mix(600,450,enter);
+      camera.aimX = mix(camera.aimX,aimX,enter); camera.aimY = mix(camera.aimY,aimY,enter);
+      camera.aimZ = aimZ*enter; camera.zoom = mix(camera.zoom,scale*camera.range/600,enter);
+      camera.lift *= 1-enter;
     }
     camera.eyeX = camera.aimX+camera.range*camera.sy*camera.st;
     camera.eyeY = camera.aimY+camera.range*camera.cy*camera.st;
@@ -308,8 +334,8 @@
     var depth = ry*camera.st+z*camera.ct;
     camera.k = camera.zoom*600/(camera.range-depth);
     var vertical = ry*camera.ct-z*camera.st;
-    camera.px = 210+(rx*camera.rollCos-vertical*camera.rollSin)*camera.k;
-    camera.py = 140+(rx*camera.rollSin+vertical*camera.rollCos)*camera.k+camera.lift;
+    camera.px = 210+rx*camera.k;
+    camera.py = 140+vertical*camera.k+camera.lift;
   }
   function readPalette() {
     var style = window.getComputedStyle(root);
@@ -345,8 +371,8 @@
         z >= 16 ? mix(6,5.5,(z-16)/8) : z >= 14 ? mix(3.5,6,(z-14)/2) :
         z > 3 ? mix(2.5,3.5,(z-3)/11) : 3.2;
       var bodyY = (((i*.618033989)%1)*2-1)*halfWidth;
-      // The half-orbit ends facing the back of the featured midfielder.
-      var bodyX = z > 24 ? -Math.sqrt(Math.max(0,halfWidth*halfWidth-bodyY*bodyY)) : (z <= 3 ? -1.6 : -2.5);
+      // Seed particles on the visible surface of the final close-up.
+      var bodyX = z > 24 ? Math.sqrt(Math.max(0,halfWidth*halfWidth-bodyY*bodyY)) : frontDepth(bodyY,z);
       result.push({ bodyX: bodyX, bodyY: bodyY, bodyZ: z, stripe: z >= 16 && z <= 23 && Math.abs(bodyY) < 1.6,
         release: takeoffStart + (1-z/30)*.85,
         angle: angle, u: u, radius: Math.sqrt(((i * .754877666) % 1)), ring: 32 + ring * 32,
@@ -432,9 +458,24 @@
     goalLines(ctx,goalFrame,camera);
   }
   function passProgress(seconds) {
-    // Briefly trap the ball at the boot, then let the pass slow on the turf.
-    var u = clamp((seconds-.18)/1.47);
-    return u*(1.6-.6*u);
+    return ease((seconds-trapTime)/(possession-trapTime));
+  }
+  // One sample drives the camera, ball and figures in both loading canvases.
+  function samplePlay(play,t,finishing) {
+    var time = Math.max(0,t-playStart);
+    var leg = Math.min(Math.floor(time/possession),finishing ? shotLeg : lastPassLeg);
+    var from = passRoute[leg], to = passRoute[leg+1];
+    var shooting = finishing && leg === shotLeg;
+    var seconds = time-leg*possession;
+    if (shooting) { from = strikeBoot; to = netTarget; }
+    else if (finishing && leg === shotLeg-1) to = strikeBoot;
+    var progress = shooting ? clamp((seconds-trapTime)/shotTime) :
+      leg === lastPassLeg ? 0 : passProgress(seconds);
+    play.leg = leg; play.seconds = seconds; play.shooting = shooting;
+    play.from = from; play.to = to; play.progress = progress;
+    play.distance = shooting ? shotDistance : to === strikeBoot ? assistDistance : from.distance;
+    play.start = shooting ? assist.startDistance+assistDistance : from.startDistance;
+    play.xField = mix(from.x,to.x,progress); play.yField = mix(from.y,to.y,progress);
   }
   function kickAngle(seconds, release, shot) {
     if (seconds >= release+.38) return 0;
@@ -446,48 +487,37 @@
     if (seconds < release+.10) return mix(-.09,swing,ease((seconds-release)/.10));
     return swing*(1-ease((seconds-release-.10)/.28));
   }
-  function drawBallPlay(ctx, ball, t, opacity, camera, finishing) {
-    var leg = Math.floor(t/1.65), seconds = t-leg*1.65;
-    var from = passRoute[leg%passRoute.length], to = passRoute[(leg+1)%passRoute.length];
-    var progress = passProgress(seconds), distance = from.distance, start = from.startDistance;
-    var shooting = finishing && leg >= 2;
-    if (shooting) {
-      from = strikeBoot; to = netTarget;
-      seconds = t-2*1.65;
-      progress = clamp((seconds-.12)/.76);
-      distance = shotDistance; start = passRoute[1].startDistance+assistDistance;
-    } else if (finishing && leg === 1) {
-      to = strikeBoot; distance = assistDistance;
+  function drawBallPlay(ctx, ball, opacity, camera) {
+    var seconds = ball.seconds, progress = ball.progress, shooting = ball.shooting;
+    var from = ball.from, to = ball.to;
+    var windTime = shooting ? .24 : .20;
+    camera.kicker = from.actor;
+    if (ball.leg !== lastPassLeg && seconds >= trapTime-windTime)
+      camera.kick = camera.turn*kickAngle(seconds-trapTime+windTime,windTime,shooting);
+    if (ball.leg > 0 && seconds < .56) {
+      var wobble = seconds/.56;
+      camera.wobble = camera.turn*.72*Math.sin(2*tau*wobble)*(1-wobble);
     }
-    // The new ball carrier reacts to the catch while winding up the next kick.
-    var motion = camera.turn*(1-ease((t+1.2-flightStart)/2));
-    if (motion > 0) {
-      camera.kicker = from.actor;
-      camera.kick = motion*kickAngle(seconds,shooting ? .12 : .18,shooting);
-      if (leg > 0 && seconds < .56) {
-        var wobble = seconds/.56;
-        camera.wobble = motion*.72*Math.sin(2*tau*wobble)*(1-wobble);
-      }
-      if (shooting && seconds > .88 && seconds < 1.65) {
-        var direction = Math.sign(netTarget.y-opposingKeeper.y);
-        camera.dive = motion*direction*ease((seconds-.88)/.19)*(1-ease((seconds-1.12)/.53));
-      }
+    var afterGoal = seconds-trapTime-shotTime;
+    if (shooting && afterGoal > 0 && afterGoal < .77) {
+      var direction = Math.sign(netTarget.y-opposingKeeper.y);
+      camera.dive = direction*ease(afterGoal/.19)*(1-ease((afterGoal-.24)/.53));
     }
     // The final few metres pass below the crossbar and drop into the net.
     var lift = shooting ? 4*progress*(1-progress)*1.6*unitsPerMetre : 0;
-    var worldX = mix(from.x,to.x,progress), worldY = mix(from.y,to.y,progress);
+    var worldX = ball.xField, worldY = ball.yField;
     var worldRadius = ballRadius;
     project(camera,worldX,worldY,0);
     var footX = camera.px, footY = camera.py, footprint = worldRadius*camera.k;
     ball.depth = camera.sy*worldX+camera.cy*worldY;
-    ball.rotation = (start+progress*distance)/worldRadius;
+    ball.rotation = (ball.start+progress*ball.distance)/worldRadius;
     // Trace passes on the turf and shots along their airborne trajectory.
-    if (progress > 0 && (!shooting || seconds < 1.04)) {
+    if (progress > 0 && (!shooting || seconds < trapTime+shotTime+.16)) {
       ctx.strokeStyle = shooting ? palette.ink : palette.light ? '#365b40' : '#9fc9a7';
       var previousX, previousY;
       for (var i = 0; i <= 4; i++) {
         var sample = seconds-.16*(1-i/4);
-        var past = shooting ? clamp((sample-.12)/.76) : passProgress(sample);
+        var past = shooting ? clamp((sample-trapTime)/shotTime) : passProgress(sample);
         var trailZ = shooting ? worldRadius+4*past*(1-past)*1.6*unitsPerMetre : 0;
         project(camera,mix(from.x,to.x,past),mix(from.y,to.y,past),trailZ);
         if (i) {
@@ -502,7 +532,7 @@
     ctx.globalAlpha = opacity*.38;
     ctx.beginPath();
     ctx.ellipse(footX,footY,footprint*1.12,footprint*camera.ct*.85,
-      Math.atan2(camera.rollSin,camera.rollCos),0,tau);
+      0,0,tau);
     ctx.fill();
     project(camera,worldX,worldY,worldRadius+lift);
     ball.x = camera.px; ball.y = camera.py; ball.radius = worldRadius*camera.k;
@@ -564,7 +594,8 @@
       var up = camera.pivot-x*camera.kickSin+(z-camera.pivot)*camera.kickCos;
       z = up*camera.leanCos-y*camera.leanSin;
       y = y*camera.leanCos+up*camera.leanSin+camera.slide/playerScale;
-      x = dx;
+      x = dx+camera.walkX/(actor.facing*playerScale);
+      z += camera.hop/playerScale;
     }
     project(camera,actor.x+actor.facing*x*playerScale,actor.y+y*playerScale,z*playerScale);
   }
@@ -588,30 +619,42 @@
     }
     if (started) { ctx.closePath(); ctx.fill(); if (outline) ctx.stroke(); }
   }
-  function risingPlayers(ctx, opacity, markScale, camera, lifts, t, ballDepth, foreground) {
+  function risingPlayers(ctx, opacity, markScale, camera, lifts, t, ballDepth, foreground, subject) {
     if (opacity <= .001) return;
     for (var i = 0; i < actors.length; i++) {
       var actor = actors[i], rise = lifts[i];
       var dive = actor === opposingKeeper ? camera.dive || 0 : 0;
-      var slide = dive*5.5;
-      if (ballDepth !== undefined && (camera.sy*actor.x+camera.cy*(actor.y+slide) >= ballDepth) !== foreground) continue;
+      var arriving = actor === teammate ? camera.join : 0;
+      var walkX = joinX*arriving;
+      var slide = dive*5.5+joinY*arriving;
+      if (ballDepth !== undefined && (camera.sy*(actor.x+walkX)+camera.cy*(actor.y+slide) >= ballDepth) !== foreground) continue;
       var alpha = actor === subject ? opacity : opacity*(1-camera.approach);
       if (rise <= .001 || alpha <= .001) continue;
       var kick = actor === camera.kicker ? camera.kick : 0;
       var roll = dive || (actor === camera.kicker ? camera.wobble || 0 : 0);
-      camera.posed = !!(kick || roll);
-      var shadowX = actor.x, shadowY = actor.y+slide;
+      var sad = actor === opposingKeeper ? camera.sad : 0, hop = 0;
+      if (camera.cheer && (actor === striker || actor === teammate)) {
+        var beat = clamp((camera.cheer-(actor === teammate ? .20 : .05))/1.8);
+        hop = 1.7*Math.pow(Math.sin(2*Math.PI*beat),2);
+        roll += .45*Math.sin(4*Math.PI*beat);
+      }
+      kick += sad*.68;
+      camera.posed = !!(kick || roll || arriving || hop);
+      var shadowX = actor.x+walkX, shadowY = actor.y+slide;
       if (camera.posed) {
         camera.pivot = 13*rise;
         camera.kickSin = Math.sin(kick); camera.kickCos = Math.cos(kick);
         camera.leanSin = Math.sin(roll); camera.leanCos = Math.cos(roll);
-        camera.slide = slide;
+        camera.slide = slide; camera.walkX = walkX; camera.hop = hop;
         shadowX -= actor.facing*camera.pivot*camera.kickSin*playerScale;
         shadowY += camera.pivot*(1-camera.kickCos)*camera.leanSin*playerScale;
       }
       var color = palette.teams[actor.team];
       project(camera,shadowX,shadowY,0);
       var footX = camera.px, footY = camera.py;
+      var margin = camera.k*9;
+      if (footX < -margin || footX > 420+margin || footY < -camera.offset-margin ||
+          footY > camera.height-camera.offset+margin) continue;
       ctx.fillStyle = color;
       ctx.globalAlpha = alpha*rise*.14;
       ctx.beginPath(); ctx.ellipse(footX,footY,4*playerScale*camera.k,1.5*playerScale*camera.k,0,0,tau); ctx.fill();
@@ -646,9 +689,18 @@
           ctx.save(); ctx.beginPath(); ctx.rect(0,camera.py,420,420); ctx.clip();
         }
         ctx.globalAlpha = alpha*rise*.9;
-        projectPlayer(camera,actor,0,0,27*rise);
+        projectPlayer(camera,actor,2*sad,0,(27-3*sad)*rise);
         ctx.beginPath(); ctx.arc(camera.px,camera.py,2.9*playerScale*camera.k*rise,0,tau); ctx.fill();
         if (outline) ctx.stroke();
+        if (sad > .05) {
+          var r = 2.9*playerScale*camera.k, x = camera.px+actor.facing*.18*r, y = camera.py;
+          ctx.globalAlpha *= sad;
+          ctx.strokeStyle = selectedClubs[actor.team].family === 'blue' ? '#f7f8fc' : '#25303c';
+          ctx.lineWidth = .11*r; ctx.beginPath();
+          ctx.moveTo(x-.55*r,y+.03*r); ctx.lineTo(x-.2*r,y+.17*r);
+          ctx.moveTo(x+.2*r,y+.17*r); ctx.lineTo(x+.55*r,y+.03*r);
+          ctx.moveTo(x-.28*r,y+.62*r); ctx.quadraticCurveTo(x,y+.3*r,x+.28*r,y+.62*r); ctx.stroke();
+        }
         if (clipped) ctx.restore();
       }
     }
@@ -728,7 +780,10 @@
     var radarWeight = gather * (1-returnPitch);
     var flockWeight = leave * (1-gather);
     // The camera finishes rotating before takeoff so particles leave stable body points.
-    var camera = t < flockStart ? cameraAt(t,instance) : null;
+    var subject = finishing ? opposingKeeper : passRoute[lastPassLeg].actor;
+    var ball = instance.ball;
+    samplePlay(ball,t < flockStart ? t : 0,finishing);
+    var camera = t < flockStart ? cameraAt(t,instance,ball) : null;
     var board = (1-leave)*.56 + ease((t-detectionStart)/1.2)*(.25+.31*returnPitch);
     if (camera) raisedBoard(ctx,1-leave,instance.markScale,camera);
     var fieldCamera = camera || (board > .001 ? cameraAt(0,instance) : null);
@@ -740,7 +795,7 @@
       fieldCamera.lift *= widen;
       fieldCamera.aimX = mix(210,fieldCamera.aimX,widen);
     }
-    var standOpacity = camera ? 1-ease((t-flightStart)/2) : ease((t-returnStart-returnDuration/2)/(returnDuration/2));
+    var standOpacity = camera ? 1-ease((t-fieldStart)/1.15) : ease((t-returnStart-returnDuration/2)/(returnDuration/2));
     drawPanels(ctx,fieldCamera,standOpacity,terraceFaces);
     pitch(ctx,board,instance.markScale,fieldCamera);
     for (var actorIndex = 0; actorIndex < actors.length; actorIndex++)
@@ -749,13 +804,12 @@
     goals(ctx,fieldCamera,ballOpacity,instance.markScale);
     var ballDepth;
     if (ballOpacity > .001) {
-      var ball = instance.ball;
-      drawBallPlay(ctx,ball,camera ? Math.max(0,t-1.2) : 0,ballOpacity,fieldCamera,finishing);
+      drawBallPlay(ctx,ball,ballOpacity,fieldCamera);
       ballDepth = ball.depth;
-      if (camera) risingPlayers(ctx,1-leave,instance.markScale,camera,instance.lifts,t,ballDepth,false);
+      if (camera) risingPlayers(ctx,1-leave,instance.markScale,camera,instance.lifts,t,ballDepth,false,subject);
       soccerBall(ctx,ball,ballOpacity);
     }
-    if (camera) risingPlayers(ctx,1-leave,instance.markScale,camera,instance.lifts,t,ballDepth,true);
+    if (camera) risingPlayers(ctx,1-leave,instance.markScale,camera,instance.lifts,t,ballDepth,true,subject);
     drawPanels(ctx,fieldCamera,standOpacity,dugoutFaces);
     var radarFit = Math.min(1,(instance.height-8)/218);
     radar(ctx,radarWeight,t,instance.markScale,radarFit);

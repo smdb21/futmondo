@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Pitch-level welcome camera · 2026-12-04
+
+Local Chromium replays in both attacking directions verified that the pass and shot start at the boot, the airborne ball reaches the opposing net, the keeper dives late, both attackers jump in the celebration frame, and the close-up keeper frowns before returning upright. The alternating passing loop tracks its final receiver. At 320, 390 and 1440 px, the framing checks found the ball and enlarged receiver together on screen during successive possessions. Dark and light rendering, reduced-motion and canvas fallbacks, the particle dissolve and the flat loop seam passed. Full application startup passed at 320 and 1440 px with zero source HTTP attempts. The offline Shiny lifecycle passed 14 checks plus ten tabs.
+
+At 4× CPU slowdown the camera sequence measured 5.6 ms p95 at 320 px, 5.2 ms at 390 px and 5.0 ms at 1440 px, within the 33.4 ms budget for 30 fps. These are local Chromium callback timings. Physical devices and production were outside this check. Pitch-level frames skip the stadium fit and cull offscreen figures. The scene reuses the existing animation clock, ball and particle pools. It adds no requests, database reads, timers or animation assets. The compressed renderer, styles and R helper total 18,027 bytes, up from 17,123.
+
 ## Foosball gestures and team dugouts · 2026-12-04
 
 Seeded browser replays in both attacking directions verified the backswing, toe contact at pass and shot release, forward swing, two changes of lean in each direction on reception, and the opposing keeper’s late slide and recovery. The close-up and loop-seam checks cover the return to neutral. Geometry checks locate the two eight-seat dugouts outside the near touchline on opposite sides of halfway, with their respective primary kit colors. Chromium exercised the static illustration and the full welcome-to-login flow at 320 and 1440 px. The offline Shiny lifecycle passed 14 checks and ten tabs.
