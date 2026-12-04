@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Goal-end stand and shots · 2026-12-04
+
+Extended both tiers around the left corner into the goal end. The welcome scene alternates team passing and a forward’s shot into the opposing net. [Rendering and timing checks](data_review_results.md#goal-end-stand-and-shots--2026-12-04)
+
 ## Stadium-scale welcome scene · 2026-12-04
 
 Implemented a full-length lateral stand with 48 seat rows, a common metre scale for play and a wide-to-close camera move. [Local rendering and performance checks](data_review_results.md#stadium-scale-welcome-scene--2026-12-04)

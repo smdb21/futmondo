@@ -28,7 +28,7 @@ const clubKits = {
 };
 
 function instrument() {
-  const stats = window.loadingFixture = {captureId: 'fixture-hero', draws: {}, samples: [], stageSamples: [], callbacks: 0, pending: new Set(), maxPending: 0, colors: {}, capture: false, geometry: []};
+  const stats = window.loadingFixture = {captureId: 'fixture-hero', draws: {}, samples: [], stageSamples: [], callbacks: 0, pending: new Set(), maxPending: 0, goalColors: {}, capture: false, geometry: []};
   const nativeRequest = window.requestAnimationFrame.bind(window);
   const nativeCancel = window.cancelAnimationFrame.bind(window);
   const nativeClear = CanvasRenderingContext2D.prototype.clearRect;
@@ -79,7 +79,8 @@ function instrument() {
   };
   CanvasRenderingContext2D.prototype.stroke = function(...args) {
     const key = id(this);
-    if (key) stats.colors[key] = this.strokeStyle;
+    if (key && (this.strokeStyle === '#e6eef4' || this.strokeStyle === '#43566a'))
+      stats.goalColors[key] = this.strokeStyle;
     record(this, 'stroke');
     return nativeStroke.apply(this, args);
   };
@@ -263,21 +264,34 @@ function checkGeometry(phases) {
 }
 function checkStand(geometry, colors) {
   const rows = geometry.filter(mark => mark.color === '#283940');
-  assert.deepEqual(rows.map(mark => mark.path.length/4), [28,20], 'Upper and lower seating rows');
-  const roof = geometry.find(mark => mark.color === '#8da3a8');
-  const tunnel = geometry.find(mark => mark.color === '#243239');
-  const walk = geometry.find(mark => mark.color === '#839397');
+  const roofs = geometry.filter(mark => mark.color === '#8da3a8');
   const corners = pitchCorners(geometry), width = corners[1][0]-corners[0][0];
   const ys = mark => mark.path.map(p => p.args[1]);
-  assert.ok(Math.min(...ys(roof)) < Math.min(...ys(rows[0])) && Math.max(...ys(rows[0])) <= Math.max(...ys(roof)));
-  assert.ok(Math.min(...ys(rows[1])) > Math.max(...ys(roof)) && Math.max(...ys(walk)) < corners[0][1]);
-  assert.ok(roof.path[1].args[0]-roof.path[0].args[0] > width*.94, 'Roof spans nearly a full touchline');
-  assert.ok(Math.abs((tunnel.path[0].args[0]+tunnel.path[1].args[0])/2-210) < .01);
-  assert.ok(Math.max(...ys(walk)) > Math.max(...ys(rows[1])), 'Walk reaches past the front row');
-  for (const row of rows) {
-    const end = geometry.indexOf(row);
-    assert.deepEqual(geometry.slice(end-9,end-1).map(mark => mark.color),
-      Array.from({length:8}, (_,i) => i%2 ? colors.stripes[0] || colors[0] : colors[0]));
+  const xs = mark => mark.path.map(p => p.args[0]);
+  const tunnel = geometry.find(mark => mark.color === '#243239');
+  const walk = geometry.find(mark => mark.color === '#839397');
+  assert.equal(roofs.length,3);
+  assert.deepEqual(rows.map(mark => mark.path.length/4),[28,28*12,28,20,20*12,20]);
+  assert.ok(Math.max(...xs(rows[0])) < corners[0][0] && Math.max(...xs(rows[3])) < corners[0][0]);
+  assert.ok(Math.max(...ys(rows[2])) <= Math.max(...ys(roofs[2])) && Math.min(...ys(rows[5])) > Math.max(...ys(roofs[2])));
+  assert.ok(Math.max(...ys(walk)) < corners[0][1] && Math.max(...ys(walk)) > Math.max(...ys(rows[5])));
+  assert.ok(roofs[2].path[1].args[0]-roofs[2].path[0].args[0] > width*.94);
+  assert.ok(Math.abs((tunnel.path[0].args[0]+tunnel.path[1].args[0]-corners[0][0]-corners[1][0])/2) < .01);
+  const joined = (a,b) => assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1]) < .001);
+  for (const [tier,count] of [[0,28],[3,20]]) {
+    for (let i = 0; i < count; i++) {
+      const arc = rows[tier+1].path.slice(i*48,(i+1)*48);
+      joined(rows[tier].path[4*i+1].args,arc[0].args);
+      joined(arc[45].args,rows[tier+2].path[4*i].args);
+      assert.ok(arc[24].args[0] > arc[0].args[0] && arc[24].args[1] < arc[0].args[1]);
+    }
+  }
+  joined(roofs[0].path[1].args,roofs[1].path[0].args);
+  joined(roofs[1].path.at(-3).args,roofs[2].path[0].args);
+  for (const [i,row] of rows.entries()) {
+    const bays = [5,3,8,5,3,8][i], offset = [0,5,8,0,5,8][i], end = geometry.indexOf(row);
+    assert.deepEqual(geometry.slice(end-bays-1,end-1).map(mark => mark.color),
+      Array.from({length:bays}, (_,j) => (offset+j)%2 ? colors.stripes[0] || colors[0] : colors[0]));
   }
 }
 function checkTeams(phases, teamColors) {
@@ -602,11 +616,11 @@ async function fullscreenChecks(browser) {
     assert.equal(await page.locator('#fixture-hero .fm-loading-fallback').isVisible(), true,
       JSON.stringify(await page.locator('#fixture-hero').evaluate(node => ({ready: node.dataset.fmDrawing, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, visibility: getComputedStyle(node.querySelector('svg')).visibility, rect: node.getBoundingClientRect().toJSON()}))));
     const staticStand = await page.locator('#fixture-hero svg').evaluate(svg => ({
-      sectors: [...svg.querySelectorAll('[fill^="var(--fm-stand"]')].map(path => getComputedStyle(path).fill),
-      rows: svg.querySelector('[stroke="#283940"]').getAttribute('d').match(/M46 /g).length
+      sectors: [...svg.querySelectorAll('[stroke^="var(--fm-stand"]')].map(group => getComputedStyle(group).stroke),
+      rows: svg.querySelector('[stroke="#283940"]').getAttribute('d').match(/M374 /g).length
     }));
     assert.equal(staticStand.rows,48);
-    assert.equal(staticStand.sectors.length,8);
+    assert.equal(staticStand.sectors.length,16);
     assert.ok(staticStand.sectors.every(fill => fill === 'rgb(247, 248, 252)'), 'Static seats use the selected Madrid kit');
     await page.screenshot({path: path.join(screenshotDir, `${viewport.width}-fullscreen-reduced-motion.png`)});
     assert.deepEqual(errors, []);
@@ -674,6 +688,50 @@ async function ballStartChecks(browser) {
     Math.hypot(p.args[0]-contactX,p.args[1]-contactY) < 1.5)), 'The pass arrives within a shoe length of a player');
   await page.close();
   console.log('PASS two seeded starts in both the hero and compact pitch');
+}
+
+async function shotChecks(browser) {
+  for (const [seed,side] of [['0,0,0,0,0.9',1],['0,0,0,0.9,0.9',0]]) {
+    const {page} = await createPage(browser,390);
+    // Advance the shared animation timestamp directly and inspect actual canvas draws.
+    await page.addInitScript(() => {
+      const native = window.requestAnimationFrame.bind(window);
+      window.playTime = 0;
+      window.requestAnimationFrame = cb => native(() => cb(1000+window.playTime));
+    });
+    await page.goto(origin+'/?kits='+seed);
+    await page.waitForFunction(() => window.loadingFixture.draws['fixture-hero'] > 0);
+    async function at(t) {
+      const n = await page.evaluate(t => {
+        const stats = window.loadingFixture;
+        stats.capture = true; stats.captureId = 'fixture-hero'; window.playTime = t;
+        return stats.draws['fixture-hero'];
+      },t);
+      await page.waitForFunction(n => window.loadingFixture.draws['fixture-hero'] > n,n);
+      return page.evaluate(() => window.loadingFixture.geometry);
+    }
+    const flight = await at(5000);
+    const ball = flight.find(isBall).path[0].args, shadow = flight.find(isContactShadow).path[0].args;
+    assert.ok(Math.hypot(ball[0]-shadow[0],ball[1]-shadow[1]) > 4*ball[2],'Shot lifts off the turf');
+    for (const [t,scored] of [[5420,true],[5590,true],[25700+5420,false]]) {
+      const g = await at(t), turf = pitchCorners(g), point = g.find(isContactShadow).path[0].args;
+      const edge = side ? [turf[1],turf[2]] : [turf[0],turf[3]];
+      const [a,b] = edge, dx = b[0]-a[0], dy = b[1]-a[1];
+      const cross = p => dx*(p[1]-a[1])-dy*(p[0]-a[0]);
+      assert.equal(cross(point)*cross(turf[side ? 0 : 1]) < 0,scored,'Only the finishing loop crosses the opposing goal line');
+      if (scored) {
+        const [x,y,radius] = g.find(isBall).path[0].args;
+        assert.ok(x-radius > 0 && x+radius < 420 && y-radius > 0 && y+radius < 280,
+          'The camera contains the ball as it reaches the net');
+        const frame = g.find(m => m.kind === 'stroke' && m.path.length === 8 && ['#43566a','#e6eef4'].includes(m.color));
+        const p = frame.path[4*side].args, q = frame.path[4*side+3].args;
+        const along = ((point[0]-p[0])*(q[0]-p[0])+(point[1]-p[1])*(q[1]-p[1]))/Math.hypot(q[0]-p[0],q[1]-p[1])**2;
+        assert.ok(along > 0 && along < 1,'Shot finishes between the posts');
+      }
+    }
+    await page.close();
+  }
+  console.log('PASS both attacking directions, airborne finish, net hold and alternating passing loop');
 }
 
 async function clubChecks(browser) {
@@ -862,11 +920,9 @@ async function visualChecks(browser) {
     assert.ok(p95(normalStageSamples) < 16 && p95(throttledStageSamples) < 33.4, 'The 3D stage stays within the frame budget');
 
     await page.locator('#fixture-dark').click();
-    await waitDraw(page, 'fixture-hero');
-    const darkColor = await page.evaluate(() => window.loadingFixture.colors['fixture-hero']);
+    await page.waitForFunction(() => window.loadingFixture.goalColors['fixture-hero'] === '#e6eef4');
     await page.locator('#fixture-light').click();
-    await waitDraw(page, 'fixture-hero');
-    assert.notEqual(await page.evaluate(() => window.loadingFixture.colors['fixture-hero']), darkColor, 'Live theme change refreshes canvas colors');
+    await page.waitForFunction(() => window.loadingFixture.goalColors['fixture-hero'] === '#43566a');
     await page.evaluate(() => document.getElementById('fixture-parent').style.width = '0px');
     await stopped(page, ['fixture-hero']);
     await page.evaluate(() => document.getElementById('fixture-parent').style.width = '');
@@ -937,6 +993,7 @@ async function visualChecks(browser) {
   }
   await pitchMarkingChecks(browser);
   await ballStartChecks(browser);
+  await shotChecks(browser);
   await fullscreenChecks(browser);
   await clubChecks(browser);
   const files = ['www/loading-visual.js', 'www/loading-visual.css', 'loading_visual.R'];
@@ -1021,6 +1078,6 @@ async function appChecks(browser) {
 (async () => {
   const executablePath = process.env.FUTMONDO_TEST_CHROMIUM || '/tmp/futmondo-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell';
   const browser = await chromium.launch({headless: true, executablePath, args: ['--no-sandbox']});
-  try { await (fullApp ? appChecks(browser) : process.argv.includes("--markings-only") ? pitchMarkingChecks(browser) : process.argv.includes("--ball-start-only") ? ballStartChecks(browser) : process.argv.includes("--camera-only") ? cameraChecks(browser) : process.argv.includes("--fullscreen-only") ? fullscreenChecks(browser) : process.argv.includes("--clubs-only") ? clubChecks(browser) : visualChecks(browser)); }
+  try { await (fullApp ? appChecks(browser) : process.argv.includes("--shots-only") ? shotChecks(browser) : process.argv.includes("--markings-only") ? pitchMarkingChecks(browser) : process.argv.includes("--ball-start-only") ? ballStartChecks(browser) : process.argv.includes("--camera-only") ? cameraChecks(browser) : process.argv.includes("--fullscreen-only") ? fullscreenChecks(browser) : process.argv.includes("--clubs-only") ? clubChecks(browser) : visualChecks(browser)); }
   finally { await browser.close(); }
 })().catch(error => { console.error(error.stack); process.exitCode = 1; });

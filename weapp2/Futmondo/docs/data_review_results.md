@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Goal-end stand and shots · 2026-12-04
+
+Local Chromium geometry checks matched the endpoints of all 48 seating rows and the roof across both joins. The corner and goal end use three and five additional kit-colored sectors. The static SVG uses concentric arcs for the same tiers. Seeded replays in both attacking directions checked an airborne shot, a ball between the posts and beyond the line inside the frame, a hold in the net and a passing-only next loop. The full application startup passed at 320 and 1440 px with zero source HTTP attempts. The offline Shiny lifecycle passed 14 checks and ten tabs.
+
+Fixed stand geometry is shared across animation instances. Each curved row uses twelve quads batched with the rest of its deck. The shot reuses the ball, clock, shadow and four trail segments. There are no new requests, timers or server reads. The camera sequence at 4× CPU throttling measured p95 draw work of 6.9 ms at 1440 px, 6.7 ms at 390 px and 6.9 ms at 320 px, within the 33.4 ms budget. The previous lateral-only scene recorded 3.7–4.1 ms in a separate run. Combined compressed JS, CSS and R helper size is 15,853 bytes. Measurements are from local headless Chromium.
+
 ## Stadium-scale welcome scene · 2026-12-04
 
 Local browser captures at 320, 390 and 1440 px covered the opening stadium view, the tilted grandstand and the midfielder close-up. Geometry checks cover the roof footprint, two decks with 20 and 28 rows, the tunnel at halfway, a 7.32 m goal mouth and a 22 cm ball on a 105 m field. Seeded passes reached the receiving boot. The static illustration carried the Barcelona kit colors in reduced motion. The offline lifecycle passed 14 checks and ten tabs. The full application startup passed in Chromium at 320 and 1440 px, including dismissal, login and transition to ready with zero source HTTP attempts.

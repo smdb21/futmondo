@@ -43,10 +43,12 @@ scale for the 1.80 m players, their shadows, the 22 cm ball and both 7.32 × 2.4
 goal frames. Passes end at the boot in the same coordinates. The radar uses fixed
 map symbols so its detections stay legible.
 
-Along the far touchline, 20 exposed rows flank the halfway tunnel. Above the
-concourse, 28 steeper rows sit under a full-width cantilevered roof. Eight sectors
-alternate the first club’s shirt and stripe colors. Each deck batches its row
-edges and its seat divisions into two paths shared by all loading scenes.
+The stand follows the far touchline and turns behind the left goal. Its 20 open
+rows, concourse, 28 covered rows and canopy meet along concentric quarter circles.
+There are eight seating sectors along the touchline, three in the bend and five
+behind the goal. They alternate the first club’s shirt and stripe colors.
+The tunnel opens at halfway. Each row in the curve uses twelve joined segments,
+precomputed with the straight rows and seat divisions when the renderer loads.
 The opening camera fits the roof and the pitch in both dimensions. It holds the
 tilted view before banking down towards the midfielder, then increases optical zoom
 to frame that figure for the dissolve. The reduced-motion and canvas fallbacks
@@ -59,15 +61,14 @@ the ball and players, letting the page background show through in either theme.
 The lines stay clear of decorative dots throughout the loop. Particles first
 appear on the midfielder during the close-up and fade with the radar rings.
 
-The ball starts beside a randomly chosen outfield player’s boot. The page’s
-loaders share a passing sequence for that team. Each player traps the ball
-briefly before a straight pass that slows as it reaches the next player.
-`groundPass()` projects the contact shadow and a short, fading trail onto the
-green pitch. It places the ball center one radius above that contact point in
-the same coordinate system as the players’ shoes. Panel rotation follows the
-distance rolled. The renderer draws the ball between the farther and nearer
-players as the camera turns. The ball fades into the close-up and returns to
-its starting boot at the loop seam.
+Each page chooses an outfield player and a team for the opening pass. The
+shared animation alternates a passing loop with a finishing loop, randomly
+choosing which plays first. On a finishing loop the second pass finds a forward,
+who traps the ball and shoots at the opposing goal while it is still in the wide
+shot. The ball rises up to 1.6 m, crosses between the posts and settles in the net.
+`drawBallPlay()` projects a ground shadow and draws a short trail at the ball’s
+actual height. The ball fades with the camera approach and returns to the same
+starting boot at the loop seam. Both loop types reuse the same clock and ball.
 
 The private `cameraAt(t, instance)` helper computes the view once per frame,
 fitting the establishing view to the canvas. During flight the framing uses

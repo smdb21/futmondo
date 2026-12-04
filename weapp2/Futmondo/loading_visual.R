@@ -1,20 +1,35 @@
 # Precompute the fixed elevation once for reduced motion and unavailable canvas.
 fm_stadium_elevation <- local({
-  sectors <- vapply(0:7, function(i) sprintf(
-    '<path fill="var(--fm-stand-%s,#f7f8fc)" d="M%.1f -88h38v59h-38z M%.1f -21h38v49h-38z"/>',
-    if (i %% 2L) "stripe" else "base", 47.5+41*i, 47.5+41*i), character(1))
-  rows <- c(-88+(0:27)*2.1, -21+(0:19)*2.45)
-  paste0('<path fill="#b6c1bf" d="M46 -88h328V28H46z"/>', paste0(sectors, collapse=""),
-    '<g fill="none" stroke="#273944" stroke-opacity=".38" stroke-dasharray=".4 1.6">',
-    '<path stroke-width="59" d="M46 -58.5h328"/><path stroke-width="49" d="M46 3.5h328"/></g>',
-    '<path fill="none" stroke="#283940" stroke-opacity=".46" stroke-width=".7" d="',
-    paste0(sprintf("M46 %.2fh328", rows), collapse=" "), '"/>',
-    '<path fill="#455860" d="M46 -29h328v6H46z"/>',
+  # A stroked concentric arc joins both straight runs tangentially.
+  edge <- function(y) {
+    r <- 52-y
+    sprintf("M374 %.2fH46a%.2f %.2f 0 0 0 %.2f %.2fV238", y,r,r,-r,r)
+  }
+  stroke <- function(d, width, color) sprintf(
+    '<path fill="none" stroke="%s" stroke-width="%s" d="%s"/>', color,width,d)
+  sector <- function(i, y) {
+    if (i < 5L) return(sprintf("M%.2f %.2fv-34.2", y-6,238-i*37.2-1.5))
+    if (i >= 8L) return(sprintf("M%.2f %.2fh38", 47.5+(i-8)*41,y))
+    r <- 52-y
+    angles <- (i-5+c(.035,.965))*pi/6
+    x <- 46-r*cos(angles)
+    v <- 52-r*sin(angles)
+    sprintf("M%.2f %.2fA%.2f %.2f 0 0 1 %.2f %.2f",x[1],v[1],r,r,x[2],v[2])
+  }
+  sectors <- vapply(0:15, function(i) paste0('<g fill="none" stroke="var(--fm-stand-',
+    if (i %% 2L) "stripe" else "base", ',#f7f8fc)">',
+    sprintf('<path stroke-width="59" d="%s"/><path stroke-width="49" d="%s"/>',
+      sector(i,-58.5),sector(i,3.5)), '</g>'), character(1))
+  rows <- c(-88+(0:27)*2.1,-21+(0:19)*2.45)
+  paste0(stroke(edge(-30),116,"#b6c1bf"),paste0(sectors,collapse=""),
+    '<g stroke-opacity=".38" stroke-dasharray=".4 1.6">',
+    stroke(edge(-58.5),59,"#273944"),stroke(edge(3.5),49,"#273944"),'</g>',
+    '<g stroke-opacity=".46">',stroke(paste(vapply(rows,edge,character(1)),collapse=" "),.7,"#283940"),'</g>',
+    stroke(edge(-26),6,"#455860"),
     '<path fill="#839397" d="M200 17h20v18h-20z"/><path fill="#243239" d="M200 14h20v14h-20z"/>',
     '<path fill="#b9c7c8" d="M198 12h24v4h-24z"/>',
-    '<path fill="#8da3a8" d="M43 -99h334v11H43z"/><path fill="#415962" d="M43 -88h334v3H43z"/>',
-    '<path stroke="#c5d1d0" stroke-width=".8" d="',
-    paste0(sprintf("M%.1f -99l3 11", 46+(0:15)*20.5),collapse=" "), '"/>')
+    stroke(edge(-93.5),11,"#8da3a8"),stroke(edge(-86.5),3,"#415962"),
+    '<g stroke-dasharray=".8 19.7">',stroke(edge(-93.5),11,"#c5d1d0"),'</g>')
 })
 
 # Pitch and radar shared by the loader fallback and disconnect dialog.
@@ -31,7 +46,7 @@ fm_pitch_radar <- function(sweep = FALSE) {
   ) else '<path d="M210 140L286 64" stroke="currentColor" stroke-width="1.4" opacity=".5"/>'
 
   shiny::HTML(paste0(
-      '<svg class="fm-loading-fallback" viewBox="-60 -108 540 360" focusable="false" aria-hidden="true">',
+      '<svg class="fm-loading-fallback" viewBox="-137 -108 540 360" focusable="false" aria-hidden="true">',
       fm_stadium_elevation,
       '<g fill="none" stroke="currentColor" stroke-width="1.4">',
       '<rect x="38" y="36" width="344" height="208" rx="2"/>',
