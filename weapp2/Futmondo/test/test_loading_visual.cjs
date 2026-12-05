@@ -681,12 +681,19 @@ async function pitchMarkingChecks(browser) {
       await page.evaluate(theme => localStorage.setItem('futmondo.color-theme',theme), theme);
       await page.reload({waitUntil: 'domcontentloaded'});
       await page.waitForFunction(() => window.loadingFixture.draws['fixture-hero'] > 0);
-      const fallbackSpots = await page.locator('#fixture-hero svg g[fill="#fffdf3"] circle')
+      const fallbackSpots = await page.locator('#fixture-hero svg g[fill="#ffffff"] circle')
         .evaluateAll(nodes => nodes.map(n => [+n.getAttribute('cx'),+n.getAttribute('cy')]));
       assert.deepEqual(fallbackSpots,[[74.04,140],[345.96,140]]);
+      const fallbackLines = await page.locator('#fixture-hero svg g[stroke="#ffffff"]')
+        .locator(':scope > rect, :scope > path, :scope > circle')
+        .evaluateAll(nodes => nodes.map(n => getComputedStyle(n).stroke));
+      assert.deepEqual(fallbackLines,Array(3).fill('rgb(255, 255, 255)'));
       for (const id of ['fixture-hero', 'fixture-compact']) {
         const geometry = await captureAt(page,id === 'fixture-hero' ? 120 : 240,id), corners = pitchCorners(geometry);
-        const spots = geometry.filter(m => m.kind === 'fill' && m.color === '#fffdf3');
+        const lines = geometry.find(m => m.kind === 'stroke' && m.path.length > 50);
+        assert.equal(lines.color,'#ffffff');
+        assert.equal(lines.path.filter(p => p.op === 'moveTo').length,7);
+        const spots = geometry.filter(m => m.kind === 'fill' && m.color === '#ffffff' && m.path.length === 12);
         assert.equal(spots.length,2);
         const fieldWidth = corners[1][0]-corners[0][0];
         for (const [i,spot] of spots.entries()) {
@@ -698,25 +705,26 @@ async function pitchMarkingChecks(browser) {
         const samples = await page.locator('#'+id+' canvas').evaluate((canvas,corners) => {
           const ctx = canvas.getContext('2d'), m = ctx.getTransform();
           const pixels = ctx.getImageData(0,0,canvas.width,canvas.height).data;
-          function alpha(x,y) {
+          function sample(x,y) {
             const k = (corners[1][0]-corners[0][0])/344;
             const col = Math.floor((corners[0][0]+(x-38)*k)*m.a+m.e);
             const row = Math.floor((corners[0][1]+(y-36)*k)*m.d+m.f);
-            return pixels[(row*canvas.width+col)*4+3];
+            const start = (row*canvas.width+col)*4;
+            return Array.from(pixels.slice(start,start+4));
           }
-          // Sample a clear stretch of the halfway line.
-          const line = Array.from({length: 24}, (_,i) => alpha(210,55+i));
-          return {line: Math.max(...line), leftSpot: alpha(38+344*11/105,140), rightSpot: alpha(382-344*11/105,140), turf: alpha(80,145),
-            mode: ctx.globalCompositeOperation};
+          return {paint: [[210,68],[87,112],[333,112],[56,133],[364,133],[210,104],
+              [38+344*11/105,140],[382-344*11/105,140]].map(([x,y]) => sample(x,y)),
+            turf: sample(80,145), mode: ctx.globalCompositeOperation};
         },corners);
-        assert.ok(samples.turf > 100 && samples.line < samples.turf*.35 && samples.leftSpot > samples.turf && samples.rightSpot > samples.turf,
-          width+' '+theme+' '+id+' transparent markings amid visible turf '+JSON.stringify(samples));
+        assert.ok(samples.turf[1] > samples.turf[0]);
+        assert.ok(samples.paint.every(([r,g,b,a]) => Math.min(r,g,b) >= 195 && a > samples.turf[3]),
+          width+' '+theme+' '+id+' white paint over grass '+JSON.stringify(samples));
         assert.equal(samples.mode, 'source-over', 'Later scene elements use normal drawing');
       }
     }
     await page.close();
   }
-  console.log('PASS transparent halfway line and both painted penalty spots on desktop and mobile in both themes');
+  console.log('PASS white pitch lines and both painted penalty spots on desktop and mobile in both themes');
 }
 
 async function ballStartChecks(browser) {

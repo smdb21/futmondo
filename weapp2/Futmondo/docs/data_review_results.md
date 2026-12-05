@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## White pitch markings · 2026-12-04
+
+Chromium checked the boundary and all six interior subpaths, sampled painted pixels in the hero and compact canvases at 390 and 1440 px, and checked the computed SVG stroke and penalty-spot positions in both themes. The static pitch has a green fill so its white boundary remains visible against a light page.
+
+The canvas reuses its existing batched stroke and penalty polygons and removes the compositing-mode switch and its save/restore. There are no additional requests, timers, resources or reactive updates. Across 140 measured callbacks per width at 4× CPU slowdown, local Chromium recorded p95 of 8.6, 12.0 and 13.4 ms at 320, 390 and 1440 px respectively (previously 17.5, 9.2 and 8.5 ms in the paired run). All fit the 33.4 ms budget. These timings include both loading canvases and vary with host load.
+
 ## Welcome figures, goal nets and penalty marks · 2026-12-04
 
 Seeded Chromium replays checked both attacking directions, boot-to-ball contact, both keepers’ gloves, the late dive and the scorer’s celebration. The ball reached the back net and only the struck region moved before settling. Pixel and geometry checks in both themes located a white spot 11 m from each goal, including the compact loader. The fixed SVG also contains both spots. The full 31-second loop passed in both themes at 320, 390 and 1440 px. Full offline application startup passed at 320 and 1440 px with zero source HTTP attempts. The offline Shiny lifecycle passed 14 checks plus ten tabs.

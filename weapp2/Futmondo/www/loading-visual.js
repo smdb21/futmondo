@@ -480,15 +480,9 @@
         ctx.fill();
       }
     });
-    // Cut the markings through the turf before drawing the ball and players.
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = ctx.fillStyle = '#000';
+    ctx.globalAlpha = Math.min(1,opacity/.56);
+    ctx.strokeStyle = ctx.fillStyle = '#ffffff';
     ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = '#fffdf3';
-    ctx.globalAlpha = Math.min(1,opacity*1.65);
     for (var spot of penaltySpots) {
       project(camera,spot,140,0);
       var radius = Math.max(ballRadius,markScale*Math.max(1.35,.85/camera.ct)/camera.k);

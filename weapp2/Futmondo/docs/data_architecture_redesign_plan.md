@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## White pitch markings · 2026-12-04
+
+The animated and static welcome pitches now use white lines and penalty marks in both themes. [Local verification](data_review_results.md#white-pitch-markings--2026-12-04)
+
 ## Welcome figures, goal nets and penalty marks · 2026-12-04
 
 Implemented separate limbs and modeled kits for field-level views, sagging diamond-mesh nets with local impact motion, and two perspective-correct penalty marks in the welcome scene. [Local verification](data_review_results.md#welcome-figures-goal-nets-and-penalty-marks--2026-12-04)

@@ -58,9 +58,9 @@ color. Their footprints and canopies participate in the camera fit, and the
 static illustration uses the same placement and kit colors. The R helper builds
 the shared static stand markup once when sourced.
 
-The animated pitch has transparent boundaries, boxes, halfway line, center
-circle. The canvas clears those shapes from the turf before drawing
-the ball and players, letting the page background show through in either theme.
+The canvas paints the touchlines, goal lines, halfway line, center circle,
+both sets of boxes and penalty spots white over the turf in either theme.
+The static SVG uses the same white markings over a green pitch.
 The lines stay clear of decorative dots throughout the loop. Particles first
 appear on the final participant during the close-up and fade with the radar rings.
 
