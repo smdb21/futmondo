@@ -3189,3 +3189,14 @@ Implemented and verified locally: register the missing league-update queue failu
 - Only the visible tab owns its data reads; current/past My team does not activate editor roster/transfer prerequisites. Existing durable scoped observations and freshness rules remain authoritative; no schema, dependency, worker cadence or source API change.
 - Local exit criteria met: combined behavior and quota-like failure fixtures, existing editor/scoring/substitution/context/persistence regressions, Chromium at 390/768/1440 px in English/Spanish, and the full offline lifecycle (14 checks plus 10 pages). Packaging excludes tests/internal docs and includes the new composition module. See `docs/lineup_standings_module.md` and `docs/data_review_results.md`.
 - Production rollout/data verification remains separate. The owner's December 2 Supabase quota notice reports restricted requests until December 6, 2026. No production database checks or billing/hosting changes were made, and this delivery does not claim that restriction is resolved.
+
+## PostgreSQL and PostgREST on Dokploy · 2026-12-05 · approved destination
+
+Move the durable store from hosted Supabase to a dedicated PostgreSQL service on the Contabo VM. Keep the existing REST contract through a private PostgREST service. The owner selected this destination for multi-year use. VM sizing can proceed from current peak resource use, free disk and restore space, without a growth observation period.
+
+1. Inventory production versions, extensions, roles, grants, functions and the REST paths and authentication used by Shiny and every worker. Configure private networking, durable storage, server-only credentials and the existing account isolation. Preserve the external path expected by clients, including `/rest/v1`.
+2. Restore an isolated copy with external jobs disabled. Compare schema, row counts and recent checkpoints. Exercise representative reads, RPCs and writes with synthetic accounts, including a cross-account isolation check. Verify encrypted records remain usable by their intended service. Set up encrypted off-host backups and restore one before cutover.
+3. Schedule a short maintenance window. Pause all writers and reconcile in-flight jobs before the final copy. Verify the final data and switch all services together. Resume workers once, from their saved checkpoints, and check the first successful writes and application reads.
+4. Retain the source until recovery is verified. Before the first destination write, rollback can point clients back to the source. After writes resume, pause writers and reconcile destination changes before reverting.
+
+Production provisioning, VM sizing, restore verification and cutover are pending.
