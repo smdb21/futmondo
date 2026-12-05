@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Ground and lofted welcome passes · 2026-12-04
+
+Enlarged the welcome ball and added alternating ground and lofted passes. The camera and trail follow the arc to the receiving boot. [Local replay and timing checks](data_review_results.md#ground-and-lofted-welcome-passes--2026-12-04)
+
 ## White pitch markings · 2026-12-04
 
 The animated and static welcome pitches now use white lines and penalty marks in both themes. [Local verification](data_review_results.md#white-pitch-markings--2026-12-04)

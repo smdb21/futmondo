@@ -42,7 +42,7 @@
   var leftGoal = 38, rightGoal = 382, farTouchline = 36, nearTouchline = 244;
   var unitsPerMetre = (rightGoal-leftGoal)/105;
   var playerScale = 1.8*unitsPerMetre/30;
-  var ballRadius = .11*unitsPerMetre;
+  var ballRadius = .14*unitsPerMetre, penaltySpotRadius = .11*unitsPerMetre;
   var penaltySpots = [leftGoal+11*unitsPerMetre,rightGoal-11*unitsPerMetre];
   var spotRing = [];
   for (var dot = 0; dot < 12; dot++) spotRing.push([Math.cos(dot*tau/12),Math.sin(dot*tau/12)]);
@@ -367,7 +367,7 @@
     if (t > fieldStart && play) {
       var enter = ease((t-fieldStart)/1.15);
       var closeScale = Math.min(100,instance.height*.36)/(30*playerScale);
-      var aimX = play.xField, aimY = play.yField, aimZ = 2.5;
+      var aimX = play.xField, aimY = play.yField, aimZ = 2.5+(play.shooting ? 0 : .4*play.lift);
       var transit = Math.sin(Math.PI*play.progress);
       var scale = mix(closeScale,Math.min(closeScale,Math.max(5,240/play.distance)),transit);
       var direction = striker.facing;
@@ -485,7 +485,7 @@
     ctx.stroke();
     for (var spot of penaltySpots) {
       project(camera,spot,140,0);
-      var radius = Math.max(ballRadius,markScale*Math.max(1.35,.85/camera.ct)/camera.k);
+      var radius = Math.max(penaltySpotRadius,markScale*Math.max(1.35,.85/camera.ct)/camera.k);
       ctx.beginPath();
       for (var j = 0; j < spotRing.length; j++) {
         project(camera,spot+radius*spotRing[j][0],140+radius*spotRing[j][1],0);
@@ -567,8 +567,14 @@
     }
     ctx.restore();
   }
-  function passProgress(seconds) {
-    return ease((seconds-trapTime)/(possession-trapTime));
+  function travelProgress(play,seconds) {
+    var elapsed = seconds-trapTime;
+    if (play.shooting) return clamp(elapsed/shotTime);
+    var fraction = elapsed/(possession-trapTime);
+    return play.peak ? clamp(fraction) : ease(fraction);
+  }
+  function ballLift(peak,progress) {
+    return 4*peak*progress*(1-progress);
   }
   // One sample drives the camera, ball and figures in both loading canvases.
   function samplePlay(play,t,finishing) {
@@ -579,11 +585,15 @@
     var seconds = time-leg*possession;
     if (shooting) { from = strikeBoot; to = netTarget; }
     else if (finishing && leg === shotLeg-1) to = strikeBoot;
-    var progress = shooting ? clamp((seconds-trapTime)/shotTime) :
-      leg === lastPassLeg ? 0 : passProgress(seconds);
     play.leg = leg; play.seconds = seconds; play.shooting = shooting;
-    play.from = from; play.to = to; play.progress = progress;
+    play.from = from; play.to = to;
     play.distance = shooting ? shotDistance : to === strikeBoot ? assistDistance : from.distance;
+    // Alternate a rolling pass and a chip, scaling the arc to the distance travelled.
+    play.peak = leg%2 ? Math.min(2.6*unitsPerMetre,play.distance*.1) : 0;
+    if (shooting) play.peak = 1.6*unitsPerMetre;
+    var progress = leg === lastPassLeg ? 0 : travelProgress(play,seconds);
+    play.progress = progress;
+    play.lift = ballLift(play.peak,progress);
     play.start = shooting ? assist.startDistance+assistDistance : from.startDistance;
     play.xField = mix(from.x,to.x,progress); play.yField = mix(from.y,to.y,progress);
   }
@@ -613,22 +623,20 @@
       var direction = Math.sign(netTarget.y-opposingKeeper.y);
       camera.dive = direction*ease(afterGoal/.19)*(1-ease((afterGoal-.24)/.53));
     }
-    // The final few metres pass below the crossbar and drop into the net.
-    var lift = shooting ? 4*progress*(1-progress)*1.6*unitsPerMetre : 0;
     var worldX = ball.xField, worldY = ball.yField;
     var worldRadius = ballRadius;
     project(camera,worldX,worldY,0);
     var footX = camera.px, footY = camera.py, footprint = worldRadius*camera.k;
     ball.depth = camera.sy*worldX+camera.cy*worldY;
     ball.rotation = (ball.start+progress*ball.distance)/worldRadius;
-    // Trace passes on the turf and shots along their airborne trajectory.
+    // Ground passes leave a turf trail. Chips and shots trace the ball in flight.
     if (progress > 0 && (!shooting || seconds < trapTime+shotTime+.16)) {
       ctx.strokeStyle = shooting ? palette.ink : palette.light ? '#365b40' : '#9fc9a7';
       var previousX, previousY;
       for (var i = 0; i <= 4; i++) {
         var sample = seconds-.16*(1-i/4);
-        var past = shooting ? clamp((sample-trapTime)/shotTime) : passProgress(sample);
-        var trailZ = shooting ? worldRadius+4*past*(1-past)*1.6*unitsPerMetre : 0;
+        var past = travelProgress(ball,sample);
+        var trailZ = ball.peak ? worldRadius+ballLift(ball.peak,past) : 0;
         project(camera,mix(from.x,to.x,past),mix(from.y,to.y,past),trailZ);
         if (i) {
           ctx.globalAlpha = opacity*(shooting ? .8 : .32)*i/4;
@@ -644,7 +652,7 @@
     ctx.ellipse(footX,footY,footprint*1.12,footprint*camera.ct*.85,
       0,0,tau);
     ctx.fill();
-    project(camera,worldX,worldY,worldRadius+lift);
+    project(camera,worldX,worldY,worldRadius+ball.lift);
     ball.x = camera.px; ball.y = camera.py; ball.radius = worldRadius*camera.k;
   }
   function soccerBall(ctx, ball, opacity) {

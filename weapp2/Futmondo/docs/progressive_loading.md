@@ -32,8 +32,8 @@ the loading status. Reduced-motion preferences and unavailable canvas rendering
 use the static pitch/radar illustration.
 
 The playing surface spans 344 × 208 scene units. Its 105 m length sets a common
-scale for the 1.80 m players, their shadows, the 22 cm ball and both 7.32 × 2.44 m
-goal frames. Each penalty spot sits on the center axis, 11 m from its goal line.
+scale for the 1.80 m players, their shadows and both 7.32 × 2.44 m goal frames.
+The ball is drawn at a 28 cm diameter for visibility. Each penalty spot sits on the center axis, 11 m from its goal line.
 Both white discs lie in the turf plane. A minimum screen radius keeps them
 legible in the stadium view. The static illustration includes both marks.
 
@@ -66,7 +66,10 @@ appear on the final participant during the close-up and fade with the radar ring
 
 Each page chooses an outfield player and a team for the opening pass. The
 shared animation alternates a passing loop with a finishing loop, randomly
-choosing which plays first. The shot rises up to 1.6 m, crosses between the posts and settles in the net.
+choosing which plays first. Within each sequence, ground passes alternate with
+lofted passes. A lofted pass follows a parabola that peaks at one tenth of its
+travel distance, capped at 2.6 m. The camera follows part of the rise, the shadow
+stays on the grass and the ball lands at the receiving boot. The shot rises up to 1.6 m, crosses between the posts and settles in the net.
 `samplePlay()` supplies the current carrier, target, ball position and progress
 to both `cameraAt()` and `drawBallPlay()`. The latter projects the ground shadow
 and draws a four-segment trail at the ball’s actual height. The carrier wobbles

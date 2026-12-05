@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Ground and lofted welcome passes · 2026-12-04
+
+The welcome ball is drawn at a 28 cm diameter, up from 22 cm. Seeded Chromium replays in both attacking directions sampled the first pass on the turf and the second at release, ascent, apex, descent and reception. The ball remained in frame, the airborne trail met its center, and the shadow reached the receiving boot. The goal, net recoil, keeper reaction and painted penalty marks also passed their focused checks.
+
+The two pass types reuse the same clock, camera, ball sample and four trail segments. They introduce no timers, assets, requests or server work. A local Chromium comparison at 4× CPU slowdown measured 140 callbacks per width between 4.35 and 8.97 seconds of each loop type after 140 warm-up callbacks. At 320, 390 and 1440 px respectively, p95 changed from 6.7, 5.1 and 4.4 ms to 4.9, 4.2 and 4.6 ms. These are browser callback timings with both loaders mounted.
+
 ## White pitch markings · 2026-12-04
 
 Chromium checked the boundary and all six interior subpaths, sampled painted pixels in the hero and compact canvases at 390 and 1440 px, and checked the computed SVG stroke and penalty-spot positions in both themes. The static pitch has a green fill so its white boundary remains visible against a light page.

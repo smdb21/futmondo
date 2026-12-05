@@ -239,7 +239,7 @@ function checkGeometry(phases) {
   const posts = phases.pitch.find(mark => mark.path.length === 4 && ['#e6eef4','#43566a'].includes(mark.color));
   assert.ok(Math.abs((posts.path[3].args[1]-posts.path[0].args[1])/width-7.32/105) < .0001);
   const ballDiameter = 2*phases.pitch.find(isBall).path[0].args[2];
-  assert.ok(Math.abs(ballDiameter/width-.22/105) < .0001, 'Ball and pitch share the metre scale');
+  assert.ok(Math.abs(ballDiameter/width-.28/105) < .0001, 'Ball is drawn at the enlarged 28 cm diameter');
   checkGoalFrames(phases.rising);
   const tilted = pitchCorners(phases.tilted);
   assert.ok(Math.abs(tilted[0][1] - tilted[1][1]) > 5, 'The rotated pitch edge is visibly sloped');
@@ -808,6 +808,23 @@ async function shotChecks(browser) {
     }
     const palms = g => g.filter(m => m.kind === 'fill' && m.color === '#ffad42');
     assert.equal(palms(await at(2550)).length,4,'Both keepers wear two mitts in the wide shot');
+    const heights = [];
+    for (const t of [2950,4700,5125,5550,5975,6410]) {
+      const g = await at(t), [x,y,r] = g.find(isBall).path[0].args;
+      const index = g.findIndex(isContactShadow), [sx,sy] = g[index].path[0].args;
+      heights.push((sy-y)/r);
+      assert.ok(x-r>0 && x+r<420 && y-r>0 && y+r<280,'Pass stays in frame');
+      if (t === 5550) assert.deepEqual(g[index-1].path.at(-1).args,[x,y],
+        'The lofted trail reaches the airborne ball');
+      if (t === 6410) {
+        const receiver = turfPoint(g,50+(side ? .64 : .36)*320+(side ? 1 : -1)*6*1.8*344/105/30,55+.18*170);
+        assert.ok(Math.hypot(sx-receiver[0],sy-receiver[1])<.01,'Chip lands at the receiving boot');
+      }
+    }
+    assert.ok(heights[0] <= 1.05 && heights[1] <= 1.05 && heights[5] <= 1.05,
+      'First pass rolls and the second starts and finishes on the turf');
+    assert.ok(heights[2]>3 && heights[3]>heights[2] && heights[3]>heights[4] && heights[4]>3,
+      'The chip visibly rises and comes down');
     await checkKick(9000,780);
     const flight = await at(10350);
     const ball = flight.find(isBall).path[0].args, shadow = flight.find(isContactShadow).path[0].args;
@@ -815,7 +832,7 @@ async function shotChecks(browser) {
     const shifts = [], meshes = [];
     for (const t of [10830,11020,11650]) {
       const g = await at(t), point = g.find(isContactShadow).path[0].args;
-      const net = turfPoint(g,side ? 382+7.4-.11*344/105 : 38-7.4+.11*344/105,140+.58*7.32*344/105/2);
+      const net = turfPoint(g,side ? 382+7.4-.14*344/105 : 38-7.4+.14*344/105,140+.58*7.32*344/105/2);
       assert.ok(Math.hypot(point[0]-net[0],point[1]-net[1]) < .01,'Shot finishes inside the opposing net');
       const [x,y,r] = g.find(isBall).path[0].args;
       assert.ok(x-r>0 && x+r<420 && y-r>0 && y+r<280,'Camera contains the goal');
