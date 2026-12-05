@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Broadcast coverage and player movement · 2026-12-04
+
+Implemented touchline coverage of passing lanes, cuts on the finish and player reactions, and varied routes with figures turning into each pass. [Local replay and rendering checks](data_review_results.md#broadcast-coverage-and-player-movement--2026-12-04)
+
 ## Ground and lofted welcome passes · 2026-12-04
 
 Enlarged the welcome ball and added alternating ground and lofted passes. The camera and trail follow the arc to the receiving boot. [Local replay and timing checks](data_review_results.md#ground-and-lofted-welcome-passes--2026-12-04)

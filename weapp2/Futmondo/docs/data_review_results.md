@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Broadcast coverage and player movement · 2026-12-04
+
+Local Chromium replays in both attacking directions checked that the passer and receiver stayed in the same frame and the pitch corners stayed fixed while a chip crossed the picture. The receiving player checked toward the pass. The backswing and follow-through lined up with the intended target on a backwards diagonal pass and a shot. The replays also checked alternate passing outlets, a late keeper dive, net recoil, different celebration jumps and the keeper’s reaction. A separate geometry sweep over all ten starting outfielders, both teams, four sequences and three canvas heights kept the ball and the framed passing endpoints inside the picture throughout the sampled live play.
+
+The combined renderer, CSS and R helper grew from 21,646 to 23,037 gzip bytes. Plays, body directions and garment contours are prepared at startup. Each garment takes one fill at match distance, with shaded panels reserved for close-ups. Both canvases use the existing 30 FPS scheduler. The change adds no requests, timers or server work. With both loaders mounted and Chromium CPU throttled 4×, 140 callbacks per width after 140 warm-ups gave p95 times of 3.5, 3.9 and 3.3 ms at 320, 390 and 1440 px. The previous revision measured 4.1, 3.8 and 3.7 ms in the same replay. These local callback timings exclude browser compositing and do not measure physical phones. The offline Shiny lifecycle passed 14 checks and 10 tabs.
+
 ## Ground and lofted welcome passes · 2026-12-04
 
 The welcome ball is drawn at a 28 cm diameter, up from 22 cm. Seeded Chromium replays in both attacking directions sampled the first pass on the turf and the second at release, ascent, apex, descent and reception. The ball remained in frame, the airborne trail met its center, and the shadow reached the receiving boot. The goal, net recoil, keeper reaction and painted penalty marks also passed their focused checks.

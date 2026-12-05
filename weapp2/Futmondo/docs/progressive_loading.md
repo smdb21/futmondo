@@ -14,14 +14,14 @@ finish an animation. It does not represent real player positions or progress.
 
 The local `www/loading-visual.js` and `www/loading-visual.css` assets animate a
 31-second loop. The opening view fits the stadium, and 22 foosball players rise as
-the pitch tilts. At 2.85 seconds the camera descends onto the field. It follows the
-ball, pulls back during passes and closes in on each receiver for a 0.9-second
-trap and kick. In the standard welcome canvas the receiver fills roughly a third
-of the scene height. On alternating loops the third pass finds a striker. The camera follows
-the shot into the goal at 10.8 seconds and holds on the keeper’s late dive.
-At 11.9 seconds it cuts to the scorer and a teammate hopping together. At 14.4
-seconds it cuts to the keeper, who slumps and frowns. On passing-only loops it
-continues tracking play until the last reception.
+the pitch tilts. At 2.85 seconds the view moves to a high camera on the near
+touchline. Each pass has a frame wide enough to show the passer and receiver.
+The camera pans and adjusts its lens during the first touch, then holds the
+frame while the ball travels. On scoring loops the striker and goal share the
+frame until a cut just before the ball crosses the line. The goal camera stays
+for the keeper’s late dive. The director then cuts to the celebrating pair at
+11.9 seconds and to the slumping keeper at 14.4 seconds. All three angles stay
+on the same side of the pitch. Passing-only loops finish on the last receiver.
 
 The final participant dissolves from head to foot between 18 and 19.7 seconds.
 Particles rise from the visible surface of the figure and form a moving flock
@@ -66,31 +66,40 @@ appear on the final participant during the close-up and fade with the radar ring
 
 Each page chooses an outfield player and a team for the opening pass. The
 shared animation alternates a passing loop with a finishing loop, randomly
-choosing which plays first. Within each sequence, ground passes alternate with
-lofted passes. A lofted pass follows a parabola that peaks at one tenth of its
-travel distance, capped at 2.6 m. The camera follows part of the rise, the shadow
-stays on the grass and the ball lands at the receiving boot. The shot rises up to 1.6 m, crosses between the posts and settles in the net.
-`samplePlay()` supplies the current carrier, target, ball position and progress
-to both `cameraAt()` and `drawBallPlay()`. The latter projects the ground shadow
-and draws a four-segment trail at the ball’s actual height. The carrier wobbles
-twice on reception, swings back and kicks through the ball. The scorer’s nearest
-outfield teammate joins the celebration. Both goalkeepers wear padded amber gloves with contrasting cuffs. The wrists follow each keeper’s pose, and the far hand passes behind the shirt. The keeper straightens before the
-dissolve. The ball returns to its starting boot at the loop seam.
+choosing which plays first. Two versions of each loop use different passing
+outlets and control gestures. Within each sequence, ground passes alternate
+with lofted passes. A chip peaks at one tenth of its travel distance, capped
+at 2.6 m. The shadow stays on the grass and the ball lands at the receiving
+boot. The shot rises up to 1.6 m, crosses between the posts and settles in the net.
 
-`cameraAt(t, instance, play)` fits the stadium until the field view takes over.
-It uses the viewport height to set the close-up scale and pass distance to set
-the tracking scale. It frames the net and keeper together for the finish.
+`passSequence()` works backwards from each receiving boot or the net to set
+each player’s release direction. It also selects an opposing marker and
+projects the width and depth of the passing lane for the camera. These values
+are computed once per page. `samplePlay()` turns the carrier from the receiving
+stance toward the next target before the backswing and keeps the ball at the
+boot during that turn. Depending on the play, receivers hold or make a short
+checking run, a defender steps into cover and the carrier varies the control
+and kick. `drawBallPlay()` draws the ground shadow and four trail segments at
+the ball’s actual height. The scorer jumps twice and the nearest teammate joins
+with a delayed hop. Both keepers wear padded amber gloves with contrasting
+cuffs. The conceding keeper straightens before the dissolve. The ball returns
+to its starting boot at the loop seam.
+
+`cameraAt(t, instance, play)` fits the opening stadium view, then uses the
+current and next passing lanes, viewport height and goal events for framing.
 Fully offscreen figures skip face drawing. `project()`
 treats the existing pitch coordinates as the ground plane and positive Z as
 height, reusing the camera's `px`, `py` and perspective-scale slots for projected
 points. `raisedBoard()` draws the shallow edge and shadow; `risingPlayers()`
-draws the same formation at two detail levels. In wide shots each player uses
+draws the same formation at three detail levels. In wide shots each player uses
 a compact team-colored silhouette. Above 12 projected scene pixels, `dressedPlayer()`
 draws a beveled jersey, shirt sleeves, forearms, shorts, two staggered legs,
 socks and boots, plus a skin-toned face and hair. Both models use the same
 ground anchors and poses. Kit colors and their shading are resolved when the
 theme changes. The rounded sections of each garment are built once and shared
-across the team. `drawMold()` projects four camera-facing panels per section,
+across the team. At match distance each garment uses a single precomputed
+contour. At 48 projected pixels and above or during the dissolve,
+`drawMold()` projects four camera-facing panels per section,
 and `playerFace()` clips each panel as the figure dissolves.
 `makeParticles()` assigns each existing
 particle a height and lateral position on the featured player and a release time
