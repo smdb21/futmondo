@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Welcome figures, goal nets and penalty marks · 2026-12-04
+
+Implemented separate limbs and modeled kits for field-level views, sagging diamond-mesh nets with local impact motion, and two perspective-correct penalty marks in the welcome scene. [Local verification](data_review_results.md#welcome-figures-goal-nets-and-penalty-marks--2026-12-04)
+
 ## Goalkeeper gloves · 2026-12-04
 
 Added oversized gloves to both foosball keepers for the welcome animation. [Browser checks](data_review_results.md#goalkeeper-gloves--2026-12-04)

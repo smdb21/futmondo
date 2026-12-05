@@ -43,6 +43,9 @@
   var unitsPerMetre = (rightGoal-leftGoal)/105;
   var playerScale = 1.8*unitsPerMetre/30;
   var ballRadius = .11*unitsPerMetre;
+  var penaltySpots = [leftGoal+11*unitsPerMetre,rightGoal-11*unitsPerMetre];
+  var spotRing = [];
+  for (var dot = 0; dot < 12; dot++) spotRing.push([Math.cos(dot*tau/12),Math.sin(dot*tau/12)]);
   var paths = [
     [[leftGoal,farTouchline],[rightGoal,farTouchline],[rightGoal,nearTouchline],[leftGoal,nearTouchline],[leftGoal,farTouchline]],
     [[210,farTouchline],[210,nearTouchline]],
@@ -54,18 +57,43 @@
   // Local coordinates are outward depth, position across the goal, and height.
   var goalHalf = 7.32*unitsPerMetre/2, crossbar = 2.44*unitsPerMetre;
   var postA = 140-goalHalf, postB = 140+goalHalf;
-  var goalFrame = [[[0,postA,0],[0,postA,crossbar],[0,postB,crossbar],[0,postB,0]]];
-  var goalNet = [
-    [[0,postA,0],[7,postA,0],[7,postB,0],[0,postB,0]],
-    [[0,postA,crossbar],[5,postA,7],[5,postB,7],[0,postB,crossbar]]
-  ];
-  for (var netCol = 0; netCol <= 6; netCol++) {
-    var netY = postA+(postB-postA)*netCol/6;
-    goalNet.push([[0,netY,crossbar],[5,netY,7],[7,netY,0]]);
-  }
-  for (var netRow = 1; netRow <= 2; netRow++) {
-    var depth = 7-2*netRow/3, height = 7*netRow/3;
-    goalNet.push([[0,postA,height],[depth,postA,height],[depth,postB,height],[0,postB,height]]);
+  // Tied diamonds share knot positions across a sagging roof, back and side curtains.
+  function makeGoalNet(columns, rows) {
+    var knots = [], edges = [], rim = [], pull = [];
+    function sheet(cols, bands, point) {
+      var stride = cols+1;
+      for (var row = 0; row <= bands; row++) for (var col = 0; col <= cols; col++) {
+        var index = knots.length;
+        knots.push(point(col/cols,row/bands));
+        if (row && (col+row)%2 === 0) {
+          if (col) edges.push(index-stride-1,index);
+          if (col < cols) edges.push(index,index-stride+1);
+        }
+        if (row === bands && col) rim.push(index-1,index);
+        if (row && (col === 0 || col === cols)) rim.push(index-stride,index);
+      }
+    }
+    function roofHeight(u,v) {
+      return crossbar-v*(.65+.85*Math.sin(Math.PI*u))-.45*Math.sin(Math.PI*v);
+    }
+    sheet(columns,rows,function (u,v) {
+      var bow = Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+      return [6+1.4*v+.9*bow,mix(postA,postB,u),roofHeight(u,1)*(1-v)];
+    });
+    sheet(columns,rows/2,function (u,v) {
+      return [6*v,mix(postA,postB,u),roofHeight(u,v)];
+    });
+    for (var end of [-1,1]) {
+      sheet(rows/2,rows,function (u,v) {
+        return [u*(6+1.4*v),140+end*(goalHalf+.25*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)),
+          roofHeight(0,u)*(1-v)];
+      });
+    }
+    for (var p of knots) {
+      var dy = (p[1]-netTarget.y)/5, dz = (p[2]-1.5)/2.8;
+      pull.push(Math.max(0,1-dy*dy-dz*dz)*Math.min(1,p[2])*Math.min(1,p[0]/6));
+    }
+    return {knots:knots,edges:edges,rim:rim,pull:pull,xy:new Float64Array(knots.length*2)};
   }
   var circle = [];
   for (var c = 0; c <= 48; c++) circle.push([210 + 36 * Math.cos(c * tau / 48), 140 + 36 * Math.sin(c * tau / 48)]);
@@ -195,7 +223,7 @@
   for (var team = 0; team < 2; team++) {
     formation.forEach(function (f, index) {
       actors.push({ x: 50 + (team ? 1-f[0] : f[0])*320, y: 55+f[1]*170,
-        team: team, keeper: index === 0, facing: team ? -1 : 1, delay: (index % 4)*.12 });
+        skin: (team+index)%4, team: team, keeper: index === 0, facing: team ? -1 : 1, delay: (index % 4)*.12 });
     });
   }
   // Start at a random outfield player's boot, then exchange passes within that team.
@@ -221,8 +249,9 @@
   var opposingKeeper = actors[teamOffset ? 0 : formation.length];
   var assist = passRoute[shotLeg-1];
   var assistDistance = Math.hypot(strikeBoot.x-assist.x,strikeBoot.y-assist.y);
-  var netTarget = {x:striker.facing > 0 ? rightGoal+4 : leftGoal-4,
+  var netTarget = {x:striker.facing > 0 ? rightGoal+7.4-ballRadius : leftGoal-7.4+ballRadius,
     y:140+(strikeBoot.y <= 140 ? 1 : -1)*goalHalf*.58};
+  var distantNet = makeGoalNet(8,4), matchNet = makeGoalNet(24,8);
   var shotDistance = Math.hypot(netTarget.x-strikeBoot.x,netTarget.y-strikeBoot.y);
   var teammate = actors.filter(function (actor) {
     return actor.team === striker.team && actor !== striker && actor !== actors[teamOffset];
@@ -243,6 +272,53 @@
   var shirtTop = [[-2.5,-2,24],[3,-2,24],[3,2,24],[-2.5,2,24]];
   var footTop = [[-1.6,-3.2,3],[3.2,-3.2,3],[3.2,3.2,3],[-1.6,3.2,3]];
   function oppositeSide(vertices) { return vertices.map(function (v) { return [v[0],-v[1],v[2]]; }); }
+  // Horizontal sections in local (height, forward, lateral, depth, width) units.
+  // Bevels give the kit a rounded silhouette with just eight reusable side panels.
+  var bevel = [[1,-.48],[1,.48],[.65,1],[-.65,1],[-1,.48],[-1,-.48],[-.65,-1],[.65,-1]];
+  function mold(sections, hand) {
+    var rings = sections.map(function (s) {
+      return bevel.map(function (p) {
+        return [s[1]+p[0]*s[3],hand*s[2]+p[1]*s[4],s[0]];
+      });
+    });
+    var panels = bevel.map(function (p,i) {
+      var j = (i+1)%8, a = rings.map(function (r) { return r[i]; });
+      return a.concat(rings.map(function (r) { return r[j]; }).reverse());
+    });
+    return {panels:panels, top:rings[rings.length-1]};
+  }
+  var jersey = mold([[13,0,0,2.5,3.6],[16,0,0,2.9,4],[20.3,.1,0,3.2,5],
+    [22.6,0,0,2.6,4.7],[23.7,0,0,1.7,2.2]],1);
+  var collar = mold([[23.2,0,0,1.6,2],[24.8,.1,0,1.5,1.6]],1);
+  var limbs = [-1,1].map(function (hand) {
+    // Stagger the boots along X so both legs read even from the touchline.
+    var step = hand*.95;
+    return {
+      boot:mold([[0,step+.7,2.6,2.8,1.5],[.8,step+1,2.6,2.9,1.65],
+        [1.6,step+.8,2.6,2.4,1.5],[2.4,step-.3,2.6,1.35,1.3]],hand),
+      sock:mold([[1.7,step-.3,2.6,1.25,1.2],[4.8,step-.45,2.55,1.6,1.45],
+        [7.6,step+.25,2.4,1.5,1.5]],hand),
+      thigh:mold([[7.5,step+.25,2.4,1.45,1.5],[10.9,.4*step,2.15,1.95,1.85]],hand),
+      shorts:mold([[10.2,.4*step,2.15,2.15,2.05],[13.5,0,1.9,2.65,2.15],[14.2,0,1.9,2.3,1.9]],hand),
+      sleeve:mold([[18.1,.3,5.25,1.85,1.65],[20.8,.1,4.9,2.15,2.05],[22.2,0,4.1,1.7,1.8]],hand),
+      arm:mold([[12.8,2.8,6.55,1.05,1.05],[14.6,2.4,6.65,1.25,1.25],
+        [16.6,.25,6.2,1.4,1.3],[18.8,.3,5.5,1.5,1.35]],hand),
+      keeperArm:mold([[16.3,2.8,7.5,1.35,1.4],[17.4,1.2,7.2,1.55,1.5],[19.1,.3,5.5,1.6,1.4]],hand)
+    };
+  });
+  function paintTones(hex) {
+    var n = parseInt(hex.slice(1),16);
+    return [1,.86,.69,1.09].map(function (light) {
+      return '#' + [n>>16,(n>>8)&255,n&255].map(function (v) {
+        return Math.min(255,Math.round(v*light)).toString(16).padStart(2,'0');
+      }).join('');
+    });
+  }
+  var boots = paintTones('#36414b'), shorts = paintTones('#384759');
+  var complexions = ['#cf9069','#995f43','#e3ad85','#ac7453'].map(paintTones);
+  var chestStripe = [[2.5,-1.2,13],[2.5,1.2,13],[3.3,1.35,20.3],[2.6,1.3,22.6],
+    [1.7,1,23.7],[1.7,-1,23.7],[2.6,-1.3,22.6],[3.3,-1.35,20.3]];
+  var backChestStripe = chestStripe.map(function (p) { return [-p[0],p[1],p[2]]; });
   // Mitten outlines in hand space. The thumb extends sideways from the palm.
   var glovePalm = [[-.46,.15],[-.57,.4],[-.56,.78],[-.45,.94],[-.28,1.02],
     [.18,1.04],[.36,.98],[.43,.85],[.40,.57],[.55,.66],[.69,.66],[.77,.54],
@@ -264,7 +340,7 @@
     // Initialize projection and pose slots together; every stadium vertex uses this object.
     var camera = { cy: Math.cos(yaw), sy: Math.sin(yaw), ct: Math.cos(tilt),
       st: Math.sin(tilt), zoom: 1-.08*turn, lift: 0, approach: 0, turn: turn,
-      aimX: 142, aimY: 140, aimZ: 0, range: 600,
+      aimX: 142, aimY: 140, aimZ: 0, range: 600, firstPanel: 0,
       px: 0, py: 0, k: 1, eyeX: 0, eyeY: 0, kicker: null, kick: 0, wobble: 0, dive: 0,
       join: 0, cheer: 0, sad: 0, hop: 0, walkX: 0, height: instance.height, offset: instance.offset, posed: false, pivot: 0, kickSin: 0, kickCos: 1, leanSin: 0, leanCos: 1, slide: 0 };
     // Fit the board/shadow in short portrait scenes before placing it below
@@ -349,6 +425,7 @@
     palette.light = root.getAttribute('data-fm-theme') === 'light';
     var mode = palette.light ? 1 : 0;
     palette.teams = selectedClubs.map(function (club) { return club.base[mode]; });
+    palette.fabric = palette.teams.map(paintTones);
     palette.stripes = selectedClubs.map(function (club) { return club.stripe ? club.stripe[mode] : null; });
     root.style.setProperty('--fm-away-seat',palette.teams[1]);
     root.style.setProperty('--fm-stand-base',palette.teams[0]);
@@ -375,9 +452,11 @@
       var halfWidth = z > 24 ? Math.sqrt(Math.max(0,9-(z-27)*(z-27))) :
         z >= 16 ? mix(6,5.5,(z-16)/8) : z >= 14 ? mix(3.5,6,(z-14)/2) :
         z > 3 ? mix(2.5,3.5,(z-3)/11) : 3.2;
-      var bodyY = (((i*.618033989)%1)*2-1)*halfWidth;
+      var across = ((i*.618033989)%1)*2-1;
+      var bodyY = across*halfWidth;
+      if (z < 13.5) bodyY = (i%2 ? 1 : -1)*(2.5+across*(z < 8 ? 1.25 : 1.8));
       // Seed particles on the visible surface of the final close-up.
-      var bodyX = z > 24 ? Math.sqrt(Math.max(0,halfWidth*halfWidth-bodyY*bodyY)) : frontDepth(bodyY,z);
+      var bodyX = z > 24 ? Math.sqrt(Math.max(0,halfWidth*halfWidth-bodyY*bodyY)) : z < 13.5 ? (i%2 ? .95 : -.95)+(z < 2 ? 2.7 : 1.3) : frontDepth(bodyY,z);
       result.push({ bodyX: bodyX, bodyY: bodyY, bodyZ: z, stripe: z >= 16 && z <= 23 && Math.abs(bodyY) < 1.6,
         release: takeoffStart + (1-z/30)*.85,
         angle: angle, u: u, radius: Math.sqrt(((i * .754877666) % 1)), ring: 32 + ring * 32,
@@ -407,15 +486,19 @@
     ctx.globalAlpha = 1;
     ctx.strokeStyle = ctx.fillStyle = '#000';
     ctx.stroke();
-    var spotRadius = 1.25*markScale;
-    ctx.beginPath();
-    [leftGoal+38,rightGoal-38].forEach(function (x) {
-      var y = 140;
-      if (camera) { project(camera,x,y,0); x = camera.px; y = camera.py; }
-      ctx.moveTo(x+spotRadius,y); ctx.arc(x,y,spotRadius,0,tau);
-    });
-    ctx.fill();
     ctx.restore();
+    ctx.fillStyle = '#fffdf3';
+    ctx.globalAlpha = Math.min(1,opacity*1.65);
+    for (var spot of penaltySpots) {
+      project(camera,spot,140,0);
+      var radius = Math.max(ballRadius,markScale*Math.max(1.35,.85/camera.ct)/camera.k);
+      ctx.beginPath();
+      for (var j = 0; j < spotRing.length; j++) {
+        project(camera,spot+radius*spotRing[j][0],140+radius*spotRing[j][1],0);
+        if (j) ctx.lineTo(camera.px,camera.py); else ctx.moveTo(camera.px,camera.py);
+      }
+      ctx.fill();
+    }
   }
   function drawPanels(ctx, camera, opacity, faces) {
     if (opacity <= .001) return;
@@ -434,33 +517,61 @@
       ctx.fill();
     }
   }
-  function goalLines(ctx, lines, camera) {
+  function netThreads(ctx,xy,edges) {
     ctx.beginPath();
-    for (var side = -1; side <= 1; side += 2) {
-      var goalX = side < 0 ? leftGoal : rightGoal;
-      for (var j = 0; j < lines.length; j++) {
-        var line = lines[j];
-        for (var i = 0; i < line.length; i++) {
-          var point = line[i], x = goalX+side*point[0], y = point[1];
-          if (camera) {
-            project(camera,x,y,point[2]*camera.turn);
-            x = camera.px; y = camera.py;
-          }
-          if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
-        }
-      }
+    for (var i = 0; i < edges.length; i += 2) {
+      var a = 2*edges[i], b = 2*edges[i+1];
+      ctx.moveTo(xy[a],xy[a+1]); ctx.lineTo(xy[b],xy[b+1]);
     }
     ctx.stroke();
   }
-  function goals(ctx, camera, opacity, markScale) {
-    if (opacity <= .001) return;
-    ctx.strokeStyle = palette.light ? '#43566a' : '#e6eef4';
-    ctx.globalAlpha = .46*opacity;
-    ctx.lineWidth = .65*markScale;
-    goalLines(ctx,goalNet,camera);
-    ctx.globalAlpha = opacity;
-    ctx.lineWidth = 1.7*markScale;
-    goalLines(ctx,goalFrame,camera);
+  function goals(ctx, camera, opacity, markScale, play) {
+    if (opacity <= .001 || !camera) return;
+    var elapsed = play.seconds-trapTime-shotTime;
+    var billow = play.shooting && elapsed > 0 && elapsed < .8 ?
+      1.7*Math.sin(elapsed*12)*Math.pow(1-elapsed/.8,2) : 0;
+    ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+    for (var side of [-1,1]) {
+      var gx = side < 0 ? leftGoal : rightGoal;
+      project(camera,gx,140,0);
+      var scale = camera.k, margin = 20*scale;
+      if (camera.px < -margin || camera.px > 420+margin ||
+          camera.py < -camera.offset-margin || camera.py > camera.height-camera.offset+margin) continue;
+      var mesh = scale > 2 ? matchNet : distantNet;
+      var movement = side === striker.facing ? billow : 0;
+      for (var j = 0; j < mesh.knots.length; j++) {
+        var p = mesh.knots[j];
+        project(camera,gx+side*(p[0]+movement*mesh.pull[j]),p[1],p[2]*camera.turn);
+        mesh.xy[2*j] = camera.px; mesh.xy[2*j+1] = camera.py;
+      }
+      ctx.globalAlpha = opacity*.22;
+      ctx.fillStyle = '#3c5c50'; ctx.beginPath();
+      for (var k = 0; k < 4; k++) {
+        project(camera,gx+side*(k === 1 || k === 2 ? 7.4 : 0),k < 2 ? postA : postB,0);
+        if (k) ctx.lineTo(camera.px,camera.py); else ctx.moveTo(camera.px,camera.py);
+      }
+      ctx.fill();
+      ctx.strokeStyle = palette.light ? '#70867f' : '#c5d4cd';
+      ctx.lineWidth = Math.max(.34*markScale,scale*.115);
+      ctx.globalAlpha = opacity*(mesh === matchNet ? .60 : .31);
+      netThreads(ctx,mesh.xy,mesh.edges);
+      ctx.strokeStyle = palette.light ? '#eff6ef' : '#e3ece5';
+      ctx.globalAlpha = opacity*.85;
+      ctx.lineWidth = Math.max(.24*markScale,scale*.065);
+      if (mesh === matchNet) ctx.stroke();
+      ctx.lineWidth *= 1.55;
+      netThreads(ctx,mesh.xy,mesh.rim);
+      ctx.beginPath();
+      for (var n = 0; n < 4; n++) {
+        project(camera,gx,n < 2 ? postA : postB,(n === 1 || n === 2 ? crossbar : 0)*camera.turn);
+        if (n) ctx.lineTo(camera.px,camera.py); else ctx.moveTo(camera.px,camera.py);
+      }
+      ctx.globalAlpha = opacity;
+      ctx.strokeStyle = palette.light ? '#43566a' : '#e6eef4';
+      ctx.lineWidth = Math.max(.95*markScale,scale*.43); ctx.stroke();
+      ctx.strokeStyle = '#fffdf6'; ctx.lineWidth *= .72; ctx.stroke();
+    }
+    ctx.restore();
   }
   function passProgress(seconds) {
     return ease((seconds-trapTime)/(possession-trapTime));
@@ -624,12 +735,58 @@
     }
     if (started) { ctx.closePath(); ctx.fill(); if (outline) ctx.stroke(); }
   }
+  function drawMold(ctx,camera,actor,part,tones,rise,cut) {
+    if (part.panels[0][0][2] > cut) return;
+    // The camera sees a contiguous half of a convex section. Its first panel
+    // is selected once per figure from the local viewing direction.
+    for (var i = 0; i < 4; i++) {
+      var side = (camera.firstPanel+i)%8;
+      ctx.fillStyle = tones[i === 0 ? 2 : i === 1 ? 1 : i === 2 ? 0 : 1];
+      playerFace(ctx,camera,actor,part.panels[side],rise,cut);
+    }
+    if (part.top[0][2] <= cut) {
+      ctx.fillStyle = tones[3];
+      playerFace(ctx,camera,actor,part.top,rise,cut);
+    }
+  }
+  function dressedPlayer(ctx,camera,actor,rise,cut,front,near,skin) {
+    var kit = palette.fabric[actor.team];
+    var vx = (camera.eyeX-actor.x)*actor.facing, vy = camera.eyeY-actor.y;
+    if (camera.posed) {
+      var vz = camera.aimZ+camera.range*camera.ct;
+      var up = vy*camera.leanSin+vz*camera.leanCos;
+      vy = vy*camera.leanCos-vz*camera.leanSin;
+      vx = vx*camera.kickCos-up*camera.kickSin;
+    }
+    camera.firstPanel = (Math.floor(Math.atan2(vy,vx)/(Math.PI/4))+7)%8;
+    for (var i = 0; i < 2; i++) {
+      var side = i ? near : 1-near, leg = limbs[side];
+      drawMold(ctx,camera,actor,leg.boot,boots,rise,cut);
+      drawMold(ctx,camera,actor,leg.sock,kit,rise,cut);
+      drawMold(ctx,camera,actor,leg.thigh,skin,rise,cut);
+      drawMold(ctx,camera,actor,leg.shorts,shorts,rise,cut);
+    }
+    for (var j = 0; j < 2; j++) {
+      var hand = j ? near : 1-near, arm = limbs[hand];
+      if (j) {
+        drawMold(ctx,camera,actor,jersey,kit,rise,cut);
+        if (palette.stripes[actor.team]) {
+          ctx.fillStyle = palette.stripes[actor.team];
+          playerFace(ctx,camera,actor,front ? chestStripe : backChestStripe,rise,cut);
+        }
+        drawMold(ctx,camera,actor,collar,skin,rise,cut);
+      }
+      drawMold(ctx,camera,actor,actor.keeper ? arm.keeperArm : arm.arm,skin,rise,cut);
+      drawMold(ctx,camera,actor,arm.sleeve,kit,rise,cut);
+      if (actor.keeper) keeperGlove(ctx,camera,actor,hand,rise,cut);
+    }
+  }
   function keeperGlove(ctx,camera,actor,side,rise,cut) {
     if (cut <= 16) return;
     var hand = side ? 1 : -1;
-    projectPlayer(camera,actor,2,hand*5,17*rise);
+    projectPlayer(camera,actor,2.8,hand*7.3,17*rise);
     var x = camera.px, y = camera.py;
-    projectPlayer(camera,actor,5.5,hand*12,24*rise);
+    projectPlayer(camera,actor,5.7,hand*12,(22.8-camera.sad)*rise);
     var dx = camera.px-x, dy = camera.py-y;
     // Give the palm visible thickness even when a foosball wrist turns edge-on.
     var palmWidth = 5*playerScale*camera.k*rise;
@@ -652,6 +809,14 @@
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     if (palmWidth > 3) {
+      ctx.fillStyle = '#ffd078';
+      ctx.beginPath();
+      ctx.moveTo(x-.38*acrossX+.4*dx,y-.38*acrossY+.4*dy);
+      ctx.lineTo(x-.43*acrossX+.76*dx,y-.43*acrossY+.76*dy);
+      ctx.lineTo(x-.25*acrossX+.93*dx,y-.25*acrossY+.93*dy);
+      ctx.lineTo(x+.22*acrossX+.92*dx,y+.22*acrossY+.92*dy);
+      ctx.lineTo(x+.17*acrossX+.72*dx,y+.17*acrossY+.72*dy);
+      ctx.closePath(); ctx.fill();
       ctx.beginPath();
       for (var seam = -1; seam <= 0; seam++) {
         var seamX = x+seam*.24*acrossX, seamY = y+seam*.24*acrossY;
@@ -681,7 +846,7 @@
         hop = 1.7*Math.pow(Math.sin(2*Math.PI*beat),2);
         roll += .45*Math.sin(4*Math.PI*beat);
       }
-      kick += sad*.68;
+      kick += sad*.36;
       camera.posed = !!(kick || roll || arriving || hop);
       var shadowX = actor.x+walkX, shadowY = actor.y+slide;
       if (camera.posed) {
@@ -710,28 +875,35 @@
       var outline = palette.edges[actor.team];
       ctx.lineWidth = Math.min(.55*markScale,1.4*playerScale*camera.k);
       ctx.globalAlpha = alpha*rise*.9;
-      if (actor.keeper) keeperGlove(ctx,camera,actor,positiveSide ? 0 : 1,rise,cut);
-      ctx.fillStyle = color;
-      ctx.strokeStyle = outline || color;
-      playerFace(ctx,camera,actor,front ? frontFace : backFace,rise,cut,outline);
-      ctx.globalAlpha = alpha*rise*.58;
-      playerFace(ctx,camera,actor,positiveSide ? sideFace : oppositeFace,rise,cut,outline);
-      ctx.globalAlpha = alpha*rise*.75;
-      playerFace(ctx,camera,actor,shirtTop,rise,cut,outline);
-      ctx.globalAlpha = alpha*rise*.8;
-      playerFace(ctx,camera,actor,footTop,rise,cut,outline);
-      if (palette.stripes[actor.team]) {
-        ctx.fillStyle = palette.stripes[actor.team];
-        ctx.globalAlpha = alpha*rise*.95;
-        playerFace(ctx,camera,actor,front ? frontStripe : backStripe,rise,cut);
-        playerFace(ctx,camera,actor,positiveSide ? sideStripe : oppositeStripe,rise,cut);
-        ctx.fillStyle = color;
-      }
-      if (actor.keeper) {
-        ctx.globalAlpha = alpha*rise*.9;
-        keeperGlove(ctx,camera,actor,positiveSide ? 1 : 0,rise,cut);
+      var detailed = 30*playerScale*camera.k*rise > 12;
+      var skin = complexions[actor.skin];
+      if (detailed) {
+        ctx.globalAlpha = alpha*rise;
+        dressedPlayer(ctx,camera,actor,rise,cut,front,positiveSide ? 1 : 0,skin);
+      } else {
+        if (actor.keeper) keeperGlove(ctx,camera,actor,positiveSide ? 0 : 1,rise,cut);
         ctx.fillStyle = color;
         ctx.strokeStyle = outline || color;
+        playerFace(ctx,camera,actor,front ? frontFace : backFace,rise,cut,outline);
+        ctx.globalAlpha = alpha*rise*.58;
+        playerFace(ctx,camera,actor,positiveSide ? sideFace : oppositeFace,rise,cut,outline);
+        ctx.globalAlpha = alpha*rise*.75;
+        playerFace(ctx,camera,actor,shirtTop,rise,cut,outline);
+        ctx.globalAlpha = alpha*rise*.8;
+        playerFace(ctx,camera,actor,footTop,rise,cut,outline);
+        if (palette.stripes[actor.team]) {
+          ctx.fillStyle = palette.stripes[actor.team];
+          ctx.globalAlpha = alpha*rise*.95;
+          playerFace(ctx,camera,actor,front ? frontStripe : backStripe,rise,cut);
+          playerFace(ctx,camera,actor,positiveSide ? sideStripe : oppositeStripe,rise,cut);
+          ctx.fillStyle = color;
+        }
+        if (actor.keeper) {
+          ctx.globalAlpha = alpha*rise*.9;
+          keeperGlove(ctx,camera,actor,positiveSide ? 1 : 0,rise,cut);
+          ctx.fillStyle = color;
+          ctx.strokeStyle = outline || color;
+        }
       }
       if (cut > 24) {
         var clipped = cut < 30;
@@ -739,14 +911,27 @@
           projectPlayer(camera,actor,0,0,cut*rise);
           ctx.save(); ctx.beginPath(); ctx.rect(0,camera.py,420,420); ctx.clip();
         }
-        ctx.globalAlpha = alpha*rise*.9;
+        ctx.globalAlpha = detailed ? alpha*rise : alpha*rise*.9;
+        ctx.fillStyle = detailed ? skin[0] : color;
         projectPlayer(camera,actor,2*sad,0,(27-3*sad)*rise);
         ctx.beginPath(); ctx.arc(camera.px,camera.py,2.9*playerScale*camera.k*rise,0,tau); ctx.fill();
-        if (outline) ctx.stroke();
+        if (!detailed && outline) ctx.stroke();
+        if (detailed) {
+          var hx = camera.px, hy = camera.py, hr = 2.9*playerScale*camera.k*rise;
+          var facing = (camera.cy >= 0 ? 1 : -1)*actor.facing;
+          ctx.fillStyle = '#46342e';
+          ctx.beginPath(); ctx.arc(hx,hy,hr,Math.PI,2*Math.PI);
+          ctx.lineTo(hx+facing*.65*hr,hy-.22*hr);
+          ctx.lineTo(hx-facing*.45*hr,hy-.34*hr);
+          ctx.lineTo(hx-facing*.75*hr,hy+.26*hr); ctx.closePath(); ctx.fill();
+          if (front && sad <= .05) {
+            ctx.fillRect(hx+facing*.43*hr-.09*hr,hy,.18*hr,.19*hr);
+          }
+        }
         if (sad > .05) {
           var r = 2.9*playerScale*camera.k, x = camera.px+actor.facing*.18*r, y = camera.py;
           ctx.globalAlpha *= sad;
-          ctx.strokeStyle = selectedClubs[actor.team].family === 'blue' ? '#f7f8fc' : '#25303c';
+          ctx.strokeStyle = '#322522';
           ctx.lineWidth = .11*r; ctx.beginPath();
           ctx.moveTo(x-.55*r,y+.03*r); ctx.lineTo(x-.2*r,y+.17*r);
           ctx.moveTo(x+.2*r,y+.17*r); ctx.lineTo(x+.55*r,y+.03*r);
@@ -852,7 +1037,7 @@
     for (var actorIndex = 0; actorIndex < actors.length; actorIndex++)
       instance.lifts[actorIndex] = ease((t-riseStart-actors[actorIndex].delay)/riseDuration);
     var ballOpacity = camera ? 1-camera.approach : returnPitch;
-    goals(ctx,fieldCamera,ballOpacity,instance.markScale);
+    goals(ctx,fieldCamera,ballOpacity,instance.markScale,ball);
     var ballDepth;
     if (ballOpacity > .001) {
       drawBallPlay(ctx,ball,ballOpacity,fieldCamera);

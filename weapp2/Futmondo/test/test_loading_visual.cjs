@@ -166,13 +166,15 @@ function checkGoalFrames(marks) {
   const corners = pitchCorners(marks);
   const frames = marks.filter(m => m.kind === 'stroke' && ['#e6eef4','#43566a'].includes(m.color));
   assert.equal(frames.length, 2, 'Both goal nets and their frames are drawn');
-  const [net, frame] = frames;
-  assert.ok(net.alpha < frame.alpha && net.path.length > 40, 'The mesh is finer than the goal frame');
-  assert.equal(frame.path.length, 8);
+  const nets = marks.filter(m => m.kind === 'stroke' && ['#70867f','#c5d4cd'].includes(m.color));
+  assert.equal(nets.length,2);
   for (const side of [0,1]) {
+    const net = nets[side], frame = frames[side];
+    assert.ok(net.alpha < frame.alpha && net.path.length > 80, 'Woven mesh behind the posts');
+    assert.equal(frame.path.length,4);
     const [a,b] = side ? [corners[1],corners[2]] : [corners[0],corners[3]];
     const [x,y] = a, dx = b[0]-x, dy = b[1]-y;
-    const [foot,top,farTop,farFoot] = frame.path.slice(4*side,4*side+4).map(p => p.args);
+    const [foot,top,farTop,farFoot] = frame.path.map(p => p.args);
     for (const [px,py] of [foot,farFoot]) {
       assert.ok(Math.abs(dx*(py-y)-dy*(px-x))/Math.hypot(dx,dy) < .01, 'Posts meet the goal line');
       const u = ((px-x)*dx+(py-y)*dy)/(dx*dx+dy*dy);
@@ -197,6 +199,9 @@ function isPlayerHead(mark) {
 }
 function isContactShadow(mark) {
   return mark.kind === 'fill' && mark.color === '#122619' && mark.path[0]?.op === 'ellipse';
+}
+function isBoot(mark) {
+  return mark.kind === 'fill' && ['#36414b','#2e3841','#252d34','#3b4752'].includes(mark.color);
 }
 function checkBall(phases) {
   const opening = phases.pitch.filter(isBall);
@@ -231,7 +236,7 @@ function checkGeometry(phases) {
   const width = flat[1][0]-flat[0][0], height = flat[3][1]-flat[0][1];
   assert.ok(width > 230 && width < 344 && Math.abs(width/height-344/208) < .001,
     'Opening camera fits the wider stadium while preserving the field dimensions');
-  const posts = phases.pitch.find(mark => mark.path.length === 8 && ['#e6eef4','#43566a'].includes(mark.color));
+  const posts = phases.pitch.find(mark => mark.path.length === 4 && ['#e6eef4','#43566a'].includes(mark.color));
   assert.ok(Math.abs((posts.path[3].args[1]-posts.path[0].args[1])/width-7.32/105) < .0001);
   const ballDiameter = 2*phases.pitch.find(isBall).path[0].args[2];
   assert.ok(Math.abs(ballDiameter/width-.22/105) < .0001, 'Ball and pitch share the metre scale');
@@ -256,8 +261,8 @@ function checkGeometry(phases) {
     assert.ok(Math.abs(heads[i][2]/scaleAtFoot-2.9) < .04, 'Head and shadow use the same local scale');
   }
   const meanHeight = heads.reduce((total, head, i) => total+feet[i][1]-head[1]+head[2],0)/heads.length;
-  const frame = phases.rising.find(mark => mark.kind === 'stroke' && mark.path.length === 8 &&
-    ['#e6eef4','#43566a'].includes(mark.color)).path;
+  const frame = phases.rising.filter(mark => mark.kind === 'stroke' && mark.path.length === 4 &&
+    ['#e6eef4','#43566a'].includes(mark.color)).flatMap(mark => mark.path);
   const meanCrossbar = [0,3,4,7].reduce((total, foot) =>
     total+frame[foot].args[1]-frame[foot%4 ? foot-1 : foot+1].args[1],0)/4;
   assert.ok(Math.abs(meanHeight/meanCrossbar-1.8/2.44) < .1, 'Formation height matches the goal at stadium scale');
@@ -647,16 +652,49 @@ async function fullscreenChecks(browser) {
   }
 }
 
+async function useReplayClock(page) {
+  await page.addInitScript(() => {
+    const native = window.requestAnimationFrame.bind(window);
+    window.playTime = 0;
+    window.requestAnimationFrame = cb => native(() => cb(1000+window.playTime));
+  });
+}
+async function captureAt(page,t,key='fixture-hero') {
+  const n = await page.evaluate(({t,key}) => {
+    const stats = window.loadingFixture;
+    stats.capture = true; stats.captureId = key; window.playTime = t;
+    return stats.draws[key] || 0;
+  },{t,key});
+  await page.waitForFunction(({key,n}) => window.loadingFixture.draws[key] > n,{key,n});
+  return page.evaluate(() => {
+    window.loadingFixture.capture = false;
+    return window.loadingFixture.geometry;
+  });
+}
+
 async function pitchMarkingChecks(browser) {
   for (const width of [390, 1440]) {
     const {page} = await createPage(browser, width, {deviceScaleFactor: 2});
+    await useReplayClock(page);
     for (const theme of ['light', 'dark']) {
       await page.goto(origin);
       await page.evaluate(theme => localStorage.setItem('futmondo.color-theme',theme), theme);
       await page.reload({waitUntil: 'domcontentloaded'});
-      await waitDraw(page, 'fixture-hero');
+      await page.waitForFunction(() => window.loadingFixture.draws['fixture-hero'] > 0);
+      const fallbackSpots = await page.locator('#fixture-hero svg g[fill="#fffdf3"] circle')
+        .evaluateAll(nodes => nodes.map(n => [+n.getAttribute('cx'),+n.getAttribute('cy')]));
+      assert.deepEqual(fallbackSpots,[[74.04,140],[345.96,140]]);
       for (const id of ['fixture-hero', 'fixture-compact']) {
-        const corners = pitchCorners(await captureGeometry(page,id));
+        const geometry = await captureAt(page,id === 'fixture-hero' ? 120 : 240,id), corners = pitchCorners(geometry);
+        const spots = geometry.filter(m => m.kind === 'fill' && m.color === '#fffdf3');
+        assert.equal(spots.length,2);
+        const fieldWidth = corners[1][0]-corners[0][0];
+        for (const [i,spot] of spots.entries()) {
+          const center = spot.path[0].args.map((n,j) => (n+spot.path[6].args[j])/2);
+          const line = corners[i][0];
+          assert.ok(Math.abs(Math.abs(center[0]-line)/fieldWidth-11/105)<.001);
+          assert.ok(Math.abs(center[1]-(corners[0][1]+corners[3][1])/2)<.01);
+        }
         const samples = await page.locator('#'+id+' canvas').evaluate((canvas,corners) => {
           const ctx = canvas.getContext('2d'), m = ctx.getTransform();
           const pixels = ctx.getImageData(0,0,canvas.width,canvas.height).data;
@@ -668,17 +706,17 @@ async function pitchMarkingChecks(browser) {
           }
           // Sample a clear stretch of the halfway line.
           const line = Array.from({length: 24}, (_,i) => alpha(210,55+i));
-          return {line: Math.max(...line), spot: alpha(76,140), turf: alpha(80,145),
+          return {line: Math.max(...line), leftSpot: alpha(38+344*11/105,140), rightSpot: alpha(382-344*11/105,140), turf: alpha(80,145),
             mode: ctx.globalCompositeOperation};
         },corners);
-        assert.ok(samples.turf > 100 && samples.line < samples.turf*.35 && samples.spot < samples.turf*.35,
+        assert.ok(samples.turf > 100 && samples.line < samples.turf*.35 && samples.leftSpot > samples.turf && samples.rightSpot > samples.turf,
           width+' '+theme+' '+id+' transparent markings amid visible turf '+JSON.stringify(samples));
         assert.equal(samples.mode, 'source-over', 'Later scene elements use normal drawing');
       }
     }
     await page.close();
   }
-  console.log('PASS transparent halfway line and penalty spot on desktop and mobile in both themes');
+  console.log('PASS transparent halfway line and both painted penalty spots on desktop and mobile in both themes');
 }
 
 async function ballStartChecks(browser) {
@@ -699,8 +737,7 @@ async function ballStartChecks(browser) {
   await page.waitForTimeout(Math.max(0, 4410-elapsed));
   const received = await captureGeometry(page);
   const [contactX,contactY] = received.find(isContactShadow).path[0].args;
-  const colors = await readTeamColors(page);
-  const shoes = received.filter(mark => colors.includes(mark.color) && mark.kind === 'fill' && mark.path.length === 4 &&
+  const shoes = received.filter(mark => isBoot(mark) &&
     mark.path.every(p => p.op === 'moveTo' || p.op === 'lineTo'));
   assert.ok(shoes.some(shoe => shoe.path.some(p =>
     Math.hypot(p.args[0]-contactX,p.args[1]-contactY) < received.find(isBall).path[0].args[2]*3)), 'The pass arrives within a shoe length of a player');
@@ -711,23 +748,10 @@ async function ballStartChecks(browser) {
 async function shotChecks(browser) {
   for (const [seed,side] of [['0,0,0,0,0.9',1],['0,0,0,0.9,0.9',0]]) {
     const {page} = await createPage(browser,390);
-    // Advance the shared animation timestamp directly and inspect actual canvas draws.
-    await page.addInitScript(() => {
-      const native = window.requestAnimationFrame.bind(window);
-      window.playTime = 0;
-      window.requestAnimationFrame = cb => native(() => cb(1000+window.playTime));
-    });
+    await useReplayClock(page);
     await page.goto(origin+'/?kits='+seed);
     await page.waitForFunction(() => window.loadingFixture.draws['fixture-hero'] > 0);
-    async function at(t) {
-      const n = await page.evaluate(t => {
-        const stats = window.loadingFixture;
-        stats.capture = true; stats.captureId = 'fixture-hero'; window.playTime = t;
-        return stats.draws['fixture-hero'];
-      },t);
-      await page.waitForFunction(n => window.loadingFixture.draws['fixture-hero'] > n,n);
-      return page.evaluate(() => window.loadingFixture.geometry);
-    }
+    const at = t => captureAt(page,t);
     const colors = await readTeamColors(page);
     const attacking = colors[side ? 0 : 1], defending = colors[side ? 1 : 0];
     function nearest(points,target) {
@@ -757,19 +781,20 @@ async function shotChecks(browser) {
       const swings = [];
       for (const t of [70,210,350,490]) {
         const g = await at(base+t), spot = turfPoint(g,strikerX,140);
-        const bodies = g.filter(m => m.kind === 'fill' && m.color === attacking && m.path.length === 14 && m.alpha > .7);
-        const a = nearest(bodies.map(m => m.path[2].args),spot);
-        const b = bodies.find(m => m.path[2].args === a).path[11].args;
-        const c = pitchCorners(g), v = lineIntersection(c[0],c[3],c[1],c[2]);
-        swings.push(Math.sign((b[0]-a[0])*(v[1]-a[1])-(b[1]-a[1])*(v[0]-a[0])));
+        const head = nearest(g.filter(isPlayerHead).map(m => m.path[0].args),
+          [spot[0],spot[1]-85]);
+        swings.push(head[0]);
       }
-      assert.deepEqual(swings,[swings[0],-swings[0],swings[0],-swings[0]],'Receiver wobbles twice');
+      const steady = await at(base+600), spot = turfPoint(steady,strikerX,140);
+      const neutral = nearest(steady.filter(isPlayerHead).map(m => m.path[0].args),[spot[0],spot[1]-85]);
+      const lean = swings.map(x => Math.sign(x-neutral[0]));
+      assert.deepEqual(lean,[lean[0],-lean[0],lean[0],-lean[0]],'Receiver wobbles twice');
       const wind = await at(base+windDelay), contact = await at(base+900), follow = await at(base+1000);
       const direction = side ? 1 : -1;
       assert.ok(direction*displacement(wind,attacking,strikerX,140)[0] < -2,'Boot winds back');
       assert.ok(direction*displacement(follow,attacking,strikerX,140)[0] > 2,'Boot snaps forward');
       const [x,y,r] = contact.find(isBall).path[0].args;
-      const toes = contact.filter(m => m.kind === 'fill' && m.color === attacking && m.path.length === 4);
+      const toes = contact.filter(isBoot);
       assert.ok(toes.some(m => m.path.some(p => Math.hypot(p.args[0]-x,p.args[1]-y) < r*1.8)),
         'Boot reaches the ball at release');
     }
@@ -779,26 +804,36 @@ async function shotChecks(browser) {
     const flight = await at(10350);
     const ball = flight.find(isBall).path[0].args, shadow = flight.find(isContactShadow).path[0].args;
     assert.ok(Math.hypot(ball[0]-shadow[0],ball[1]-shadow[1]) > 4*ball[2],'Shot lifts off the turf');
-    const shifts = [];
+    const shifts = [], meshes = [];
     for (const t of [10830,11020,11650]) {
       const g = await at(t), point = g.find(isContactShadow).path[0].args;
-      const net = turfPoint(g,side ? 386 : 34,140+.58*7.32*344/105/2);
+      const net = turfPoint(g,side ? 382+7.4-.11*344/105 : 38-7.4+.11*344/105,140+.58*7.32*344/105/2);
       assert.ok(Math.hypot(point[0]-net[0],point[1]-net[1]) < .01,'Shot finishes inside the opposing net');
       const [x,y,r] = g.find(isBall).path[0].args;
       assert.ok(x-r>0 && x+r<420 && y-r>0 && y+r<280,'Camera contains the goal');
       assert.equal(palms(g).length,2,'The diving keeper keeps both mitts');
+      const netting = g.find(m => m.kind === 'stroke' && ['#70867f','#c5d4cd'].includes(m.color));
+      assert.ok(netting.path.length >= 600,'Goal close-up shows the finer mesh');
+      meshes.push(netting.path);
       shifts.push(Math.hypot(...displacement(g,defending,keeperX,140)));
     }
     assert.ok(shifts[0] < 2 && shifts[1] > 10 && shifts[2] < .01,'Keeper dives late and recovers');
-    const celebrationHeads = g => g.filter(m => isPlayerHead(m) && m.color === attacking)
+    const moved = meshes[1].filter((point,i) => Math.hypot(...point.args.map((v,j) => v-meshes[2][i].args[j])) > .1);
+    assert.ok(moved.length > 5 && moved.length < meshes[1].length*.35,'Only the struck pocket ripples');
+    const closeKits = await at(11950);
+    for (const color of [attacking,'#384759','#36414b','#46342e']) {
+      assert.ok(closeKits.some(m => m.kind === 'fill' && m.color === color),
+        'Celebration close-up shows jerseys, shorts, boots and hair');
+    }
+    const celebrationHeads = g => g.filter(isPlayerHead)
       .map(m => m.path[0].args).filter(([x,y,r]) => x>80 && x<340 && y>20 && y<180 && r>5);
-    const before = celebrationHeads(await at(11950)), jump = celebrationHeads(await at(12450));
+    const before = celebrationHeads(closeKits), jump = celebrationHeads(await at(12450));
     assert.equal(before.length,2); assert.equal(jump.length,2);
     assert.ok(jump.every((h,i) => h[1]<before[i][1]-9),'Both celebrating players visibly jump');
     const sad = await at(15300), upright = await at(17750);
     const frown = g => g.some(m => m.path.some(p => p.op === 'quadraticCurveTo'));
     assert.ok(frown(sad) && !frown(upright),'Keeper frowns after conceding and recovers before the dissolve');
-    const keeper = sad.filter(m => isPlayerHead(m) && m.color === defending)
+    const keeper = sad.filter(isPlayerHead)
       .map(m => m.path[0].args).find(([x,y,r]) => Math.abs(x-210)<50 && y>40 && y<180 && r>8);
     assert.ok(keeper,'Sad keeper is in close-up');
     const gloves = palms(sad);
@@ -1077,7 +1112,7 @@ async function visualChecks(browser) {
   await clubChecks(browser);
   const files = ['www/loading-visual.js', 'www/loading-visual.css', 'loading_visual.R'];
   const bytes = zlib.gzipSync(Buffer.concat(files.map(file => fs.readFileSync(file)))).length;
-  assert.ok(bytes <= 20 * 1024, `New assets/helper gzip budget (${bytes} bytes)`);
+  assert.ok(bytes <= 22 * 1024, `New assets/helper gzip budget (${bytes} bytes)`);
   console.log(`PASS added assets + helper gzip=${bytes} bytes; screenshots=${screenshotDir}`);
 }
 

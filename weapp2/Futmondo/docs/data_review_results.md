@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Welcome figures, goal nets and penalty marks · 2026-12-04
+
+Seeded Chromium replays checked both attacking directions, boot-to-ball contact, both keepers’ gloves, the late dive and the scorer’s celebration. The ball reached the back net and only the struck region moved before settling. Pixel and geometry checks in both themes located a white spot 11 m from each goal, including the compact loader. The fixed SVG also contains both spots. The full 31-second loop passed in both themes at 320, 390 and 1440 px. Full offline application startup passed at 320 and 1440 px with zero source HTTP attempts. The offline Shiny lifecycle passed 14 checks plus ten tabs.
+
+A matched 4× CPU Chromium run sampled the finish, celebration and keeper reaction across both loop types, using the same 140 warm-up and 140 measured callbacks per version. At 320 px, p95 rose from 1.8 to 5.5 ms, at 390 px from 2.0 to 6.6 ms and at 1440 px from 2.1 to 5.3 ms. Each stayed inside the 33.4 ms budget. These local callback timings exclude physical display latency. Distant players use a simpler shape and each net reuses its precomputed knots and projection buffer. The change adds no asset downloads, timers, API calls or database reads. Combined gzip size of the JS, CSS and R helper rose from 18,657 to 21,620 bytes. The regression limit is now 22 KiB.
+
 ## Goalkeeper gloves · 2026-12-04
 
 Seeded Chromium replays in both attacking directions found four gloves in the full formation and two on the diving keeper. The close-up checks measured both palms beside the slumped figure and verified that they disappear with the upper body during the dissolve. Phone and desktop captures were inspected. The offline Shiny lifecycle passed 14 checks plus ten tabs.

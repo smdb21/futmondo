@@ -33,7 +33,15 @@ use the static pitch/radar illustration.
 
 The playing surface spans 344 × 208 scene units. Its 105 m length sets a common
 scale for the 1.80 m players, their shadows, the 22 cm ball and both 7.32 × 2.44 m
-goal frames. Passes end at the boot in the same coordinates. The radar uses fixed
+goal frames. Each penalty spot sits on the center axis, 11 m from its goal line.
+Both white discs lie in the turf plane. A minimum screen radius keeps them
+legible in the stadium view. The static illustration includes both marks.
+
+Each goal has white tubular posts and a woven diamond net with side panels,
+a sagging roof and a bowed back. `makeGoalNet()` builds two mesh densities
+once per page. `goals()` selects by projected size, skips goals outside the shot
+and reuses a coordinate buffer. The ball stops against the back net. Only knots
+near the impact move during its brief recoil. Passes end at the boot in the same coordinates. The radar uses fixed
 map symbols so its detections stay legible.
 
 The stand follows the far touchline and turns behind the left goal. Its 20 open
@@ -51,7 +59,7 @@ static illustration uses the same placement and kit colors. The R helper builds
 the shared static stand markup once when sourced.
 
 The animated pitch has transparent boundaries, boxes, halfway line, center
-circle and penalty spots. The canvas clears those shapes from the turf before drawing
+circle. The canvas clears those shapes from the turf before drawing
 the ball and players, letting the page background show through in either theme.
 The lines stay clear of decorative dots throughout the loop. Particles first
 appear on the final participant during the close-up and fade with the radar rings.
@@ -63,7 +71,7 @@ choosing which plays first. The shot rises up to 1.6 m, crosses between the post
 to both `cameraAt()` and `drawBallPlay()`. The latter projects the ground shadow
 and draws a four-segment trail at the ball’s actual height. The carrier wobbles
 twice on reception, swings back and kicks through the ball. The scorer’s nearest
-outfield teammate joins the celebration. Both goalkeepers wear oversized amber gloves with pale cuffs. The wrists follow each keeper’s pose, and the far hand passes behind the shirt. The keeper straightens before the
+outfield teammate joins the celebration. Both goalkeepers wear padded amber gloves with contrasting cuffs. The wrists follow each keeper’s pose, and the far hand passes behind the shirt. The keeper straightens before the
 dissolve. The ball returns to its starting boot at the loop seam.
 
 `cameraAt(t, instance, play)` fits the stadium until the field view takes over.
@@ -73,17 +81,15 @@ Fully offscreen figures skip face drawing. `project()`
 treats the existing pitch coordinates as the ground plane and positive Z as
 height, reusing the camera's `px`, `py` and perspective-scale slots for projected
 points. `raisedBoard()` draws the shallow edge and shadow; `risingPlayers()`
-draws 22 anchored foosball figures with round heads, solid shirts, rigid lower
-bodies and short shoes, using cached formation positions and a bounded lift
-array. The first club faces +X toward the right goal; the second faces -X toward
-the left. Shoes are 3 units high and 6.4 wide, spanning -1.6 to +3.2 in local X
-(compared with the previous 5 high, 10 wide, -2.5 to +6 plate). The close-up particles sample the shoe at the same width. Shirt
-width lies across pitch Y, with shallow depth along X. The shoes point toward
-the opposing goal and each head is a plain circle. Cached front/back/side/top faces provide
-volume; the camera eye position selects the visible face for each player.
-`playerFace()` clips these faces at the descending local-Z dissolve boundary
-without allocating intermediate vertices; its optional outline uses the current
-stroke style for pale kits. `makeParticles()` assigns each existing
+draws the same formation at two detail levels. In wide shots each player uses
+a compact team-colored silhouette. Above 12 projected scene pixels, `dressedPlayer()`
+draws a beveled jersey, shirt sleeves, forearms, shorts, two staggered legs,
+socks and boots, plus a skin-toned face and hair. Both models use the same
+ground anchors and poses. Kit colors and their shading are resolved when the
+theme changes. The rounded sections of each garment are built once and shared
+across the team. `drawMold()` projects four camera-facing panels per section,
+and `playerFace()` clips each panel as the figure dissolves.
+`makeParticles()` assigns each existing
 particle a height and lateral position on the featured player and a release time
 when the particle budget changes. The material peels away over 0.85 seconds.
 Viewport-height changes reuse this pool. `radar()` and its particle targets share
