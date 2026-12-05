@@ -195,7 +195,7 @@
   for (var team = 0; team < 2; team++) {
     formation.forEach(function (f, index) {
       actors.push({ x: 50 + (team ? 1-f[0] : f[0])*320, y: 55+f[1]*170,
-        team: team, facing: team ? -1 : 1, delay: (index % 4)*.12 });
+        team: team, keeper: index === 0, facing: team ? -1 : 1, delay: (index % 4)*.12 });
     });
   }
   // Start at a random outfield player's boot, then exchange passes within that team.
@@ -243,6 +243,11 @@
   var shirtTop = [[-2.5,-2,24],[3,-2,24],[3,2,24],[-2.5,2,24]];
   var footTop = [[-1.6,-3.2,3],[3.2,-3.2,3],[3.2,3.2,3],[-1.6,3.2,3]];
   function oppositeSide(vertices) { return vertices.map(function (v) { return [v[0],-v[1],v[2]]; }); }
+  // Mitten outlines in hand space. The thumb extends sideways from the palm.
+  var glovePalm = [[-.46,.15],[-.57,.4],[-.56,.78],[-.45,.94],[-.28,1.02],
+    [.18,1.04],[.36,.98],[.43,.85],[.40,.57],[.55,.66],[.69,.66],[.77,.54],
+    [.76,.43],[.59,.25],[.4,.14]];
+  var gloveCuff = [[-.4,-.1],[-.48,.18],[.43,.22],[.39,-.09]];
   var oppositeFace = oppositeSide(sideFace);
   // A stripe on both shirt planes stays readable while players face the goals.
   var frontStripe = [[3,-1.6,14],[3,1.6,14],[3,1.6,23],[3,-1.6,23]];
@@ -619,6 +624,44 @@
     }
     if (started) { ctx.closePath(); ctx.fill(); if (outline) ctx.stroke(); }
   }
+  function keeperGlove(ctx,camera,actor,side,rise,cut) {
+    if (cut <= 16) return;
+    var hand = side ? 1 : -1;
+    projectPlayer(camera,actor,2,hand*5,17*rise);
+    var x = camera.px, y = camera.py;
+    projectPlayer(camera,actor,5.5,hand*12,24*rise);
+    var dx = camera.px-x, dy = camera.py-y;
+    // Give the palm visible thickness even when a foosball wrist turns edge-on.
+    var palmWidth = 5*playerScale*camera.k*rise;
+    var width = palmWidth/Math.max(.001,Math.hypot(dx,dy));
+    var acrossX = -dy*width*hand*actor.facing, acrossY = dx*width*hand*actor.facing;
+    if (cut < 25) {
+      projectPlayer(camera,actor,4,hand*9,cut*rise);
+      ctx.save(); ctx.beginPath(); ctx.rect(0,camera.py,420,420); ctx.clip();
+    }
+    ctx.strokeStyle = '#593922';
+    for (var i = 0; i < 2; i++) {
+      var outline = i ? gloveCuff : glovePalm;
+      ctx.fillStyle = i ? '#fff2cf' : '#ffad42';
+      ctx.beginPath();
+      for (var j = 0; j < outline.length; j++) {
+        var w = outline[j][0], h = outline[j][1];
+        var px = x+w*acrossX+h*dx, py = y+w*acrossY+h*dy;
+        if (j) ctx.lineTo(px,py); else ctx.moveTo(px,py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (palmWidth > 3) {
+      ctx.beginPath();
+      for (var seam = -1; seam <= 0; seam++) {
+        var seamX = x+seam*.24*acrossX, seamY = y+seam*.24*acrossY;
+        ctx.moveTo(seamX+.99*dx,seamY+.99*dy);
+        ctx.lineTo(seamX+.76*dx,seamY+.76*dy);
+      }
+      ctx.stroke();
+    }
+    if (cut < 25) ctx.restore();
+  }
   function risingPlayers(ctx, opacity, markScale, camera, lifts, t, ballDepth, foreground, subject) {
     if (opacity <= .001) return;
     for (var i = 0; i < actors.length; i++) {
@@ -665,9 +708,11 @@
       var front = (camera.eyeX-actor.x)*actor.facing >= 0;
       var positiveSide = camera.eyeY >= actor.y;
       var outline = palette.edges[actor.team];
-      ctx.strokeStyle = outline || color;
       ctx.lineWidth = Math.min(.55*markScale,1.4*playerScale*camera.k);
       ctx.globalAlpha = alpha*rise*.9;
+      if (actor.keeper) keeperGlove(ctx,camera,actor,positiveSide ? 0 : 1,rise,cut);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = outline || color;
       playerFace(ctx,camera,actor,front ? frontFace : backFace,rise,cut,outline);
       ctx.globalAlpha = alpha*rise*.58;
       playerFace(ctx,camera,actor,positiveSide ? sideFace : oppositeFace,rise,cut,outline);
@@ -681,6 +726,12 @@
         playerFace(ctx,camera,actor,front ? frontStripe : backStripe,rise,cut);
         playerFace(ctx,camera,actor,positiveSide ? sideStripe : oppositeStripe,rise,cut);
         ctx.fillStyle = color;
+      }
+      if (actor.keeper) {
+        ctx.globalAlpha = alpha*rise*.9;
+        keeperGlove(ctx,camera,actor,positiveSide ? 1 : 0,rise,cut);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = outline || color;
       }
       if (cut > 24) {
         var clipped = cut < 30;

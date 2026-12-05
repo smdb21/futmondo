@@ -63,7 +63,7 @@ choosing which plays first. The shot rises up to 1.6 m, crosses between the post
 to both `cameraAt()` and `drawBallPlay()`. The latter projects the ground shadow
 and draws a four-segment trail at the ball’s actual height. The carrier wobbles
 twice on reception, swings back and kicks through the ball. The scorer’s nearest
-outfield teammate joins the celebration. The keeper straightens before the
+outfield teammate joins the celebration. Both goalkeepers wear oversized amber gloves with pale cuffs. The wrists follow each keeper’s pose, and the far hand passes behind the shirt. The keeper straightens before the
 dissolve. The ball returns to its starting boot at the loop seam.
 
 `cameraAt(t, instance, play)` fits the stadium until the field view takes over.

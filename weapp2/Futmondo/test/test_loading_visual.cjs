@@ -773,6 +773,8 @@ async function shotChecks(browser) {
       assert.ok(toes.some(m => m.path.some(p => Math.hypot(p.args[0]-x,p.args[1]-y) < r*1.8)),
         'Boot reaches the ball at release');
     }
+    const palms = g => g.filter(m => m.kind === 'fill' && m.color === '#ffad42');
+    assert.equal(palms(await at(2550)).length,4,'Both keepers wear two mitts in the wide shot');
     await checkKick(9000,780);
     const flight = await at(10350);
     const ball = flight.find(isBall).path[0].args, shadow = flight.find(isContactShadow).path[0].args;
@@ -784,6 +786,7 @@ async function shotChecks(browser) {
       assert.ok(Math.hypot(point[0]-net[0],point[1]-net[1]) < .01,'Shot finishes inside the opposing net');
       const [x,y,r] = g.find(isBall).path[0].args;
       assert.ok(x-r>0 && x+r<420 && y-r>0 && y+r<280,'Camera contains the goal');
+      assert.equal(palms(g).length,2,'The diving keeper keeps both mitts');
       shifts.push(Math.hypot(...displacement(g,defending,keeperX,140)));
     }
     assert.ok(shifts[0] < 2 && shifts[1] > 10 && shifts[2] < .01,'Keeper dives late and recovers');
@@ -798,6 +801,11 @@ async function shotChecks(browser) {
     const keeper = sad.filter(m => isPlayerHead(m) && m.color === defending)
       .map(m => m.path[0].args).find(([x,y,r]) => Math.abs(x-210)<50 && y>40 && y<180 && r>8);
     assert.ok(keeper,'Sad keeper is in close-up');
+    const gloves = palms(sad);
+    assert.equal(gloves.length,2);
+    assert.ok(gloves.every(glove => polygonArea(glove.path.map(p => p.args)) > keeper[2]*keeper[2]),
+      'Each mitt remains readable beside the slumped keeper');
+    assert.equal(palms(await at(18550)).length,0,'Gloves dissolve with the upper body');
     await checkKick(31000+9000,800);
     const pass = await at(31000+15300);
     assert.ok(!frown(pass) && Math.abs(pass.find(isBall).path[0].args[0]-210)<10,

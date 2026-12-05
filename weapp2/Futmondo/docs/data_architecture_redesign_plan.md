@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Goalkeeper gloves · 2026-12-04
+
+Added oversized gloves to both foosball keepers for the welcome animation. [Browser checks](data_review_results.md#goalkeeper-gloves--2026-12-04)
+
 ## Pitch-level welcome camera · 2026-12-04
 
 Implemented possession tracking, a two-player goal celebration and a close-up of the conceding keeper in the existing Canvas 2D welcome scene. [Local rendering and timing checks](data_review_results.md#pitch-level-welcome-camera--2026-12-04)

@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Goalkeeper gloves · 2026-12-04
+
+Seeded Chromium replays in both attacking directions found four gloves in the full formation and two on the diving keeper. The close-up checks measured both palms beside the slumped figure and verified that they disappear with the upper body during the dissolve. Phone and desktop captures were inspected. The offline Shiny lifecycle passed 14 checks plus ten tabs.
+
+The renderer shares two small outlines between both keepers, uses their existing wrist poses and draws finger seams only when the palm is large enough. The change uses the existing animation clock and adds no network or database work. With 4× CPU throttling, local Chromium camera callbacks measured 4.8 ms p95 at 1440 px, 5.2 ms at 390 px and 7.8 ms at 320 px, within the 33.4 ms budget. The 320 px figure comes from an isolated repeat after the first timed capture missed the intact figure just before the dissolve.
+
 ## Pitch-level welcome camera · 2026-12-04
 
 Local Chromium replays in both attacking directions verified that the pass and shot start at the boot, the airborne ball reaches the opposing net, the keeper dives late, both attackers jump in the celebration frame, and the close-up keeper frowns before returning upright. The alternating passing loop tracks its final receiver. At 320, 390 and 1440 px, the framing checks found the ball and enlarged receiver together on screen during successive possessions. Dark and light rendering, reduced-motion and canvas fallbacks, the particle dissolve and the flat loop seam passed. Full application startup passed at 320 and 1440 px with zero source HTTP attempts. The offline Shiny lifecycle passed 14 checks plus ten tabs.
