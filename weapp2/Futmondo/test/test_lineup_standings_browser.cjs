@@ -47,6 +47,30 @@ const {chooseLanguage} = require('./language_menu.cjs');
    await tabs.locator('a[data-value="general"]').click();
    await page.locator('#classification-round_range_slider').waitFor({state:'attached'});
    await page.waitForFunction(()=>document.querySelector('#classification-round_range_slider').closest('.shiny-input-container').getBoundingClientRect().height>0);
+   const status = page.locator('#classification-classification_status');
+   await status.getByText('Position (round 2)', {exact:true}).waitFor({state:'attached'});
+   await status.locator('summary').click();
+   const noticeText = async () => (await status.innerText()).replace(/\s+/g, ' ');
+   for (const expected of [
+     'Partial classification for the selected range of rounds.',
+     'Point bonuses include installments credited so far for round 5. Final round bonuses are pending for round 5.',
+     'Some bonus totals lack complete historical evidence: Position (round 2)',
+     'Bonus totals use saved calculations from 2026-12-06 23:23 UTC',
+     'Showing saved round standings while background sync checks for updates.',
+   ]) assert.ok((await noticeText()).includes(expected), expected);
+   const beforeLanguage = await counts();
+   await chooseLanguage(page.locator('.fm-language-control'),'es-ES');
+   for (const expected of [
+     'Clasificación parcial del intervalo de jornadas seleccionado.',
+     'Las primas por puntos incluyen los pagos parciales ya abonados de la jornada 5. Quedan pendientes las primas definitivas de la jornada 5.',
+     'Faltan datos históricos para calcular algunas primas: Posición (jornada 2)',
+     'El total de primas se basa en los cálculos guardados del 2026-12-06 23:23 UTC',
+     'Se muestra la clasificación guardada de las jornadas mientras se buscan actualizaciones en segundo plano.',
+   ]) assert.ok((await noticeText()).includes(expected), expected);
+   assert.deepEqual(await counts(), beforeLanguage);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No overflow with translated notices open');
+   await chooseLanguage(page.locator('.fm-language-control'),'en');
+   assert.match(await noticeText(),/Position \(round 2\)/);
    await tabs.locator('a[data-value="my_team"]').click();
    await page.locator('#lineup-pitch').waitFor({state:'visible'});
    assert.equal(await page.locator('#lineup-pitch').innerText(),draft);

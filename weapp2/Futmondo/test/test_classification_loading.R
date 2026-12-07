@@ -97,7 +97,7 @@ shiny::testServer(classification_Server, args = list(
     finance_error = "Synthetic finance source failure."))
   settle(session)
   stopifnot(grepl("Some bonus totals lack complete", output$classification_status$html, fixed = TRUE),
-    grepl("MVP (rounds 1)", output$classification_status$html, fixed = TRUE),
+    grepl("MVP (round 1)", output$classification_status$html, fixed = TRUE),
     grepl("Historical round start times could not be established.", output$classification_status$html, fixed = TRUE),
     grepl("Synthetic finance source failure.", output$classification_status$html, fixed = TRUE),
     is.na(standings_RV()$mvp_bonus))

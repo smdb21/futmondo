@@ -230,3 +230,7 @@ The team dialog opens on the round selected in Classification. Each round button
 ## Combined page · 2026-12-02
 
 Classification now appears in the single **Lineup & standings** destination. My team includes current/past formations and Next round editing; Rounds and Overall retain their separate standings selections. See [combined-page behavior and interfaces](lineup_standings_module.md). Earlier descriptions of separate menu pages are superseded by this navigation contract.
+
+## Standings notices · 2026-12-06
+
+The standings disclosure uses the shared English and Spanish catalogue for selection, bonus coverage, saved calculations and sync messages. It inserts round numbers, translated bonus names and the saved calculation timestamp into message templates. The browser updates the open notice when the language changes, using the standings and bonus data already rendered.

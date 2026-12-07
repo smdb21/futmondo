@@ -7594,3 +7594,9 @@ The owner supplied a Supabase quota notice: 12.82 GB egress against 5.5 GB, requ
 ## Dokploy database migration decision · 2026-12-05
 
 Reviewed the documented REST URL contract in README.md, the Contabo performance review and the December 2 quota incident. The architecture plan now records the approved PostgreSQL and PostgREST destination and the checks required for cutover. This documentation change has no runtime cost. Production capacity, compatibility and recovery will be verified during implementation.
+
+## Standings notice localization · 2026-12-06
+
+The bilingual catalogue check passed all 1,722 messages. The classification loading and partial bonus regressions passed. Offline Chromium at 390, 768 and 1,440 px verified all five notices in English and Spanish with an open disclosure, including the credited round, missing position bonus, saved timestamp and stale ranking. The same fixture verified no horizontal overflow and unchanged source and database read counters on language switch. The offline Shiny lifecycle passed 14 checks and 10 tabs with no real HTTP or live database mutation attempts.
+
+Performance review. Notice rendering uses the already loaded standings and ledger. The browser translates the displayed messages in place. Gap calculation now runs only when the coverage warning is shown. The change adds no API or database reads, cache invalidations, timers or reactive outputs. Verification used offline fixtures. Production rendering was not checked.

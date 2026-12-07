@@ -732,7 +732,7 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       if (general_selection_RV() && (!nrow(teams_RV()) || !"points" %in% names(teams_RV()))) {
         return(
           if (isTRUE(teams$loading)) {
-            "Loading official cumulative standings…"
+            fm_msg("standings.loading_cumulative")
           } else {
             resource_failure_message(teams$error)
           }
@@ -746,11 +746,11 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         return(resource_failure_message(failures[[1]]))
       }
       if (isTRUE(catalog$loading) || isTRUE(ranking$loading) || isTRUE(history$loading)) {
-        return("Loading official round standings…")
+        return(fm_msg("standings.loading_rounds"))
       }
       if (single_round_RV() != "all" && as.numeric(single_round_RV()) %in% classification_unsettled_numbers(rounds_RV()))
         return(resource_failure_message(NULL))
-      "No published results in this selection."
+      fm_msg("standings.no_results")
     })
     output$classification_status <- renderUI({
       req(is_module_active() == TRUE, login_token(), championship_id())
@@ -766,53 +766,66 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       stale <- isTRUE(ranking$stale)
       finances <- finance_data_RV()
       bonus_loading <- isTRUE(finances$loading) || isTRUE(finances$finance_loading)
-      gaps <- classification_bonus_gaps(finances, attr(rows, "bonus_completed_rounds"), rows$team_id)
-      labels <- c(points = "Points", mvp = "MVP", dreamteam = "Best XI", ranking = "Position")
-      gap_labels <- vapply(names(gaps)[lengths(gaps) > 0L], function(kind) {
-        paste0(labels[[kind]], " (rounds ", paste(gaps[[kind]], collapse = ", "), ")")
-      }, character(1))
       missing_bonus <- any(vapply(rows[, intersect(c("points_bonus", "mvp_bonus", "best_xi_bonus", "position_bonus"), names(rows)), drop = FALSE], anyNA, logical(1)))
       fm_info(
         p(if (single_round_RV() != "all") {
-          "Click a team to see its formation and ordered substitutes for this round."
+          fm_msg("standings.round_lineup_hint")
         } else {
-          "Partial classification for the selected range of rounds."
+          fm_msg("standings.partial_range")
         }),
         if (partial_view_RV() && length(attr(rows, "bonus_pending_rounds"))) {
-          pending <- paste(attr(rows, "bonus_pending_rounds"), collapse = ", ")
+          pending <- attr(rows, "bonus_pending_rounds")
           credited <- attr(rows, "bonus_credited_rounds")
+          round_list <- function(rounds) {
+            list(type = "message",
+              key = if (length(rounds) == 1L) "standings.round_list_one" else "standings.round_list_many",
+              args = list(rounds = paste(rounds, collapse = ", ")))
+          }
           if (length(credited)) {
-            p(paste0("Point bonuses include installments credited so far for round ",
-              paste(credited, collapse = ", "), ". Final round bonuses are pending for ", pending, "."))
+            p(fm_msg("standings.credited_points", credited = round_list(credited), pending = round_list(pending)))
           } else if (length(attr(rows, "bonus_completed_rounds"))) {
-            p(paste0("Bonus totals cover completed rounds only. Unsettled rounds excluded: ", pending, "."))
+            p(fm_msg("standings.completed_bonuses", pending = paste(pending, collapse = ", ")))
           } else {
-            p(paste0("Bonus totals are pending for unsettled rounds: ", pending, "."))
+            p(fm_msg("standings.pending_bonuses", pending = paste(pending, collapse = ", ")))
           }
         },
         if (bonus_loading && missing_bonus) {
           p(fm_msg("ui.bonus_totals_are_loading_available_standings_remain_visible"))
         } else if (missing_bonus && length(attr(rows, "bonus_completed_rounds"))) {
-          p(paste0("Some bonus totals lack complete historical evidence",
-            if (length(gap_labels)) paste0(": ", paste(gap_labels, collapse = "; ")) else "", "."))
+          gaps <- classification_bonus_gaps(finances, attr(rows, "bonus_completed_rounds"), rows$team_id)
+          gaps <- gaps[lengths(gaps) > 0L]
+          labels <- c(points = "ui.points", mvp = "ui.mvp", dreamteam = "ui.best_xi", ranking = "filter.position")
+          if (length(gaps)) {
+            p(fm_msg("standings.bonus_coverage_details"),
+              lapply(seq_along(gaps), function(i) {
+                rounds <- gaps[[i]]
+                round_key <- if (length(rounds) == 1L) "standings.bonus_round_one" else "standings.bonus_round_many"
+                tagList(if (i > 1L) " · ",
+                  fm_msg("standings.bonus_gap",
+                    bonus = list(type = "message", key = labels[[names(gaps)[i]]]),
+                    rounds = list(type = "message", key = round_key, args = list(rounds = paste(rounds, collapse = ", ")))))
+              }))
+          } else {
+            p(fm_msg("standings.bonus_coverage_missing"))
+          }
         },
-        if (nzchar(mvp_text(finances$finance_error))) p(finances$finance_error),
-        if (nzchar(mvp_text(finances$reason))) p(finances$reason),
+        if (nzchar(mvp_text(finances$finance_error))) p(fm_known_message(finances$finance_error)),
+        if (nzchar(mvp_text(finances$reason))) p(fm_known_message(finances$reason)),
         if (nzchar(mvp_text(finances$saved_at))) {
-          p(paste('Bonus totals use saved calculations from',
-            format(fm_time(finances$saved_at), '%Y-%m-%d %H:%M UTC', tz = 'UTC')))
+          p(fm_msg("standings.saved_bonuses",
+            time = format(fm_time(finances$saved_at), "%Y-%m-%d %H:%M UTC", tz = "UTC")))
         },
         if (length(failures)) {
-          p(resource_failure_message(failures[[1]]))
+          p(fm_known_message(resource_failure_message(failures[[1]])))
         },
         if (isTRUE(history$loading)) {
           p(fm_msg("ui.historical_round_scores_are_loading_available_live_scores"))
         },
         if (stale) {
           p(if (any(vapply(ranking$results, function(value) !is.null(attr(value, "fetch_error")), logical(1)))) {
-            "Showing saved round standings because the latest source check failed."
+            fm_msg("standings.saved_rounds_failed")
           } else {
-            "Showing saved round standings while background sync checks for updates."
+            fm_msg("standings.saved_rounds_sync")
           })
         },
         error = length(failures) > 0L || nzchar(mvp_text(finances$finance_error)) ||

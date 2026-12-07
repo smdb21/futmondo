@@ -3200,3 +3200,7 @@ Move the durable store from hosted Supabase to a dedicated PostgreSQL service on
 4. Retain the source until recovery is verified. Before the first destination write, rollback can point clients back to the source. After writes resume, pause writers and reconcile destination changes before reverting.
 
 Production provisioning, VM sizing, restore verification and cutover are pending.
+
+## Standings notice localization · 2026-12-06
+
+The Overall and Rounds notices use the shared English and Spanish catalogue for partial standings, unsettled bonuses, gaps in historical coverage, saved calculations and stale rankings. See [classification notices](classification_module.md#standings-notices--2026-12-06).
