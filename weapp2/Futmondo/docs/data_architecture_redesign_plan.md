@@ -3204,3 +3204,5 @@ Production provisioning, VM sizing, restore verification and cutover are pending
 ## Standings notice localization · 2026-12-06
 
 The Overall and Rounds notices use the shared English and Spanish catalogue for partial standings, unsettled bonuses, gaps in historical coverage, saved calculations and stale rankings. See [classification notices](classification_module.md#standings-notices--2026-12-06).
+
+The [cutover procedure](database_migration.md#moving-the-live-supabase-database-to-dokploy) covers source export, role and REST compatibility, validation with workers paused, and recovery after writes resume.
