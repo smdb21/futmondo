@@ -3206,3 +3206,7 @@ Production provisioning, VM sizing, restore verification and cutover are pending
 The Overall and Rounds notices use the shared English and Spanish catalogue for partial standings, unsettled bonuses, gaps in historical coverage, saved calculations and stale rankings. See [classification notices](classification_module.md#standings-notices--2026-12-06).
 
 The [cutover procedure](database_migration.md#moving-the-live-supabase-database-to-dokploy) covers source export, role and REST compatibility, validation with workers paused, and recovery after writes resume.
+
+### Contabo restore rehearsal · 2026-12-08
+
+The Supabase application snapshot was restored and verified in the separate Contabo database `ligaradar_rehearsal`. All 97 tables, 1,758,532 rows and 17 sequence states matched. Role-mapped privileges, source DDL hooks and representative PostgREST reads, RPCs and a rolled-back write were verified. Production remains on Supabase. Production gateway configuration, off-host backup recovery, the final frozen copy and coordinated app/worker cutover remain pending. See [the migration runbook](database_migration.md#contabo-rehearsal-performed-on-2026-12-08).
