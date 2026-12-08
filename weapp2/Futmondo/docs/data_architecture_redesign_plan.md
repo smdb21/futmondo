@@ -3218,3 +3218,7 @@ Prepared the private Dokploy Compose stack and provisioned its dedicated SQL aut
 ### Hosted rehearsal gateway verified · 2026-12-08
 
 Deployed Rehearsal REST in Dokploy and verified Shiny and worker database access through the private /rest/v1 route from the running production application's image. The independent verifier exited successfully. Production continues using Supabase. Off-host backup recovery, the final frozen copy and production cutover remain separate.
+
+### Production PostgreSQL and PostgREST cutover · 2026-12-08
+
+Completed the production switch from Supabase to the Contabo `ligaradar` database. Shiny and the supervised worker were paused together, the frozen source was restored and verified, and the existing application image resumed against the private write-enabled REST gateway. The owner declined off-host backups. The Supabase copy was retained at the cutover point. See the [production migration record](database_migration.md#production-on-contabo--2026-12-08).

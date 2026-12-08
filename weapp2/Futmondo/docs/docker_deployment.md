@@ -193,3 +193,7 @@ For host verification, set `REHEARSAL_APP_IMAGE` to the already-built, locally a
 ### Hosted rehearsal service · 2026-12-08
 
 The LigaRadar Dokploy project now contains a separate Compose service named **Rehearsal REST**. Its private base URL is `http://ligaradar-rehearsal-rest:8080` on `dokploy-network`. The deployed raw Compose configuration embeds the versioned Caddyfile, public CA and check scripts as Docker configs. Credentials are supplied through the rehearsal service environment. Its one-shot verifier waits for the private endpoint, runs both checks in the existing LigaRadar image and exits. An exited verifier with code zero is expected. The hosted rehearsal JWT has a seven-day lifetime from issuance. Refresh the signed rehearsal client token for later runs after expiry.
+
+### Production REST gateway · 2026-12-08
+
+The LigaRadar Dokploy project contains **Production REST**. The hosted raw configuration uses the [production stack](../deploy/production/compose.yaml) with the shared path-rewrite configuration and public PostgreSQL certificate embedded as Docker configs. Caddy publishes no host port. PostgREST listens on loopback in its network namespace, uses eight pooled connections, and limits responses to 1,000 rows. The application's existing image and supervised worker share the base URL `http://ligaradar-prod-rest:8080` and the production service JWT. Apply updated values through the application's Environment settings and reload the existing image. The rehearsal gateway is independently configured for rolled-back test writes.

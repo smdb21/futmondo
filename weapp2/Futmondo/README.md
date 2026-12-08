@@ -44,8 +44,8 @@ Production runs on a Contabo VM using Docker/Dokploy. The Docker image starts Sh
 Configure these values on the R server, through the hosting secret store or a local ignored `.Renviron`:
 
 ```text
-supabase_project_url=https://YOUR_PROJECT.supabase.co
-supabase_secret_key=YOUR_SERVER_SERVICE_ROLE_KEY
+supabase_project_url=http://ligaradar-prod-rest:8080
+supabase_secret_key=YOUR_PRODUCTION_SERVICE_JWT
 admin=YOUR_ADMIN_LOGIN_EMAIL
 ```
 
@@ -382,3 +382,9 @@ Existing installations must apply the [Squad Duels migration](scripts/migrations
 ## Dokploy rehearsal REST service
 
 The isolated Compose stack in [deploy/rehearsal](deploy/rehearsal/compose.yaml) uses PostgREST 16.7 and Caddy 2.11.9. Set `REHEARSAL_PGHOST` and `REHEARSAL_NETWORK` to the internal database hostname and its attachable Docker network. Set `REHEARSAL_AUTH_PASSWORD` to the rehearsal SQL authenticator password, `REHEARSAL_JWT_SECRET` to the separate signing secret, and `REHEARSAL_POSTGRES_CERT` to the public PEM for verified TLS. The optional verification profile takes the existing local LigaRadar image name in `REHEARSAL_APP_IMAGE` and the signed client token in `REHEARSAL_SERVICE_JWT`. See [the deployment runbook](docs/docker_deployment.md#rehearsal-postgrest).
+
+### Production REST gateway
+
+The deployed Shiny server and Python worker use the private PostgREST service in Dokploy. The existing `supabase_project_url` and `supabase_secret_key` setting names carry the production gateway base URL and signed service-role JWT. The hostname resolves on the application's Docker network. External SQL administration uses the Contabo PostgreSQL connection and its trusted public certificate.
+
+The [production Compose configuration](deploy/production/compose.yaml) uses `PRODUCTION_AUTH_PASSWORD` for the limited SQL login, `PRODUCTION_JWT_SECRET` for signing and `PRODUCTION_POSTGRES_CERT` for the public PEM. The hosted raw Compose definition embeds that public certificate. Keep the signing secret and database password in the gateway's environment. Give application clients only the signed service token. See [the production cutover record](docs/database_migration.md#production-on-contabo--2026-12-08).

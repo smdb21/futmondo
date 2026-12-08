@@ -1,0 +1,45 @@
+services:
+  production-gateway:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    configs:
+      - source: gateway_config
+        target: /etc/caddy/Caddyfile
+    networks:
+      database:
+        aliases:
+          - ligaradar-prod-rest
+
+  postgrest:
+    image: postgrest/postgrest:v16.7
+    restart: unless-stopped
+    network_mode: service:production-gateway
+    environment:
+      PGRST_SERVER_HOST: 127.0.0.1
+      PGRST_SERVER_PORT: "3000"
+      PGRST_DB_URI: postgresql:///ligaradar
+      PGHOST: postgresdb-ligaradar-0tv6d8
+      PGPORT: "5432"
+      PGUSER: lr_prod_authenticator
+      PGPASSWORD: ${PRODUCTION_AUTH_PASSWORD:?Set the production authenticator password}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /etc/ligaradar/postgres.crt
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_POOL: "8"
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_TX_END: commit
+      PGRST_JWT_SECRET: ${PRODUCTION_JWT_SECRET:?Set the production JWT signing secret}
+    configs:
+      - source: postgres_ca
+        target: /etc/ligaradar/postgres.crt
+
+configs:
+  gateway_config:
+    file: ../rehearsal/Caddyfile
+  postgres_ca:
+    content: ${PRODUCTION_POSTGRES_CERT:?Set the public production PostgreSQL PEM}
+
+networks:
+  database:
+    external: true
+    name: dokploy-network

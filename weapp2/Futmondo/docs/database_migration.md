@@ -50,3 +50,11 @@ For the final copy, repeat these details established during the rehearsal.
 6. Keep the live PostgREST gateway, server JWT, app and worker switch, and final write pause as cutover steps. A temporary local PostgREST service verified the restored database. Supabase platform GraphQL hooks, Auth, Storage, Vault and Realtime infrastructure were outside the application snapshot. The source Realtime publication includes `public.futmondo_players`. Confirm any consumers before retiring that publication.
 
 See [the rehearsal evidence](data_review_results.md#contabo-restore-rehearsal--2026-12-08) for counts, behavioral checks and operational limits.
+
+## Production on Contabo · 2026-12-08
+
+The owner approved the production cutover and explicitly declined backups. No recurring backup or off-host destination was configured. Supabase retains the original database as of the write pause. Recovery after new Contabo writes requires reconciling those writes and any external action outcomes before redirecting clients. The frozen source cannot recover subsequent history by itself.
+
+Production now uses the `ligaradar` PostgreSQL database, ICU locale `en-US`, and the private `http://ligaradar-prod-rest:8080/rest/v1/` endpoint. The original empty target used a different locale and was preserved as `ligaradar_initial_empty`. The isolated rehearsal remains in `ligaradar_rehearsal`. Copy and restoration covered the application schemas and migration history described above.
+
+The production JWT maps to the NOLOGIN `lr_prod_service_role` through the separate NOINHERIT `lr_prod_authenticator`. The gateway commits application transactions, verifies the PostgreSQL server identity and exposes its HTTP listener only on the Docker network. The database certificate expires December 8, 2027 at 21:24 UTC and the initial service token expires that day at 23:19 UTC. Renew the certificate and update the gateway trust material before expiry. Issue the replacement server token and reload the app and worker with the new value. Keep the production and rehearsal credentials separate.
