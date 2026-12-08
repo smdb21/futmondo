@@ -3210,3 +3210,7 @@ The [cutover procedure](database_migration.md#moving-the-live-supabase-database-
 ### Contabo restore rehearsal · 2026-12-08
 
 The Supabase application snapshot was restored and verified in the separate Contabo database `ligaradar_rehearsal`. All 97 tables, 1,758,532 rows and 17 sequence states matched. Role-mapped privileges, source DDL hooks and representative PostgREST reads, RPCs and a rolled-back write were verified. Production remains on Supabase. Production gateway configuration, off-host backup recovery, the final frozen copy and coordinated app/worker cutover remain pending. See [the migration runbook](database_migration.md#contabo-rehearsal-performed-on-2026-12-08).
+
+### Rehearsal REST gateway · 2026-12-08
+
+Prepared the private Dokploy Compose stack and provisioned its dedicated SQL authenticator on the rehearsal database. The real Shiny preference transport and Python Store passed through the gateway prefix from the workspace. Deployment of the gateway and verification from the Contabo application image remain pending Dokploy or host access. Production continues using Supabase.

@@ -37,3 +37,5 @@ worker
 Dockerfile
 .dockerignore
 shiny-server.conf
+
+deploy

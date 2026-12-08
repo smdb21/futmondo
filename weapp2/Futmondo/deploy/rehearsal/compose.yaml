@@ -1,0 +1,63 @@
+services:
+  rehearsal-gateway:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    configs:
+      - source: gateway_config
+        target: /etc/caddy/Caddyfile
+    networks:
+      database:
+        aliases:
+          - ligaradar-rehearsal-rest
+
+  postgrest:
+    image: postgrest/postgrest:v16.7
+    restart: unless-stopped
+    network_mode: service:rehearsal-gateway
+    environment:
+      PGRST_SERVER_HOST: 127.0.0.1
+      PGRST_SERVER_PORT: "3000"
+      PGRST_DB_URI: postgresql:///ligaradar_rehearsal
+      PGHOST: ${REHEARSAL_PGHOST:?Set the private PostgreSQL service hostname}
+      PGPORT: "5432"
+      PGUSER: lr_rehearsal_authenticator
+      PGPASSWORD: ${REHEARSAL_AUTH_PASSWORD:?Set the rehearsal authenticator password}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /etc/ligaradar/postgres.crt
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_POOL: "2"
+      PGRST_DB_TX_END: rollback
+      PGRST_JWT_SECRET: ${REHEARSAL_JWT_SECRET:?Set the rehearsal JWT signing secret}
+    configs:
+      - source: postgres_ca
+        target: /etc/ligaradar/postgres.crt
+
+  verify:
+    profiles: ["verify"]
+    image: ${REHEARSAL_APP_IMAGE:-ligaradar-rehearsal-smoke:local}
+    pull_policy: never
+    working_dir: /srv/shiny-server/futmondo
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        Rscript --vanilla /checks/check-shiny.R
+        /opt/futmondo-worker/bin/python /checks/check-worker.py
+    environment:
+      REHEARSAL_REST_URL: http://ligaradar-rehearsal-rest:8080
+      REHEARSAL_SERVICE_JWT: ${REHEARSAL_SERVICE_JWT:-}
+      PYTHONPATH: /srv/shiny-server/futmondo
+    volumes:
+      - ./check-shiny.R:/checks/check-shiny.R:ro
+      - ./check-worker.py:/checks/check-worker.py:ro
+    networks: [database]
+
+configs:
+  gateway_config:
+    file: ./Caddyfile
+  postgres_ca:
+    content: ${REHEARSAL_POSTGRES_CERT:?Set the public PEM certificate}
+
+networks:
+  database:
+    external: true
+    name: ${REHEARSAL_NETWORK:?Set the existing Docker network shared with PostgreSQL}
