@@ -3214,3 +3214,7 @@ The Supabase application snapshot was restored and verified in the separate Cont
 ### Rehearsal REST gateway · 2026-12-08
 
 Prepared the private Dokploy Compose stack and provisioned its dedicated SQL authenticator on the rehearsal database. The real Shiny preference transport and Python Store passed through the gateway prefix from the workspace. Deployment of the gateway and verification from the Contabo application image remain pending Dokploy or host access. Production continues using Supabase.
+
+### Hosted rehearsal gateway verified · 2026-12-08
+
+Deployed Rehearsal REST in Dokploy and verified Shiny and worker database access through the private /rest/v1 route from the running production application's image. The independent verifier exited successfully. Production continues using Supabase. Off-host backup recovery, the final frozen copy and production cutover remain separate.
