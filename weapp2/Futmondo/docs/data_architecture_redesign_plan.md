@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Resumed Rayo–Athletic match · 2026-12-09
+
+Production verification confirmed the Round 8 closure, recorded standings and lineup revisions, and a final Best XI/MVP refresh. Championship player history and independently evidenced reward settlement remain open. [Production observations and checks](data_review_results.md#resumed-rayoathletic-match--2026-12-09)
+
 ## Lineup round points and status · 2026-12-08
 
 Show the official team total and the selected round's completion above the lineup pitch. Keep a closed round visible as finished when its postponed fixtures or a future subround remain. Reuse durable lineup, calendar and team-history observations. [Display and persistence contract](lineup_standings_module.md#round-totals-and-status) · [Local checks](data_review_results.md#lineup-round-points-and-status--2026-12-08)
