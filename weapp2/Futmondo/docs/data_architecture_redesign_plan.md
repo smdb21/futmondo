@@ -6,6 +6,8 @@ Home now gives the squad summary enough width to show player value and transfers
 
 The Market row uses short bilingual labels for listed players and players with offers.
 
+Round schedule, Balance and Squad size share three equal columns when the Home content area exceeds 900 px and stack at equal width below that threshold, including at 900 px.
+
 ## Resumed Rayo–Athletic match · 2026-12-09
 
 Production verification confirmed the Round 8 closure, recorded standings and lineup revisions, and a final Best XI/MVP refresh. Championship player history and independently evidenced reward settlement remain open. [Production observations and checks](data_review_results.md#resumed-rayoathletic-match--2026-12-09)

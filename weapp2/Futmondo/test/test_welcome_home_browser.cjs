@@ -342,6 +342,10 @@ async function verify(browser, width, theme) {
     await page.locator('#open_notifications').waitFor();
     const destinations = page.locator('#home_destinations [data-fm-page]');
     await destinations.first().waitFor();
+    const cardWidths = await overview.locator(':scope > div').evaluateAll(cards =>
+      cards.map(card => card.getBoundingClientRect().width));
+    assert.equal(cardWidths.length, 3);
+    assert.ok(Math.max(...cardWidths) - Math.min(...cardWidths) < 1, 'Home overview boxes have equal widths');
     const openPage = id => page.locator('#home_destinations [data-fm-page="' + id + '"]').click();
     if (process.argv.includes('--games')) {
       await verifyFloatingControls(page, width, openPage);

@@ -2059,7 +2059,7 @@
   },
   "ui.players_value": {
     "en": "Players value",
-    "es-ES": "Valor de los jugadores"
+    "es-ES": "Cotización"
   },
   "ui.please_enter_a_valid_numerical_price_greater_than": {
     "en": "Please enter a valid numerical price greater than 0 €.",
