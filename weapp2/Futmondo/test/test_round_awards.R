@@ -25,6 +25,25 @@ check('all available official selections are scoped, newest first, with source s
       xi$points[1] == 0, xi$points[2] == -2, is.na(xi$points[3]))
   }
 })
+check('calendar coverage and pending confirmation render together in both languages', {
+  cases <- c(
+    "The numbered round calendar contains incomplete or conflicting round identities." =
+      "El calendario de jornadas numeradas contiene identificadores de jornada incompletos o contradictorios.",
+    "The numbered round calendar contains conflicting round identities." =
+      "El calendario de jornadas numeradas contiene identificadores de jornada contradictorios."
+  )
+  stats <- list(scope_issue = "", unsaved_rounds = 0L, unconfirmed_rounds = 1L,
+    incomplete_rounds = 0L, rounds = 0L)
+  for (reason in names(cases)) {
+    view <- round_award_statistics_view(stats, list(reason = reason, status = "partial"))
+    html <- xml2::read_html(as.character(view))
+    notes <- xml2::xml_find_all(html, "//p[@class='award-coverage']/span")
+    keys <- xml2::xml_attr(notes, "data-fm-msg")
+    stopifnot(identical(xml2::xml_text(notes), c(reason, "1 selection awaits confirmation.")),
+      identical(vapply(keys, fm_message_text, character(1), language = "es-ES", USE.NAMES = FALSE),
+        c(unname(cases[reason]), "Los premios de una jornada están pendientes de confirmación.")))
+  }
+})
 check('round finality does not add a rival cash warning', {
   stopifnot(!length(rivals_calculation_coverage('Final settlement not confirmed. Unfinished or unverified award selections are excluded from reconstructed cash.')))
 })

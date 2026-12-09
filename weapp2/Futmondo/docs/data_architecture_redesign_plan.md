@@ -3230,3 +3230,7 @@ Completed the production switch from Supabase to the Contabo `ligaradar` databas
 ## Next-round departure markers (2026-12-08)
 
 - [x] Mark affected starters and substitutes in the next-round editor using the same verified departure IDs as save validation. [Editor behavior](lineup_module.md)
+
+## Round awards calendar notice translation (2026-12-08)
+
+- [x] Translate both numbered calendar identity warnings alongside the existing confirmation count. [Round Awards statistics](round_mvps_module.md#player-award-statistics--2026-11-25)

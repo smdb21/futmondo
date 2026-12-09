@@ -55,7 +55,7 @@ The Statistics tab renders on demand from the same scoped award snapshot as the
 round cards. It uses official award names and shares the cards’ saved player
 catalog when historical club or position details need a fallback. Chart labels and counts
 are available as text. The charts sit side by side when space permits and
-stack on phones. Source coverage messages accompany partial rankings.
+stack on phones. Source coverage messages accompany partial rankings. The numbered calendar warnings and pending-confirmation count use the shared English and Spanish (Spain) catalogue, including calendar warnings from saved snapshots.
 
 ### Club crests and positions — 2026-11-25
 

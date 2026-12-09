@@ -5258,6 +5258,14 @@
     "en": "{count} selections are incomplete.",
     "es-ES": "Las listas de premiados de {count} jornadas están incompletas."
   },
+  "awards.calendar_incomplete_or_conflicting": {
+    "en": "The numbered round calendar contains incomplete or conflicting round identities.",
+    "es-ES": "El calendario de jornadas numeradas contiene identificadores de jornada incompletos o contradictorios."
+  },
+  "awards.calendar_conflicting": {
+    "en": "The numbered round calendar contains conflicting round identities.",
+    "es-ES": "El calendario de jornadas numeradas contiene identificadores de jornada contradictorios."
+  },
   "awards.coverage": {
     "en": "Coverage of earlier round awards is unconfirmed.",
     "es-ES": "Falta comprobar si se han recogido todos los premios de jornadas anteriores."
