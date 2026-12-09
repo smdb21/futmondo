@@ -386,6 +386,12 @@ async function verify(browser, width, theme) {
     assert.match(await row('Players value').locator('.fm-team-trend-down').textContent(), /negative trend\s*1/i);
     await row('Transfers').locator('.fm-team-trend-up').filter({hasText:/0\s+incoming/i}).waitFor();
     assert.match(await row('Transfers').innerText(), /0\s+leaving/i);
+    for (const label of ['Players value', 'Transfers']) {
+      const parts = row(label).locator(':scope > span, .fm-team-trend-up, .fm-team-trend-down');
+      const bounds = await parts.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+      assert.equal(bounds.length, 3);
+      assert.ok(Math.max(...bounds.map(b => b.top)) < Math.min(...bounds.map(b => b.bottom)), label);
+    }
     assert.doesNotMatch(await overview.innerText(), /last observed/i);
     assert.equal(await overflow(), false);
     await page.screenshot({path:'/tmp/fm-home-' + width + '-' + theme + '.png'});
