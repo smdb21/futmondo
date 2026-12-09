@@ -6,7 +6,7 @@ suppressPackageStartupMessages(source('global.R'))
 auth<-c(userid='lineup-history',token='synthetic')
 scoring<-paste0(normalize_league_rules(list(),list(pointSystem='fixture'),'league')$scoring_version)
 players<-data.frame(id=c('a','b'))
-observations<-function(id,rounds){data.frame(player_id=id,championship_id='league',season='unknown',scoring_version=scoring,
+observations<-function(id,rounds){data.frame(player_id=id,championship_id='league',season='2025-2026',scoring_version=scoring,
  round=rounds,points=as.numeric(rounds),score_status='final',observed_at=format(Sys.time(),'%Y-%m-%dT%H:%M:%OSZ',tz='UTC'),occurred_at=NA_character_,round_start_at=NA_character_)}
 points<-dplyr::bind_rows(observations('a',2:6),observations('b',2:6),observations('catalog-only',1:8))
 checks<-data.frame();calls<-character();pending<-list()
