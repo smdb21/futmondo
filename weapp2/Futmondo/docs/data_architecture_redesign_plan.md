@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Desktop welcome animation · 2026-12-09
+
+The welcome animation grows to 540 CSS px on desktop and scales down on short windows. The phone layout keeps its 180 CSS px cap. [Local browser checks](data_review_results.md#desktop-welcome-animation--2026-12-09)
+
 ## Top bar theme switch · 2026-12-09
 
 The top bar provides direct access to System, Light and Dark beside the language selector before and after sign-in.

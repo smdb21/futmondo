@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Desktop welcome animation · 2026-12-09
+
+Offline Chromium verified a 540 × 360 CSS px welcome animation at 1440 × 900 and at the 768 px desktop breakpoint. At 1024 × 480 the animation scaled to 384 × 256 CSS px. The 767, 390 and 320 px layouts kept a 180 × 120 CSS px animation. Log in stayed within the viewport at all seven tested sizes. The login feedback browser suite also passed its animation pause, resume and reduced-motion checks. The offline Shiny lifecycle passed 14 checks and rendered 10 tabs.
+
+At 1440 × 900, the backing canvas grew from 525 × 350 to 810 × 540 pixels at the existing 1.5× rendering cap. With 4× CPU throttling, the 95th-percentile draw callback over 140 samples rose from 4.0 to 4.3 ms, within the existing 30 FPS target. These local timings exclude browser compositing and physical device measurements. The stylesheet adds no requests, server work, reactive updates, timers or animation instances.
+
 ## Top bar theme switch · 2026-12-09
 
 The offline Chromium theme suite passed at 360 and 1440 px, covering keyboard access, saved preferences, cross-tab updates, plots, tables and blocked storage. Focused checks at 320 and 1440 px confirmed the header controls fit before and after sign-in and the popup remained usable with the desktop sidebar collapsed. The offline Shiny lifecycle passed 14 checks and 10 tabs. Moving the existing control adds no listeners, requests, timers or reactive outputs.

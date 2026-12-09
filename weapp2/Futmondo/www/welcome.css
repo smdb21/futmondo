@@ -135,6 +135,9 @@
 @media (max-width: 991px) {
   .fm-welcome-tiers { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
+@media (min-width: 768px) {
+  .fm-welcome-art { width: min(100%, 540px, 80vh); }
+}
 @media (max-width: 767px) {
   .fm-welcome-hero { gap: 10px; padding: 0 4px 20px; }
   .fm-welcome-art { width: min(100%, 180px); }
