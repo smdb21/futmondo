@@ -4,6 +4,8 @@
 
 Home now gives the squad summary enough width to show player value and transfers on one line each.
 
+The Market row uses short bilingual labels for listed players and players with offers.
+
 ## Resumed Rayo–Athletic match · 2026-12-09
 
 Production verification confirmed the Round 8 closure, recorded standings and lineup revisions, and a final Best XI/MVP refresh. Championship player history and independently evidenced reward settlement remain open. [Production observations and checks](data_review_results.md#resumed-rayoathletic-match--2026-12-09)

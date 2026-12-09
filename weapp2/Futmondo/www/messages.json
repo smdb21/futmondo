@@ -970,28 +970,28 @@
     "es-ES": "{count} jugadores"
   },
   "home.listed_none": {
-    "en": "No players listed",
-    "es-ES": "Ningún jugador en venta"
+    "en": "0 listed",
+    "es-ES": "0 en venta"
   },
   "home.listed_one": {
-    "en": "1 player listed",
-    "es-ES": "1 jugador en venta"
+    "en": "1 listed",
+    "es-ES": "1 en venta"
   },
   "home.listed_many": {
-    "en": "{count} players listed",
-    "es-ES": "{count} jugadores en venta"
+    "en": "{count} listed",
+    "es-ES": "{count} en venta"
   },
   "home.offered_none": {
-    "en": "No players with offers",
-    "es-ES": "Ningún jugador con ofertas"
+    "en": "0 with offers",
+    "es-ES": "0 con ofertas"
   },
   "home.offered_one": {
-    "en": "1 player with offers",
-    "es-ES": "1 jugador con ofertas"
+    "en": "1 with offers",
+    "es-ES": "1 con ofertas"
   },
   "home.offered_many": {
-    "en": "{count} players with offers",
-    "es-ES": "{count} jugadores con ofertas"
+    "en": "{count} with offers",
+    "es-ES": "{count} con ofertas"
   },
   "home.listings_loading": {
     "en": "Listings loading…",

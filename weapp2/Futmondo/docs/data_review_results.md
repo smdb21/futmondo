@@ -4,6 +4,8 @@
 
 Focused offline Chromium checks found both squad labels aligned with both counts and no horizontal page overflow at 320, 390, 768 and 1440 px. A separate layout fixture with the reported counts also passed at 1024 px. The full Home browser suite stopped on its earlier Lineup tile inventory assertion. The CSS change adds no requests, timers or reactive updates.
 
+Offline Chromium rendered the Market label and both counts on one line at 320, 390, 768 and 1440 px using 16 listed players and 16 with offers, including after switching to Spanish. The catalogue and client language checks passed. Shortening the existing messages adds no requests or rendering work.
+
 ## Resumed Rayo–Athletic match · 2026-12-09
 
 Production checks in the active LaLiga scoring context verified that the official calendar recorded Rayo Vallecano–Athletic Club as finished under Round 8, with the pending-fixture flag cleared. The worker saved a post-match ranking and all ten historical lineup snapshots. Nine of those snapshots carried numeric team totals directly. The existing Final Best XI job was advanced once and durably saved eleven players and one MVP with final status at 22:21:57 UTC. [LaLiga match centre](https://www.laliga.com/en-US/match/temporada-2026-2027-laliga-ea-sports-rayo-vallecano-athletic-club-8) · [Futmondo postponement rules](https://help.futmondo.com/article/228-procedimiento-en-partidos-aplazados)
