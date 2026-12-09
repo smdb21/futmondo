@@ -3238,3 +3238,7 @@ Completed the production switch from Supabase to the Contabo `ligaradar` databas
 ## Player fixtures in split rounds (2026-12-08)
 
 Implemented and replayed locally. The factual worker restores the numbered round by official identity before publishing the shared fixture calendar. The player card preserves the official form zero and round-tile distinction. See the player module and data review results for the December cutover audit.
+
+## Players table averages during split rounds (2026-12-09)
+
+Implemented and checked locally against the December 8 cutover snapshot. Recent averages use the saved fixture group for each identified club. See the Players table module and the corresponding data review for coverage.

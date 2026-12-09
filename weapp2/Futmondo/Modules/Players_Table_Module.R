@@ -984,10 +984,25 @@ players_table_Server <- function(id, players_table_RV, user_teams_RV, login_toke
   })
 }
 
+# Carry club identities only for split rounds with a complete saved fixture list.
+recent_points_calendar_windows <- function(rounds) {
+  windows <- lineup_calendar_windows(rounds)
+  matches <- attr(rounds,"fixture_calendar",exact=TRUE)$matches
+  split_ids <- intersect(windows$round_id[windows$groups>1L],
+    matches$rounds$round_id[matches$rounds$complete])
+  if(length(split_ids)){
+    fixtures <- matches$rows[matches$rows$round_id %in% split_ids,
+      c("round_id","kickoff","home_id","away_id"),drop=FALSE]
+    attr(windows,"split_fixtures") <- fixtures
+  }
+  windows
+}
+
 # Keep one position per round. A reopened round moves to its latest played group.
 recent_points_calendar_order <- function(windows, now=Sys.time(), observed=NULL) {
   if(!is.data.frame(windows)||!all(c("number","begin","groups")%in%names(windows)))return(NULL)
   if("round_id"%in%names(windows)&&anyDuplicated(unique(windows[c("round_id","number")])$number))return(NULL)
+  fixtures <- attr(windows,"split_fixtures",exact=TRUE)
   windows <- windows[order(windows$begin),,drop=FALSE]
   dated_numbers <- unique(windows$number)
   reordered <- is.unsorted(windows$number)
@@ -999,6 +1014,21 @@ recent_points_calendar_order <- function(windows, now=Sys.time(), observed=NULL)
   result <- windows[!duplicated(windows$number,fromLast=TRUE),c("number","groups"),drop=FALSE]
   attr(result,"reordered") <- reordered
   attr(result,"dated_numbers") <- dated_numbers
+  if(NROW(fixtures) && any(windows$groups>1L)){
+    clubs <- rbind(data.frame(round_id=fixtures$round_id,club=fixtures$home_id,kickoff=fixtures$kickoff),
+      data.frame(round_id=fixtures$round_id,club=fixtures$away_id,kickoff=fixtures$kickoff))
+    clubs$kickoff <- fm_time(clubs$kickoff)
+    attr(result,"club_orders") <- lapply(split(clubs,clubs$club),function(games){
+      # Only a unique fixture identifies which instalment belongs to this club.
+      games <- games[!duplicated(games$round_id) & !duplicated(games$round_id,fromLast=TRUE),,drop=FALSE]
+      kickoff <- games$kickoff[match(windows$round_id,games$round_id)]
+      own <- windows[is.na(kickoff) | (kickoff>=windows$begin & kickoff<=windows$end),,drop=FALSE]
+      own <- own[!duplicated(own$number,fromLast=TRUE),c("number","groups"),drop=FALSE]
+      attr(own,"reordered") <- reordered
+      attr(own,"dated_numbers") <- dated_numbers
+      own
+    })
+  }
   result
 }
 
@@ -1042,7 +1072,9 @@ add_recent_points_average <- function(players_df,history_df,n=5L) {
     if(length(numbered))latest <- max(numbered)
   }
   window <- recent_points_window(n,latest,attr(history_df,"calendar_order",exact=TRUE))
-  wanted <- window$rounds
+  club_windows <- if(window$split && "teamId" %in% names(players_df))
+    lapply(attr(attr(history_df,"calendar_order"),"club_orders"),function(order)
+      recent_points_window(n,tail(order$number,1L),order)$rounds)
   if(count&&"id"%in%names(players_df)&&is.data.frame(history_df)&&nrow(history_df)&&
       all(c("player_id","round","points")%in%names(history_df))){
     history_df$round <- suppressWarnings(as.numeric(as.character(history_df$round)))
@@ -1055,6 +1087,11 @@ add_recent_points_average <- function(players_df,history_df,n=5L) {
         rows <- by_player[[as.character(players_df$id[i])]]
         if(is.null(rows))next
         rows <- rows[!duplicated(rows$round,fromLast=TRUE),,drop=FALSE]
+        wanted <- window$rounds
+        if(length(club_windows)){
+          club <- as.character(players_df$teamId[i])
+          if(club %in% names(club_windows))wanted <- club_windows[[club]]
+        }
         values <- rows$points[match(wanted,rows$round)]
         coverage <- sum(is.finite(values));players_df$recent_points_count[i] <- coverage
         if(coverage==n){

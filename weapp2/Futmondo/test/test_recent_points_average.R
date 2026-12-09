@@ -95,3 +95,43 @@ stopifnot(identical(total$recent_points_avg,c(4.5,0,-2,NA_real_)),
   all(is.na(add_recent_points_average(data.frame(id="a"),data.frame(),NA)$recent_points_avg)),
   identical(players_table_recent_average_column(NA)$name,"Total average"))
 cat("TOTAL AVERAGE: source values, signed values and missing data passed\n")
+
+# A complete saved split schedule puts early and late clubs in different windows.
+source("mvp_runtime.R")
+catalog <- data.frame(round_id=paste0("r",12:23),round_number=12:23)
+slots <- data.frame(number=c(12:14,23,15:22,23),
+  begin=as.POSIXct("2026-12-01",tz="UTC")+86400*(0:12))
+slots$round_id <- paste0("r",slots$number)
+slots$end <- slots$begin
+slots$groups <- ifelse(slots$number==23,2L,1L)
+slots$index <- c(rep(1L,12),2L)
+attr(catalog,"fixture_windows") <- slots
+attr(catalog,"fixture_calendar") <- list(matches=list(
+  rounds=data.frame(round_id="r23",complete=TRUE),
+  rows=data.frame(round_id="r23",kickoff=slots$begin[c(4,13)],
+    home_id=c("early","late"),away_id=c("early-away","late-away"))))
+calendar <- recent_points_calendar_windows(catalog)
+roster <- data.frame(id=c("a","b","c"),teamId=c("early","late-away","late"))
+matrix <- expand.grid(player_id=roster$id,round=12:15,stringsAsFactors=FALSE)
+matrix$points <- matrix$round-14
+matrix <- rbind(matrix,data.frame(player_id="a",round=23,points=8))
+matrix <- matrix[!(matrix$player_id=="c" & matrix$round==14),]
+attr(matrix,"calendar_order") <- recent_points_calendar_order(calendar,slots$begin[5],matrix$round)
+actual <- add_recent_points_average(roster,matrix,3)
+stopifnot(identical(actual$recent_points_avg,c(3,0,NA_real_)),
+  actual$recent_points_details[2]=="- round 15: 1\n- round 14: 0\n- round 13: -1",
+  actual$recent_points_count[3]==2L)
+# When the later group plays, the early club keeps its original fixture date.
+matrix <- rbind(matrix,expand.grid(player_id=roster$id,round=16:22,stringsAsFactors=FALSE) |>
+  transform(points=round-14),data.frame(player_id="b",round=23,points=-2))
+attr(matrix,"calendar_order") <- recent_points_calendar_order(calendar,slots$begin[13],matrix$round)
+stopifnot(identical(add_recent_points_average(roster,matrix,3)$recent_points_avg[1:2],c(7,13/3)))
+cat("SPLIT CLUB AVERAGES: early and late home/away fixtures, reopening and missing scores passed\n")
+
+# Known scores from the December 8 snapshot, with synthetic club IDs.
+known <- data.frame(player_id=rep(c("Yuri","Vargas"),each=3),round=rep(13:15,2),
+  points=c(4,7,4,5,11,19))
+attr(known,"latest_round") <- 23
+attr(known,"calendar_order") <- recent_points_calendar_order(calendar,slots$begin[5],c(13:15,23))
+replay <- add_recent_points_average(data.frame(id=c("Yuri","Vargas"),teamId="late"),known,3)
+stopifnot(identical(round(replay$recent_points_avg,1),c(5,11.7)))

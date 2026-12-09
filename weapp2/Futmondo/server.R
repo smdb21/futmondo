@@ -316,7 +316,7 @@ function(input, output, session) {
     tryCatch(get_finished_rounds(login_token_RV(), championship_id_RV()), error=function(e) data.frame())
   })
   score_calendar_windows <- reactive({
-    lineup_calendar_windows(round_catalog_RV())
+    recent_points_calendar_windows(round_catalog_RV())
   })
   session$userData$score_calendar_windows <- function(context){
     active <- resource_context(login_token_RV(),championship_id_RV(),user_team_id_RV())
