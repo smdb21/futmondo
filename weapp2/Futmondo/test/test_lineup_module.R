@@ -658,7 +658,18 @@ reset()
 transfers(transfer_state(c('p20','p19','p18'),c(-1,0,1)))
 history_data(full_history[!full_history$player_id%in%c('p20','p19'),])
 shiny::testServer(lineup_Server,args=args,{
- settle(session);session$setInputs(best=1,include_doubtful=TRUE);settle(session)
+ settle(session)
+ value<-draft();value$starters[1:2]<-c('p20','p18');value$bench[1]<-'p19';edit(value)
+ settle(session)
+ pitch<-xml2::read_html(output$pitch$html)
+ marked<-xml2::xml_find_all(pitch,"//button[.//span[@class='fm-lineup-departure']]")
+ stopifnot(identical(xml2::xml_attr(marked,'data-player-id'),c('p20','p19')),
+  grepl('starter_1$',xml2::xml_attr(marked[1],'id')),grepl('bench_1$',xml2::xml_attr(marked[2],'id')),
+  length(xml2::xml_find_all(marked,".//span[@data-fm-msg='lineup.leaves_by_kickoff']"))==2L,
+  grepl('Leaves by the next round kickoff',output$pitch$html,fixed=TRUE),
+  any(grepl('replace them before saving',save_state()$issues,fixed=TRUE)))
+ session$setInputs(best=1,include_doubtful=TRUE);settle(session)
+ stopifnot(!grepl('fm-lineup-departure',output$pitch$html,fixed=TRUE))
  stopifnot(state$optimizes==1L,is.null(best_request()),!any(c(draft()$starters,draft()$bench)%in%c('p20','p19')),
   'p18'%in%draft()$starters,state$reads==1L,state$submits==0L,
   !grepl('fm-lineup-departures',output$status$html,fixed=TRUE),

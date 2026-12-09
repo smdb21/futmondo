@@ -2399,6 +2399,10 @@
     "en": "Substitutes",
     "es-ES": "Suplentes"
   },
+  "lineup.leaves_by_kickoff": {
+    "en": "Leaves by the next round kickoff",
+    "es-ES": "Sale del equipo antes o al inicio de la próxima jornada"
+  },
   "ui.substitutes_best_to_worst": {
     "en": "Substitutes · best to worst",
     "es-ES": "Suplentes · de mayor a menor prioridad"

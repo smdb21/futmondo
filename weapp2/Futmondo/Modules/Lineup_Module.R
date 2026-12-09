@@ -39,6 +39,10 @@ lineup_UI <- function(id, browse_history = FALSE) {
       .fm-lineup-status-danger{color:var(--fm-danger,#c63c4a)}
       .fm-lineup-status-muted{color:var(--fm-muted,#647067)}
       .fm-lineup-editor .fm-lineup-portrait>.fm-lineup-status{position:absolute;right:0;bottom:2px;width:18px;height:18px;border-radius:50%;background:var(--fm-surface,#fff)}
+      .fm-lineup-departure{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#ffd978;color:#3d2800;font-weight:700;font-size:13px;line-height:1}
+      .fm-lineup-portrait>.fm-lineup-departure{position:absolute;left:0;bottom:2px}
+      .fm-lineup-departure-legend{display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem}
+      .fm-lineup-departure-legend>.fm-lineup-departure{flex:none}
       .fm-lineup-choice-total,.fm-lineup-choice-average{text-align:right;font-variant-numeric:tabular-nums}
       .fm-lineup-choice-crest{width:24px;height:24px;object-fit:contain}
       .fm-lineup-incoming img{filter:grayscale(1)}
@@ -1181,7 +1185,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
           if((status$failed %||% 0L)>0L)' Some history reads failed; use Refresh to retry.',
           if((status$saving %||% 0L)>0L)' Saving acquired history…',if(!is.null(status$save_error))status$save_error))
     })
-    tile<-function(id,role,index,bench=FALSE,plan=NULL){
+    departure_symbol<-function()shiny::span(class='fm-lineup-departure',`aria-hidden`='true','!')
+    tile<-function(id,role,index,bench=FALSE,plan=NULL,leaving=FALSE){
       rows<-if(is.null(plan))roster()else plan$rows
       row<-rows[match(id,rows$id),,drop=FALSE];occupied<-nzchar(id)&&id%in%rows$id
       incoming<-occupied&&!is.null(plan)&&id%in%plan$arrivals$player_id&&!id%in%roster()$id
@@ -1199,7 +1204,9 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         shiny::div(class='fm-lineup-points',if(length(average)&&is.finite(average))format(round(average,2),trim=TRUE)else'—'),
         shiny::div(class='fm-lineup-portrait',if(occupied&&nzchar(row$photo)&&grepl('^[A-Za-z0-9_.-]+$',row$photo))
           shiny::tags$img(src=paste0(PHOTO_URL,'/',row$photo),alt='',loading='lazy',onerror="this.style.display='none'")else shiny::span(class='fm-lineup-silhouette',if(occupied)'●'else'+'),
-          if(occupied)lineup_status_icon(row$status)),
+          if(occupied)lineup_status_icon(row$status),
+          if(leaving)departure_symbol()),
+        if(leaving)shiny::span(class='sr-only',fm_msg("lineup.leaves_by_kickoff")),
         shiny::div(class='fm-lineup-name',`data-position`=position,
           if(nzchar(crest))shiny::tags$img(class='fm-lineup-crest',src=crest,alt=row$club,title=row$club,
             width=11,height=11,loading='lazy',decoding='async',onerror="this.style.display='none'"),
@@ -1215,18 +1222,23 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(is_module_active(),draft(),source())
       plan<-preview();value<-displayed()
       roles<-lineup_slot_roles(value$strategy)
+      leaving<-departures()$excluded_ids
       covered<-lineup_bench_coverage(if(is.null(plan))roster()else plan$rows,value$bench)
       shiny::div(class='fm-round-lineup',
+        if(any(c(value$starters,value$bench)%in%leaving))
+          shiny::div(class='fm-lineup-departure-legend',departure_symbol(),fm_msg("lineup.leaves_by_kickoff")),
         shiny::div(class='fm-lineup-layout',
         shiny::div(class='fm-lineup-pitch',role='group',`aria-label`=paste('Pitch, formation',value$strategy),
           shiny::div(class='fm-lineup-markings',`aria-hidden`='true',shiny::div(class='fm-lineup-circle'),shiny::div(class='fm-lineup-goal-top'),shiny::div(class='fm-lineup-goal-bottom')),
           lapply(unique(roles),function(role){
             indices<-which(roles==role)
             shiny::div(class=lineup_pitch_row_class(role,length(indices)),`data-position`=role,
-              style=paste0('--lineup-count:',length(indices)),lapply(indices,function(i)tile(value$starters[i],role,i,plan=plan)))
+              style=paste0('--lineup-count:',length(indices)),lapply(indices,function(i)
+                tile(value$starters[i],role,i,plan=plan,leaving=value$starters[i]%in%leaving)))
           })),
         if(source()$rules$bench_enabled)shiny::div(class='fm-lineup-bench',shiny::h4(fm_msg("ui.substitutes_best_to_worst")),
-          shiny::div(class='fm-lineup-bench-row',lapply(seq_len(4L),function(i)tile(value$bench[i],'Substitute',i,TRUE,plan))),
+          shiny::div(class='fm-lineup-bench-row',lapply(seq_len(4L),function(i)
+            tile(value$bench[i],'Substitute',i,bench=TRUE,plan=plan,leaving=value$bench[i]%in%leaving))),
           shiny::div(class='fm-lineup-coverage',lapply(c('DEF','MID','FWD'),function(role){
             shiny::span(class=if(!role%in%covered)'fm-lineup-warning',paste(role,if(role%in%covered)'✓'else'—'))})))))
     })

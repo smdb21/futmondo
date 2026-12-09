@@ -3226,3 +3226,7 @@ Deployed Rehearsal REST in Dokploy and verified Shiny and worker database access
 ### Production PostgreSQL and PostgREST cutover · 2026-12-08
 
 Completed the production switch from Supabase to the Contabo `ligaradar` database. Shiny and the supervised worker were paused together, the frozen source was restored and verified, and the existing application image resumed against the private write-enabled REST gateway. The owner declined off-host backups. The Supabase copy was retained at the cutover point. See the [production migration record](database_migration.md#production-on-contabo--2026-12-08).
+
+## Next-round departure markers (2026-12-08)
+
+- [x] Mark affected starters and substitutes in the next-round editor using the same verified departure IDs as save validation. [Editor behavior](lineup_module.md)
