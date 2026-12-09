@@ -5450,6 +5450,10 @@
     "en": "The points chart uses a separate round axis because some dates are unavailable.",
     "es-ES": "Como faltan algunas fechas, el gráfico muestra los puntos en un eje aparte, por jornadas."
   },
+  "card.no_appearance": {
+    "en": "– (0 in recent form)",
+    "es-ES": "– (0 en la racha)"
+  },
   "card.round_points": {
     "en": "{points} pts",
     "es-ES": "{points} ptos."

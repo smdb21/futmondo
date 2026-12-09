@@ -177,4 +177,43 @@ check("shared plot theme preserves series colors and retains neutral defaults",{
    chart$layout$yaxis$tickfont$color=="#00ff88",chart$layout$yaxis2$tickfont$color=="#F4C95D",
    chart$layout$xaxis2$tickfont$color=="#123456")
 })
+
+
+check("split fixture uses its saved official number and keeps the form zero", {
+  ctx <- list(account_id="u",championship_id="c",competition_id="league",season="2026",player_id="p")
+  fixture <- list(id="game",r=1.5,info=list(date="2026-12-02T18:00:00Z"),
+    h=list(id="h",name="Home"),a=list(id="a",name="Away"))
+  calendar <- data.frame(round_id="split",round_number=NA_real_,partially_played=TRUE,is_finished=FALSE)
+  source("worker_contract.R")
+  catalog <- list(rounds=calendar,league_id="league",user_team_id="team")
+  attr(catalog,"fixture_calendar") <- list(status="ok",scope=ctx,observed_at=Sys.time(),
+    valid_until=as.numeric(Sys.time())+60,matches=league_fixture_matches(list(list(id="split",matches=list(fixture)))))
+  env <- new.env(parent=globalenv())
+  env$get_award_round_catalog <- function(...)catalog
+  resolver <- split_round_number
+  env$supabase_get <- function(table,query) {
+    stopifnot(query$source_id=="eq.classification:split",query$competition_id=="eq.league")
+    data.frame(round_number="23")
+  }
+  environment(resolver) <- env
+  env$split_round_number <- resolver
+  env$get_award_round_reference <- function(...)stop("unexpected source request")
+  acquire <- get_finished_rounds
+  environment(acquire) <- env
+  stopifnot(is.na(resolver(c(userid="other"),"c","split",ctx)),
+    fm_message_text("card.no_appearance",list(),"en")=="– (0 in recent form)",
+    fm_message_text("card.no_appearance",list(),"es-ES")=="– (0 en la racha)")
+  restored <- fm_worker_decode(fm_worker_encode(acquire(c(userid="u"),"c")))
+  evidence <- player_card_fixture_evidence(list(matches=list(fixture)),restored,ctx)
+  ctx$scoring_version <- normalize_league_rules(list(),list(pointSystem="custom-test"),"c")$scoring_version
+  summary <- list(points=list(list(round=23,points=0,st="nc"),list(round=15,points=0,st="st")))
+  assembled <- assemble_player_card_history(summary,list(pointSystem="custom-test"),NULL,NULL,ctx)
+  stopifnot(identical(assembled$points$without_appearance,c(FALSE,TRUE)))
+  points <- assembled$points[assembled$points$round_number==23,]
+  grouped <- build_player_recent_rounds(points,evidence$matches,ctx)
+  stopifnot(grouped$rounds[[1]]$without_appearance, grouped$rounds[[1]]$fixtures$match_id=="game",
+    !nrow(grouped$unassociated), grouped$rounds[[1]]$points==0,
+    player_trend_points_dates(points,grouped$rounds)==fm_time(fixture$info$date))
+})
+
 cat("Player trend plot:",n,"checks passed.\n")

@@ -206,6 +206,14 @@ assemble_player_card_history <- function(summary,lineup,stored,prices,context,pr
   live<-if(!is.null(summary))normalize_player_match_observations(summary,context$player_id,context$championship_id,
     scoring_version=api_scoring,season=api_season,observed_at=attr(summary,"observed_at") %||% Sys.time(),competition_id=fm_scalar(context$competition_id,"unknown"))else data.frame()
   points<-reconcile_player_points(stored,live,context)
+  # The numeric zero contributes to form even when the official round tile
+  # shows a dash. Keep the display flag local to a matching summary score.
+  source_points <- mvp_records(summary$points)
+  absent <- vapply(source_points, function(row)
+    identical(fm_scalar(row$st, ""), "nc") && isTRUE(fm_number(row$points) == 0), logical(1))
+  absent_rounds <- vapply(source_points[absent], function(row) fm_number(row$round), numeric(1))
+  points$without_appearance <- points$round_number %in% absent_rounds &
+    points$round_number %in% history_context_filter(live,context)$round & points$points %in% 0
   valuation<-normalize_card_valuation(prices,summary,profile,context)
   list(summary=summary,points=points,previous_points=reconcile_player_points(stored,data.frame(),context),
     valuation=valuation,context=context,status=if(!nrow(points)&&!nrow(valuation))"empty"else "partial",
@@ -327,7 +335,7 @@ build_player_recent_rounds <- function(points,matches,context,limit=5L,current_p
     # Conflicting duplicate point observations must not attach a fixture twice.
     indices<-indices[!used[indices]];used[indices]<-TRUE
     groups[[length(groups)+1L]]<-list(round_number=as.numeric(point$round_number),points=as.numeric(point$points),
-      score_status=field(point,"score_status"),fixtures=matches[indices,,drop=FALSE])
+      without_appearance=isTRUE(point$without_appearance),score_status=field(point,"score_status"),fixtures=matches[indices,,drop=FALSE])
   }
   unassociated<-matches[!used,,drop=FALSE]
   if(nrow(unassociated))unassociated<-head(unassociated[order(unassociated$round,decreasing=TRUE,na.last=TRUE),,drop=FALSE],limit)

@@ -207,6 +207,13 @@ get_finished_rounds <- function(login, championship_id) {
     }
     attr(rounds,"fixture_calendar")<-fixtures
     if(identical(fixtures$status,'ok')){
+      # A split round can have a fractional fixture label and no calendar
+      # number. Resolve its official ID once in the shared league acquisition.
+      missing <- which(!is.finite(rounds$round_number) & rounds$partially_played %in% TRUE)
+      for (i in missing) {
+        rounds$round_number[i] <- split_round_number(login, championship_id,
+          rounds$round_id[i], fixtures$scope, catalog$user_team_id)
+      }
       attr(rounds,'fixture_windows') <- lineup_fixture_windows(rounds,fixtures$matches)
       attr(rounds,'score_check_at') <- league_fixture_score_check(fixtures$matches$rows,fixtures$observed_at)
       if(is.finite(fm_number(fixtures$valid_until)))

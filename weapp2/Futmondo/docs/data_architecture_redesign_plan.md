@@ -3234,3 +3234,7 @@ Completed the production switch from Supabase to the Contabo `ligaradar` databas
 ## Round awards calendar notice translation (2026-12-08)
 
 - [x] Translate both numbered calendar identity warnings alongside the existing confirmation count. [Round Awards statistics](round_mvps_module.md#player-award-statistics--2026-11-25)
+
+## Player fixtures in split rounds (2026-12-08)
+
+Implemented and replayed locally. The factual worker restores the numbered round by official identity before publishing the shared fixture calendar. The player card preserves the official form zero and round-tile distinction. See the player module and data review results for the December cutover audit.

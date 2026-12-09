@@ -1935,6 +1935,11 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
     output$recent_round_points <- renderUI({
       sp<-display_player();req(sp);history<-card_history();match_state<-card_states$matches()
       rounds <- card_round_details()
+      if (length(rounds$rounds) && length(rounds$dates) && all(!is.na(rounds$dates))) {
+        numbers <- vapply(rounds$rounds, function(row) row$round_number, numeric(1))
+        dates <- rounds$dates[match(numbers, history$points$round_number)]
+        rounds$rounds <- rounds$rounds[order(dates, numbers, decreasing=TRUE)]
+      }
       rounds$rounds <- head(rounds$rounds, 50L)
       rounds$unassociated <- head(rounds$unassociated, 50L)
       notice <- player_round_history_notice(history, rounds, match_state)
@@ -1943,7 +1948,7 @@ selected_player_Server <- function(id, selected_player, login_token = NULL, cham
         div(class="player-round-boxes",lapply(rounds$rounds,function(round){
           div(class="player-match-card player-round-box",
             div(class="player-round-heading",span(fm_msg("home.round", round = fm_number_arg(round$round_number))),
-              strong(if(is.finite(round$points))fm_msg("card.round_points", points = fm_number_arg(round$points))else fm_known_message("Points unavailable"))),
+              strong(if(isTRUE(round$without_appearance))fm_msg("card.no_appearance") else if(is.finite(round$points))fm_msg("card.round_points", points = fm_number_arg(round$points))else fm_known_message("Points unavailable"))),
             if(nrow(round$fixtures))lapply(seq_len(nrow(round$fixtures)),function(i)render_match(round$fixtures[i,,drop=FALSE])))
         })),
         if(!length(rounds$rounds))fm_info(if(identical(history$status,"loading"))"Loading round points…"else recent_round_points_message(sp$points),error=!identical(history$status,"loading"),pending=identical(history$status,"loading")),

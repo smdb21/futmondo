@@ -753,6 +753,25 @@ award_join_calendar <- function(rounds,metadata) {
   list(rounds=rounds,reason=reason)
 }
 
+# Fractional match labels describe when an advanced game was inserted. The
+# saved classification records the official round ID and number together.
+split_round_number <- function(login, championship_id, round_id, scope, user_team_id=NULL) {
+  fields <- c("account_id","championship_id","competition_id","season")
+  if (!all(vapply(fields,function(k) fm_context_known(scope[[k]]),logical(1))) ||
+      !identical(scope$account_id,login[["userid"]]) ||
+      !identical(scope$championship_id,championship_id) || !nzchar(mvp_text(round_id))) return(NA_real_)
+  query <- lapply(scope[fields], function(value) paste0("eq.",value))
+  query <- c(query,list(evidence_type="eq.eligibility",source_id=paste0("eq.classification:",round_id),
+    `payload->>kind`="eq.classification_round_ranking",`payload->>round_id`=paste0("eq.",round_id),
+    select="round_number:payload->>round_number",limit=1L))
+  saved <- resource_optional_cache_read(function() supabase_get("rival_finance_evidence_latest",query))
+  number <- fm_number(saved$round_number)
+  if (is.finite(number) && number>=1 && number==floor(number)) return(number)
+  ref <- round_reference(round_id)
+  ref$user_team_id <- user_team_id
+  fm_number(get_award_round_reference(login,championship_id,ref)$round_number)
+}
+
 get_award_round_metadata <- function(login,championship_id,league_id,refresh=FALSE,current_round_id="",include_matches=FALSE) {
   context<-resource_context(login,championship_id,season=league_stable_season(championship_id,login[["userid"]]))
   scope<-c(context[c("account_id","championship_id","competition_id","season")],list(league_id=as.character(league_id),current_round_id=mvp_text(current_round_id)))
@@ -836,6 +855,8 @@ get_award_round_metadata <- function(login,championship_id,league_id,refresh=FAL
     rows<-dplyr::bind_rows(lapply(records,function(round){
       if(!is.list(round))return(NULL)
       number<-fm_number(round$number)
+      if (is.finite(number) && number>0 && number!=floor(number))
+        number <- split_round_number(login,championship_id,mvp_text(round$`_id` %||% round$id),scope)
       if(!is.finite(number)||number<1||number!=floor(number))number<-NA_real_
       flags<-round[intersect(c("isFinished","finished","isClosed","closed","isCompleted","completed","finalized"),names(round))]
       unfinished<-any(vapply(flags,function(x)identical(x,FALSE)||identical(x,0L)||identical(x,0)||tolower(mvp_text(x))%in%c("false","f","0"),logical(1)))
