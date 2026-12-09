@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Lineup round points and status · 2026-12-08
+
+Show the official team total and the selected round's completion above the lineup pitch. Keep a closed round visible as finished when its postponed fixtures or a future subround remain. Reuse durable lineup, calendar and team-history observations. [Display and persistence contract](lineup_standings_module.md#round-totals-and-status) · [Local checks](data_review_results.md#lineup-round-points-and-status--2026-12-08)
+
 ## Broadcast coverage and player movement · 2026-12-04
 
 Implemented touchline coverage of passing lanes, cuts on the finish and player reactions, and varied routes with figures turning into each pass. [Local replay and rendering checks](data_review_results.md#broadcast-coverage-and-player-movement--2026-12-04)

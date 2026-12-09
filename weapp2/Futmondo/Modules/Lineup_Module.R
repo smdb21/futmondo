@@ -161,10 +161,14 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(browse_history, page_active(), identity())
       own_history_read(login = login_token(), championship_id = championship_id(), user_team_id = user_team_id())
     })
-    browse_rounds <- shiny::reactive({
-      rows <- classification_round_rows(own_history_state()$data, user_team_id(), "", round_catalog())
-      lineup_browse_rounds(round_catalog(), browse_groups(), rows)
-    })
+    own_history_rows <- shiny::reactive(classification_round_rows(
+      own_history_state()$data, user_team_id(), "", round_catalog(), include_id = TRUE))
+    browse_rounds <- shiny::reactive(lineup_browse_rounds(round_catalog(), browse_groups(), own_history_rows()))
+    own_round_points <- function(round_id) {
+      if (!browse_history) return(NA_real_)
+      rows <- own_history_rows()
+      rows$points[match(round_id, rows$round_id)]
+    }
     browse_ready <- shiny::reactive(length(browse_rounds()) > 0L ||
       (is.data.frame(round_catalog()) && nrow(round_catalog()) > 0L && !isTRUE(own_history_state()$loading)))
     browse_selection <- shiny::reactive({
@@ -227,7 +231,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       }
       shiny::tagList(if (identical(attr(result$data, "fetch_status"), "stale"))
         fm_info(fm_msg("ui.showing_the_saved_lineup_while_the_latest_source"), error = !is.null(result$error)),
-        round_lineup_pitch_ui(result$data$answer))
+        round_lineup_pitch_ui(result$data$answer, rounds=round_catalog(), round_id=round$id,
+          published_points=own_round_points(round$id)))
     })
     live_rounds <- shiny::reactive({
       shiny::req(live_active(),identity())
@@ -349,7 +354,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     match_round_lineup<-live_sub_server("live",live_active,login_token,championship_id,user_team_id,live_round,round_catalog,
       match_round=function(){
         if(isTRUE(page_active()) && match_started())list(id=match_pick()$row$round_id)
-      })
+      }, published_points=own_round_points)
     match_read<-factual_read_adapter(session,'get_lineup_match_details',login_token,championship_id,user_team_id,
       is_active=function()isTRUE(page_active())&&match_started(),state_only=TRUE)
     local_transfer_refresh<-shiny::reactive(list(shared=if(is.function(refresh_trigger))refresh_trigger()else 0L,local=reload()))

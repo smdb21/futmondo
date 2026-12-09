@@ -976,8 +976,12 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       if(is.na(i))return(NULL)
       list(id=rounds$round_id[i],number=rounds$round_number[i])
     })
+    modal_round_points <- function(round_id) {
+      rows <- modal_history()$rows
+      rows$points[match(round_id, rows$round_id)]
+    }
     live_sub_server("live",function()!is.null(live_round()),login_token,championship_id,user_team_id,
-      live_round,round_calendar)
+      live_round,round_calendar,published_points=modal_round_points)
     output$round_lineup_ui <- renderUI({
       selected <- displayed_lineup()
       req(!is.null(selected), identical(selected$context, lineup_context_RV()), is_module_active() == TRUE)
@@ -994,7 +998,8 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         if (identical(attr(result$data, "fetch_status"), "stale")) {
           fm_info(fm_msg("ui.showing_the_saved_lineup_while_the_latest_source"), error = !is.null(result$error))
         },
-        round_lineup_pitch_ui(result$data$answer)
+        round_lineup_pitch_ui(result$data$answer, rounds=rounds_RV(), round_id=selected$round_id,
+          published_points=modal_round_points(selected$round_id))
       )
     })
     output$classification_table <- renderReactable({

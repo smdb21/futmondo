@@ -1,11 +1,15 @@
 source('test/fixtures/lineup_standings.R')
 settle <- function(session)for(i in 1:20){later::run_now(0);session$flushReact()}
 refs <- lineup_browse_rounds(fixture_rounds,list(r5=list(id='r5',number=5)))
-stopifnot(identical(names(refs),paste0('r',5:1)),!'r6'%in%names(refs))
+stopifnot(identical(names(refs),paste0('r',5:1)),!any(c('r6','r2b')%in%names(refs)))
 overlap <- fixture_rounds
 overlap$round_number[c(4,5)] <- c(23,14)
 stopifnot(lineup_browse_rounds(overlap,list(r5=list(id='r5',number=14)))[[1]]$number==14)
-stopifnot(length(lineup_browse_rounds(transform(fixture_rounds,is_finished=FALSE,status='future')))==0)
+resumed <- fixture_rounds
+resumed$status[resumed$round_id=='r2b'] <- 'running'
+resumed_refs <- lineup_browse_rounds(resumed)
+stopifnot(identical(resumed_refs[['r2b']]$number,2.1),identical(resumed_refs[['r2']]$number,2))
+stopifnot(length(lineup_browse_rounds(transform(fixture_rounds,is_finished=FALSE,status='future',partially_played=FALSE)))==0)
 pages <- fm_navigation_pages()
 stopifnot(!'lineup'%in%pages$tab,sum(pages$tab=='classification')==1L,pages$label[pages$tab=='classification']=='Lineup & standings')
 html <- htmltools::renderTags(lineup_standings_UI())$html
@@ -15,8 +19,16 @@ cat('PASS chronology, future exclusion, pre-season, single navigation entry and 
 shiny::testServer(fixture_server,{
   session$setInputs(lineup_standings_view='my_team');settle(session)
   stopifnot(lineup$view()=='current',fixture_counts$editor==0,fixture_counts$standings==0)
+  live <- output[['lineup-live-pitch']]$html
+  stopifnot(grepl('Total round points · 0',live,fixed=TRUE),grepl('Round in progress',live,fixed=TRUE))
   session$setInputs(`lineup-browse_round`='r2');settle(session)
-  stopifnot(lineup$view()=='history',grepl('Own Player',output[['lineup-history_pitch']]$html),fixture_counts$editor==0)
+  split <- output[['lineup-history_pitch']]$html
+  stopifnot(grepl('Own Player',split), grepl('Total round points · 20',split,fixed=TRUE),
+    grepl('Round finished',split,fixed=TRUE), grepl('A later subround is pending',split,fixed=TRUE),
+    fixture_counts$editor==0)
+  session$setInputs(`lineup-browse_round`='r3');settle(session)
+  historical <- output[['lineup-history_pitch']]$html
+  stopifnot(lineup$view()=='history',grepl('Round finished',historical,fixed=TRUE))
   session$setInputs(`lineup-browse_round`='upcoming');settle(session)
   stopifnot(lineup$view()=='upcoming',fixture_counts$editor==1)
   session$setInputs(`lineup-clear`=1);settle(session)

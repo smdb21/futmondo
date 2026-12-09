@@ -14,7 +14,7 @@ lineup_standings_UI <- function() {
 # Only published/played rounds enter history. A future kickoff alone is not evidence.
 lineup_browse_rounds <- function(rounds, groups = list(), history = data.frame()) {
   if (!is.data.frame(rounds) || !all(c("round_id", "round_number") %in% names(rounds))) return(list())
-  numbers <- classification_available_rounds(list(rounds = rounds), history)
+  numbers <- classification_available_rounds(list(rounds = rounds), history, whole_rounds = FALSE)
   numbers <- unique(c(numbers, vapply(groups, function(x) as.numeric(x$number), numeric(1))))
   numbers <- classification_round_order(numbers, rounds)
   rows <- match(numbers, rounds$round_number)

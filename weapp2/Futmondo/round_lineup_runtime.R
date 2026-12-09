@@ -43,16 +43,19 @@ normalize_round_lineup <- function(answer) {
   if(!grepl("^[0-9]+-[0-9]+-[0-9]+$",strategy))stop("Historical formation unavailable")
   parts<-suppressWarnings(as.integer(strsplit(strategy,"-",fixed=TRUE)[[1]]))
   if(length(parts)!=3L||anyNA(parts)||any(parts<0)||sum(parts)!=10L)stop("Historical formation unavailable")
+  points<-answer[["points"]]
+  if(!is.numeric(points) && !is.character(points))points<-NULL
   field<-round_lineup_slots(answer$players,11L)
   bench<-round_lineup_slots(answer$bench$players %||% list(),4L)
   list(strategy=strategy,rows=c(rev(parts),1L),players=field,bench=bench,
-    status=mvp_text(answer$status),pointSystem=mvp_text(answer$pointSystem,"press"),negative=rival_flag(answer$negative))
+    points=fm_number(points),status=mvp_text(answer$status),pointSystem=mvp_text(answer$pointSystem,"press"),negative=rival_flag(answer$negative))
 }
 round_lineup_clean_answer <- function(answer) {
   normalized<-normalize_round_lineup(answer)
   list(strategy=normalized$strategy,players=Filter(Negate(is.null),normalized$players),
     bench=c(answer$bench[intersect(c("enabled","change","mode","multiposition"),names(answer$bench))],
       list(players=Filter(Negate(is.null),normalized$bench))),multiposition=answer$multiposition,status=normalized$status,
+    points=if(is.finite(normalized$points))normalized$points,
     pointSystem=normalized$pointSystem,negative=normalized$negative)
 }
 round_lineup_scope <- function(context) {
@@ -193,11 +196,47 @@ round_lineup_player_ui <- function(player,bench=FALSE,index,point_system="press"
         width=11,height=11,loading="lazy",decoding="async",onerror="this.style.display='none'"),
       shiny::span(class="fm-lineup-label",title=label,if(occupied)lineup_player_label(label)else label)))
 }
-round_lineup_pitch_ui <- function(answer, starter_control=NULL, locked_slots=NULL, bench_control=NULL) {
+round_lineup_summary_ui <- function(lineup, rounds, round_id, published_points) {
+  # The native status describes this scoring stage. is_finished can instead
+  # describe whole-round settlement and be false during a postponement.
+  round <- if (is.data.frame(rounds)) rounds[rounds$round_id %in% round_id,,drop=FALSE]
+  if (NROW(round) != 1L) round <- list()
+  playing <- c("running","active","playing","in_progress")
+  scheduled <- c("next","future","pending","scheduled","not_started","upcoming")
+  catalog_status <- tolower(mvp_text(round$status))
+  status <- if (isTRUE(round$is_finished) || round_is_finished(round)) {
+    "standings.round_finished"
+  } else if (catalog_status %in% playing) {
+    "standings.round_in_progress"
+  } else {
+    lineup_status <- tolower(lineup$status)
+    if (round_is_finished(lineup)) "standings.round_finished" else
+      if (lineup_status %in% playing) "standings.round_in_progress" else
+      if (any(c(catalog_status,lineup_status) %in% scheduled)) "standings.round_not_started" else
+      if (identical(round$is_finished,FALSE)) "standings.round_unfinished" else "standings.round_status_unknown"
+  }
+
+  closed <- identical(status,"standings.round_finished")
+  number <- fm_number(round$round_number)
+  later_subround <- closed && is.finite(number) && any(
+    floor(rounds$round_number) == floor(number) & rounds$round_number > number &
+      tolower(rounds$status) %in% scheduled, na.rm=TRUE)
+  points <- if (is.finite(lineup$points)) lineup$points else fm_number(published_points)
+  shiny::div(class="fm-lineup-round-summary",
+    shiny::strong(if (is.finite(points)) fm_msg("standings.lineup_total_points", points=fm_number_arg(points))
+      else fm_msg("standings.lineup_total_unavailable")),
+    shiny::div(fm_msg(status),
+      if (later_subround) fm_msg("standings.later_subround_pending") else
+        if (closed && isTRUE(round$partially_played)) fm_msg("standings.round_fixtures_pending")))
+}
+
+round_lineup_pitch_ui <- function(answer, starter_control=NULL, locked_slots=NULL, bench_control=NULL,
+  rounds=NULL, round_id=NULL, published_points=NA_real_) {
   lineup<-normalize_round_lineup(answer)
   ends<-cumsum(lineup$rows);starts<-c(1L,head(ends,-1L)+1L)
   shiny::div(class="fm-round-lineup",
     shiny::div(class="fm-lineup-heading",shiny::strong(fm_msg("standings.formation", formation = lineup$strategy)),shiny::span(fm_msg("ui.official_round_lineup"))),
+    round_lineup_summary_ui(lineup, rounds, round_id, published_points),
     shiny::div(class="fm-lineup-layout",
       shiny::div(class="fm-lineup-pitch",role="group",`aria-label`=paste("Pitch, formation",lineup$strategy),
       `data-fm-aria-label`="standings.pitch",`data-fm-args`=jsonlite::toJSON(list(formation=lineup$strategy),auto_unbox=TRUE),

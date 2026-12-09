@@ -210,7 +210,8 @@ live_sub_round_state <- function(root,key) {
   records[[key]]
 }
 
-live_sub_server <- function(id,active,login,championship,team,round_ref,calendar,match_round=function()NULL) {
+live_sub_server <- function(id,active,login,championship,team,round_ref,calendar,match_round=function()NULL,
+  published_points=function(round_id)NA_real_) {
   shiny::moduleServer(id,function(input,output,session){
     root <- session$rootScope()
     selected <- shiny::reactiveVal(NULL)
@@ -389,7 +390,9 @@ live_sub_server <- function(id,active,login,championship,team,round_ref,calendar
            !isTRUE(feed$matches[[state$xi_note$fixture]]$checked>=state$xi_note$at))
           shiny::div(role="status",fm_known_message(state$xi_note$message)),
         round_lineup_pitch_ui(data$answer,controls,vapply(o$slots,function(slot)slot$locked,logical(1)),
-          bench_control=function(tile,i)add_badge(tile,o$lineup$bench[[i]],11L+i)),chooser,
+          bench_control=function(tile,i)add_badge(tile,o$lineup$bench[[i]],11L+i),
+          rounds=calendar(),round_id=s$round$id,
+          published_points=published_points(s$round$id)),chooser,
         if(identical(state$feedback$key,s$key))shiny::div(role="status",fm_known_message(state$feedback$message)),
         if(identical(pending$key,s$key)&&isTRUE(pending$uncertain))button("verify",fm_msg("ui.check_official_lineup")),
         if(identical(state$save_failed$key,s$key))button("persist",fm_msg("ui.retry_saving_the_observed_lineup")))

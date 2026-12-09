@@ -20,6 +20,12 @@ Only the visible subtab owns active reads. My team subscribes to the existing sc
 
 Current/past My team Refresh rereads saved observations and the existing worker publication state. Upcoming Refresh retains the existing lineup worker-page scope and draft-preserving publication callback. Rounds/Overall retain their round/range refresh scope. Opening/navigating the combined page adds no direct source acquisition; existing explicit match-detail and manual-action behavior remains as documented in the lineup module.
 
+## Round totals and status
+
+The played lineup pitch shows **Total round points** for the selected team and opaque round ID in My team and in the standings team dialog. The normalizer preserves the optional numeric `answer.points` from the existing authenticated `POST /1/userteam/roundlineup` response. The factual worker and existing version-4 lineup snapshots retain it with their current account, competition, championship, team, season, scoring, observation and freshness metadata. Older snapshots and responses without a total reuse the selected round's saved official team history. The team dialog also uses its existing ranking overlay on that history. Zero and negative totals stay numeric. If both sources omit a total, the pitch indicates that it is unavailable. The pitch never reconstructs a team total from displayed player values.
+
+The shared `round_lineup_summary_ui()` uses the selected catalog row and the lineup's native status. A source-closed round displays **Round finished** even when the calendar indicates that fixtures remain or lists a later scheduled decimal subround. The pending fixture or subround appears alongside the completion label. A published or running subround can be selected by its own ID and has a separate total and status. The calendar's whole-round settlement flag continues to govern settlement elsewhere. The upcoming draft continues to show its separate expected XI score.
+
 ## Validation and operational limit
 
 Focused fixture and browser checks cover current/past/upcoming selection, Optimize draft retention, disabled historical mutations, independent standings controls, rival dialogs, delayed reads and bilingual presentation. Existing scoring, substitution, editor and lifecycle checks are reused. See `data_review_results.md` for executed results and measured limits.

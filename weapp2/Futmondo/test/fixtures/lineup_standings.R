@@ -10,6 +10,7 @@ fixture_clock <- Sys.time()
 fixture_rounds <- data.frame(round_id=paste0('r',1:6),round_number=1:6,
   is_finished=c(rep(TRUE,4),FALSE,FALSE),status=c(rep('closed',4),'running','next'),
   begin_process=format(fixture_clock+c(-5:-1*86400,3600),'%Y-%m-%dT%H:%M:%SZ',tz='UTC'))
+fixture_rounds <- rbind(fixture_rounds, transform(fixture_rounds[6,], round_id='r2b', round_number=2.1))
 fixture_matches <- league_fixture_matches(lapply(1:6,function(n)list(`_id`=paste0('r',n),
   matches=list(list(`_id`=paste0('match',n),st=if(n<5)'F'else if(n==5)'First Half'else'Not Started',
     h=list(id='club',name='Home Club',score=if(n<=5)0),a=list(id='away',name='Away Club',score=if(n<=5)0),
@@ -32,6 +33,7 @@ fixture_snapshot <- function(team,round){
       points=c(0,-2,NA,4:11)[i],teamId='club',team='Home Club',locked=TRUE)
   }
   answer <- list(strategy='4-4-2',status=if(round=='r5')'running'else'done',pointSystem='stats',
+    points=if(round=='r2')NULL else if(team=='rival') -3 else 0,
     players=Map(player,lineup$starters,seq_along(lineup$starters)),
     bench=list(enabled=TRUE,multiposition=FALSE,players=Map(player,lineup$bench,1:4)))
   result <- list(round_id=round,answer=answer,valid_until=as.numeric(Sys.time())+300)

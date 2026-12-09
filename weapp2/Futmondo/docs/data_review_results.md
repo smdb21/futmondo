@@ -1,5 +1,11 @@
 # Futmondo data review and implementation results
 
+## Lineup round points and status · 2026-12-08
+
+The combined-page regression covered a live zero, a finished round with a later scheduled subround, the saved history fallback and selection of a resumed decimal subround by its own ID. The 18 historical lineup checks covered exact numeric values, absent observations, same-round pending fixtures and a negative fractional total reused from database-shaped JSON after a process cache clear. Manual substitution checks and the English/Spanish message catalogue passed. Chromium checked the own-team and rival pitches at 390, 768 and 1440 px, including a language switch, delayed reads and narrow-screen overflow.
+
+The summary scans the already-loaded round catalog and adds one short row above the pitch. It reuses the active lineup render and subscribes to the already-read team history only when the snapshot lacks its own total. It adds no acquisition, database calls, invalidations, timers or new durable records. Existing scoped lineup writes carry one optional field. Rendering the summary and serializing its HTML 2,000 times with the synthetic seven-row catalog averaged about 2 ms locally. The Chromium fixture recorded the same counts at all three widths and no additional calls for language switching. The offline Shiny lifecycle passed 14 checks and rendered 10 tabs. These checks used synthetic data and did not exercise a signed-in official session, production observations or deployment.
+
 ## Broadcast coverage and player movement · 2026-12-04
 
 Local Chromium replays in both attacking directions checked that the passer and receiver stayed in the same frame and the pitch corners stayed fixed while a chip crossed the picture. The receiving player checked toward the pass. The backswing and follow-through lined up with the intended target on a backwards diagonal pass and a shot. The replays also checked alternate passing outlets, a late keeper dive, net recoil, different celebration jumps and the keeper’s reaction. A separate geometry sweep over all ten starting outfielders, both teams, four sequences and three canvas heights kept the ball and the framed passing endpoints inside the picture throughout the sampled live play.

@@ -5,7 +5,7 @@ n<-0L
 check<-function(name,expr){force(expr);n<<-n+1L;cat('PASS',name,'\n')}
 player<-function(id,position,changed=FALSE,points=5)list(id=id,name=paste('Player',id),position=position,
   photo=paste0(id,'.png'),teamId='club',team='Fixture Club',logo='club.png',points=points,changed=changed)
-raw<-list(strategy='3-6-1',status='done',negative=FALSE,
+raw<-list(strategy='3-6-1',status='done',negative=FALSE,points=-12.5,
   players=list(player('keeper',10),player('incoming',4,TRUE),player('striker',0,points=0),player('lastdef',9,points=-2)),
   bench=list(players=list(player('fourth',3),player('outgoing',1,TRUE),player('first',0,points=NA_real_))))
 live_player<-player('unrated',2,points=0)
@@ -18,6 +18,26 @@ raw$bench$players[[2]]$customPoints<- -4
 raw$bench$players[[1]]$rated<-FALSE;raw$bench$players[[1]]$role<-'delantero'
 raw$bench$players[[1]]$detailedPoints<-list(po=list(list(mode='press',r='delantero',p=-4)))
 auth<-c(userid='u',token='synthetic-private-token');ctx<-resource_context(auth,'league','a',season=league_season_context('league'))
+check('round status and reported totals are distinct from displayed player scores and future fixtures',{
+  catalog <- data.frame(round_id=c('parent','late'),round_number=c(2,2.1),
+    status=c('closed','next'),is_finished=FALSE,partially_played=c(TRUE,FALSE))
+  lineup <- normalize_round_lineup(raw)
+  summary <- function(id, catalog, lineup, points=99) {
+    htmltools::renderTags(round_lineup_summary_ui(lineup,catalog,id,points))$html
+  }
+  html <- summary('parent',catalog,lineup)
+  stopifnot(grepl('Total round points · -12.5',html,fixed=TRUE),
+    grepl('Round finished',html,fixed=TRUE),grepl('A later subround is pending',html,fixed=TRUE))
+  html <- summary('parent',catalog[1,,drop=FALSE],lineup)
+  stopifnot(grepl('Round finished',html,fixed=TRUE),grepl('Matches still to be played',html,fixed=TRUE))
+  catalog$status[2] <- 'running'
+  html <- summary('late',catalog,modifyList(lineup,list(points=NA_real_)),0)
+  stopifnot(grepl('Round in progress',html,fixed=TRUE),grepl('Total round points · 0',html,fixed=TRUE),
+    !grepl('Round finished',html,fixed=TRUE))
+  html <- summary('unknown',catalog,modifyList(lineup,list(points=NA_real_,status='')),NA_real_)
+  stopifnot(grepl('Total round points unavailable',html,fixed=TRUE),
+    grepl('Round status unconfirmed',html,fixed=TRUE))
+})
 check('unrated pitch and bench points use the official scoring mode and chosen role instead of placeholder zero',{
   clean<-round_lineup_clean_answer(raw)
   stopifnot(clean$pointSystem=='press',round_lineup_player_score(clean$players[[2]],'press')$points==7,
@@ -185,8 +205,9 @@ check('first retrieval uses opaque round ID and persists full success without au
     !grepl('synthetic-private-token',jsonlite::toJSON(saved,auto_unbox=TRUE)),normalize_round_lineup(got$answer)$players[[5]]$id=='incoming')
 })
 check('memory reuse and persisted JSON reuse avoid repeat API calls after memory clears',{
-  got<-get_round_lineup_snapshot(auth,'league','a','opaque-round');stopifnot(calls==1L,db_reads==1L)
+  got<-get_round_lineup_snapshot(auth,'league','a','opaque-round');stopifnot(calls==1L,db_reads==1L,got$answer$points== -12.5)
   clear_api_cache();got<-get_round_lineup_snapshot(auth,'league','a','opaque-round')
+  stopifnot(got$answer$points== -12.5)
   stopifnot(calls==1L,db_reads==2L,isTRUE(got$from_saved),normalize_round_lineup(got$answer)$bench[[2]]$id=='outgoing',
     normalize_round_lineup(got$answer)$players[[5]]$logo=='club.png',
     normalize_round_lineup(got$answer)$players[[5]]$teamId=='club',normalize_round_lineup(got$answer)$players[[5]]$team=='Fixture Club')

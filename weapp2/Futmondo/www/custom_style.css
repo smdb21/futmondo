@@ -1697,6 +1697,13 @@ input[type=checkbox], input[type=radio] { accent-color: var(--fm-text); }
 .fm-round-lineup { max-width: 660px; margin: 0 auto; color: #f0f6ef; }
 .fm-lineup-heading { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 2px 14px; }
 .fm-lineup-heading span { color: #b9cbbb; font-size: 12px; }
+.fm-lineup-round-summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 16px; padding: 8px 2px 12px; color: var(--fm-text);
+}
+.fm-lineup-round-summary strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.fm-lineup-round-summary div { display: flex; flex-wrap: wrap; gap: 2px 10px; font-weight: 600; }
+.fm-lineup-round-summary div span + span { color: var(--fm-muted); font-weight: 400; }
 .fm-lineup-pitch {
   --lineup-grass: #116331;
   --lineup-grass-alt: #0c592b;

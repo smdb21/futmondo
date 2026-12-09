@@ -1,4 +1,13 @@
 {
+  "standings.lineup_total_points": {"en":"Total round points · {points}","es-ES":"Puntos totales de la jornada · {points}"},
+  "standings.lineup_total_unavailable": {"en":"Total round points unavailable","es-ES":"Puntos totales de la jornada no disponibles"},
+  "standings.round_finished": {"en":"Round finished","es-ES":"Jornada finalizada"},
+  "standings.round_in_progress": {"en":"Round in progress","es-ES":"Jornada en curso"},
+  "standings.round_not_started": {"en":"Round not started","es-ES":"Jornada sin empezar"},
+  "standings.round_unfinished": {"en":"Round unfinished","es-ES":"Jornada sin finalizar"},
+  "standings.round_status_unknown": {"en":"Round status unconfirmed","es-ES":"Estado de la jornada sin confirmar"},
+  "standings.later_subround_pending": {"en":"A later subround is pending","es-ES":"Queda pendiente una fase posterior de la jornada"},
+  "standings.round_fixtures_pending": {"en":"Matches still to be played","es-ES":"Quedan partidos por disputar"},
   "standings.formation": {"en":"Formation {formation}","es-ES":"Formación {formation}"},
   "standings.bench_number": {"en":"Bench {number}","es-ES":"Banquillo {number}"},
   "standings.pitch": {"en":"Pitch, formation {formation}","es-ES":"Campo, formación {formation}"},
