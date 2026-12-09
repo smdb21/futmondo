@@ -3,7 +3,7 @@ for (expr in parse('test/test_browser_app.R')) {
   if (is.call(expr) && identical(expr[[1L]], quote(shiny::runApp))) break
   eval(expr, envir = .GlobalEnv)
 }
-Sys.setenv(admin = "offline@example.invalid") # Verify placement below the conditional Admin item.
+Sys.setenv(admin = "offline@example.invalid") # Include the conditional Admin item in the navigation fixture.
 # No configured database is needed to exercise a browser-local theme preference.
 fm_page_store <- function(...) promises::promise_resolve(NULL)
 shiny::runApp(shiny::shinyApp(ui = browser_ui, server = app_server),

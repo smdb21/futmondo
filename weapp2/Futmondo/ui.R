@@ -26,7 +26,7 @@ header <- shinydashboardPlus::dashboardHeader(
   title = tags$span(class = "fm-header-brand",
     actionLink("open_welcome", "LigaRadar", class = "fm-header-title",
       `aria-label` = "LigaRadar — Welcome", `data-fm-aria-label` = "home.brand_welcome"),
-    uiOutput("notification_bell",inline=TRUE), fm_language_selector())
+    uiOutput("notification_bell",inline=TRUE), fm_theme_control, fm_language_selector())
 )
 body <- shinydashboard::dashboardBody(
   # Add custom CSS here
@@ -169,8 +169,7 @@ fm_static_labels(shinydashboardPlus::dashboardPage(
   header,
   shinydashboardPlus::dashboardSidebar(
     width = 180, # pixels; keeps navigation labels readable without changing mobile navigation
-    shinydashboard::sidebarMenuOutput(outputId = "menu"),
-    fm_theme_control
+    shinydashboard::sidebarMenuOutput(outputId = "menu")
   ),
   body
 ))

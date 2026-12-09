@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Top bar theme switch · 2026-12-09
+
+The top bar provides direct access to System, Light and Dark beside the language selector before and after sign-in.
+
 ## Home squad summary rows · 2026-12-09
 
 Home now gives the squad summary enough width to show player value and transfers on one line each.

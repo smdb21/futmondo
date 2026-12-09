@@ -1,5 +1,9 @@
 # Futmondo data review and implementation results
 
+## Top bar theme switch · 2026-12-09
+
+The offline Chromium theme suite passed at 360 and 1440 px, covering keyboard access, saved preferences, cross-tab updates, plots, tables and blocked storage. Focused checks at 320 and 1440 px confirmed the header controls fit before and after sign-in and the popup remained usable with the desktop sidebar collapsed. The offline Shiny lifecycle passed 14 checks and 10 tabs. Moving the existing control adds no listeners, requests, timers or reactive outputs.
+
 ## Home squad summary rows · 2026-12-09
 
 Focused offline Chromium checks found both squad labels aligned with both counts and no horizontal page overflow at 320, 390, 768 and 1440 px. A separate layout fixture with the reported counts also passed at 1024 px. The full Home browser suite stopped on its earlier Lineup tile inventory assertion. The CSS change adds no requests, timers or reactive updates.

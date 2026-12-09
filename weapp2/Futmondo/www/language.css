@@ -24,8 +24,11 @@
 .fm-signed-in .main-header .logo { padding-inline: 3px; }
 .fm-signed-in .main-header .fm-header-brand { gap: 4px; }
 @media (min-width: 768px) {
-  .fm-signed-in .sidebar-mini.sidebar-collapse .main-header .logo { width: 92px !important; }
-  .fm-signed-in .sidebar-mini.sidebar-collapse .main-header .navbar { margin-left: 92px !important; }
+  .fm-signed-in .main-header .logo { width: 242px !important; }
+  .fm-signed-in .main-header .navbar { margin-left: 242px !important; }
+  .fm-signed-in .fm-theme-options { right: auto; left: 0; }
+  .fm-signed-in .sidebar-mini.sidebar-collapse .main-header .logo { width: 140px !important; }
+  .fm-signed-in .sidebar-mini.sidebar-collapse .main-header .navbar { margin-left: 140px !important; }
 }
 @media (max-width: 767px) {
   .fm-signed-in .fm-header-title { margin-inline-end: auto; }

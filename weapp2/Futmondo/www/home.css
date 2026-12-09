@@ -14,18 +14,8 @@ html:not(.fm-signed-in) .main-header .fm-header-brand {
   display: flex; justify-content: space-between; width: 100%;
 }
 html:not(.fm-signed-in) .fm-header-brand .fm-language-options { left: auto; right: 0; }
-html:not(.fm-signed-in) .main-sidebar {
-  /* Leave room for the 44px language button and its outer gutter. */
-  position: absolute; top: 0; left: auto; right: 58px; width: auto !important; min-height: 0;
-  padding: 0; transform: none !important; border: 0; z-index: 1032;
-}
-html:not(.fm-signed-in) .main-sidebar .sidebar { overflow: visible; padding: 0; }
-html:not(.fm-signed-in) .fm-theme-control { padding: 4px; align-items: flex-end; }
-html:not(.fm-signed-in) .fm-theme-control .fm-theme-button { width: 42px; height: 42px; }
-html:not(.fm-signed-in) .fm-theme-options:not([hidden]) {
-  position: absolute; top: 49px; right: 0; background: var(--fm-surface);
-  border: 1px solid var(--fm-border); border-radius: 6px;
-}
+html:not(.fm-signed-in) .fm-header-title { margin-inline-end: auto; }
+html:not(.fm-signed-in) .main-sidebar { display: none; }
 .fm-home {
   container-type: inline-size;
   padding-block: clamp(14px, 3.5vw, 42px);
