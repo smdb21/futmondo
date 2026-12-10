@@ -19,7 +19,15 @@ const server = http.createServer((req, res) => {
     release();
     if (res.destroyed) return;
     event.finished = Date.now(); event.maxActive = state.maxActive;
-    reply(url.searchParams.get('fail_first') === '1' && count === 1 ? 503 : 200, [event]);
+    if (route === '/startup-flaky/rest/v1/application_access' && count === 1) {
+      reply(503, {code: 'PGRST002', message: 'synthetic private diagnostic'});
+    } else if (route === '/startup-denied/rest/v1/application_access') {
+      reply(403, {message: 'synthetic private diagnostic'});
+    } else if (route.endsWith('/rest/v1/application_access')) {
+      reply(200, [{admin_only: false}]);
+    } else {
+      reply(url.searchParams.get('fail_first') === '1' && count === 1 ? 503 : 200, [event]);
+    }
   }, delay);
 });
 server.listen(0, '127.0.0.1', () => fs.writeFileSync(process.argv[2], String(server.address().port)));

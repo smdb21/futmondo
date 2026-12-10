@@ -40,6 +40,21 @@ fm_transport_finish<-function(id,response=NULL,error=NULL){
       error<-resource_failure(resource=task$url,category="http",http_status=response$status_code)
     }
   }
+  if (!is.null(error) && !inherits(error, "fm_async_cancelled") &&
+      is.character(task$owner) && isTRUE(startsWith(task$owner, "database:"))) {
+    status <- error$http_status
+    code <- ""
+    if (isTRUE(status %in% c(503L, 504L)) && length(response$content) <= 8192L) {
+      # Capture documented PostgREST connection codes even when the retry succeeds.
+      diagnostic <- tryCatch(jsonlite::fromJSON(rawToChar(response$content), simplifyVector = FALSE),
+        error = function(error) NULL)
+      if (is.list(diagnostic) && is.character(diagnostic$code) &&
+          isTRUE(diagnostic$code %in% c("PGRST000", "PGRST001", "PGRST002", "PGRST003")))
+        code <- paste0(" code=", diagnostic$code)
+    }
+    message("[Futmondo database probe] attempt category=", error$category,
+      if (is.null(status)) "" else paste0(" status=", status), code)
+  }
   if(is.null(error))task$resolve(response)else task$reject(error)
   invisible(NULL)
 }

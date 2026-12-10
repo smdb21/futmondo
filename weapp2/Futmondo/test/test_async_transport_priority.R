@@ -2,6 +2,7 @@
 # Actual curl sockets against synthetic loopback data; no external accounts.
 options(futmondo.offline=FALSE)
 suppressPackageStartupMessages({source('futmondo_functions.R');source('supabase_connector.R')})
+source('app_access.R')
 checks<-0L;check<-function(label,expr){force(expr);checks<<-checks+1L;cat('PASS',label,'\n')}
 await<-function(p,seconds=8){
  done<-FALSE;value<-NULL;failure<-NULL
@@ -71,6 +72,38 @@ main<-function(){
   stopifnot(nrow(result$events)==7L,all(result$counts==1L),result$maxActive==4L,
    max(vapply(background$arrival,function(at)sum(background$arrival<=at&background$finished>at),integer(1)))==3L)
   cat(sprintf('MEASURE foreground_with_reserved_slot_ms=%.0f background_delay_ms=400 background_connections=3 max_connections=4 requests=7\n',elapsed))
+ })
+ check('database gate takes the foreground slot and recovers a transient PostgREST response',{
+  old_url<-get_sb_url;old_key<-get_sb_key
+  on.exit({get_sb_url<<-old_url;get_sb_key<<-old_key},add=TRUE)
+  get_sb_url<<-function()paste0(base,'/startup-flaky');get_sb_key<<-function()'synthetic'
+  blockers<-lapply(1:3,function(i)fm_async_http(url(paste0('background-gate-',i),900,'database-gate')))
+  flush(.04)
+  ordinary<-handled(fm_access_store(owner='ordinary-access'))
+  log<-capture.output({
+   start<-Sys.time()
+   stopifnot(isTRUE(await(fm_database_probe('database:flaky',timeout=.75))))
+   elapsed_ms<-as.numeric(difftime(Sys.time(),start,units='secs'))*1000
+  },type='message')
+  stopifnot(sum(vapply(.fm_transport$tasks,function(task)isTRUE(task$active),logical(1)))==3L,
+   any(grepl('status=503 code=PGRST002',log,fixed=TRUE)),
+   !any(grepl('synthetic private diagnostic',log,fixed=TRUE)))
+  fm_transport_cancel('ordinary-access')
+  stopifnot(inherits(await(ordinary),'fm_async_cancelled'))
+  await(promises::promise_all(.list=blockers));clean()
+  stopifnot(stats('default')$counts[['/startup-flaky/rest/v1/application_access']]==2L,
+   stats('database-gate')$maxActive==3L)
+  get_sb_url<<-function()paste0(base,'/startup-denied')
+  log<-capture.output({
+   failure<-settle_error(fm_database_probe('database:denied'))
+   stopifnot(identical(failure$http_status,403L))
+  },type='message')
+  clean()
+  stopifnot(stats('default')$counts[['/startup-denied/rest/v1/application_access']]==1L,
+   any(grepl('category=http status=403',log,fixed=TRUE)),
+   !any(grepl('synthetic private diagnostic',log,fixed=TRUE)))
+  get_sb_url<<-old_url;get_sb_key<<-old_key
+  cat(sprintf('MEASURE database_probe_recovery_ms=%.0f background_delay_ms=900 requests=2\n',elapsed_ms))
  })
  check('normal FIFO requests run after at most four interactive dispatches',{
   original_start<-fm_transport_start;order<-character();.fm_transport$interactive_run<-0L

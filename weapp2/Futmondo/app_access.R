@@ -1,5 +1,5 @@
 # Server-only application admission policy. See docs/app_access.md.
-fm_access_store <- function(blocked = NULL, token = NULL, owner = "") {
+fm_access_store <- function(blocked = NULL, token = NULL, owner = "", startup = FALSE) {
   reading <- is.null(blocked)
   if (!reading && (!is_authorized_admin(token) || !is.logical(blocked) ||
       length(blocked) != 1L || is.na(blocked)))
@@ -13,8 +13,12 @@ fm_access_store <- function(blocked = NULL, token = NULL, owner = "") {
     `Content-Type` = "application/json", Prefer = "resolution=merge-duplicates,return=representation")
   body <- if (reading) NULL else jsonlite::toJSON(list(id = "main", admin_only = blocked,
     updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%OS6Z", tz = "UTC")), auto_unbox = TRUE)
-  promises::then(fm_async_http(url, if (reading) "GET" else "POST", body, headers,
-    owner = owner, timeout = 8), function(response) {
+  request <- if (reading && startup) {
+    fm_async_read_http(url, headers = headers, owner = owner, timeout = 8, priority = "interactive")
+  } else {
+    fm_async_http(url, if (reading) "GET" else "POST", body, headers, owner = owner, timeout = 8)
+  }
+  promises::then(request, function(response) {
       rows <- jsonlite::fromJSON(rawToChar(response$content), simplifyVector = FALSE)
       if (!is.list(rows) || !is.null(names(rows)) || length(rows) != 1L || !is.list(rows[[1L]]) ||
           !is.logical(rows[[1L]]$admin_only) || length(rows[[1L]]$admin_only) != 1L ||
@@ -36,22 +40,34 @@ fm_database_probe <- function(owner = "", timeout = 10) {
   promises::promise(function(resolve, reject) {
     settled <- FALSE
     timer <- NULL
-    finish <- function(error = NULL) {
+    started_at <- proc.time()[["elapsed"]]
+    finish <- function(error = NULL, category = NULL) {
       if (settled) return(invisible(NULL))
       settled <<- TRUE
       if (is.function(timer)) timer()
-      if (is.null(error)) resolve(TRUE) else reject(error)
+      if (is.null(error)) {
+        resolve(TRUE)
+      } else {
+        failure <- resource_failure(error, resource = "database")
+        if (!inherits(failure, "fm_async_cancelled")) {
+          category <- category %||% failure$category
+          elapsed_ms <- round(1000 * (proc.time()[["elapsed"]] - started_at))
+          message(sprintf("[Futmondo database probe] category=%s%s elapsed_ms=%.0f", category,
+            if (is.null(failure$http_status)) "" else paste0(" status=", failure$http_status), elapsed_ms))
+        }
+        reject(error)
+      }
       invisible(NULL)
     }
     # Includes time spent waiting for a shared transport slot. The underlying
     # read retains its eight-second socket timeout once it is dispatched.
     timer <- later::later(function() {
       if (settled) return(invisible(NULL))
-      finish(simpleError("Database connection check timed out"))
+      finish(simpleError("Database connection check timed out"), category = "deadline")
       fm_transport_cancel(owner)
       invisible(NULL)
     }, timeout)
-    request <- tryCatch(fm_access_store(owner = owner),
+    request <- tryCatch(fm_access_store(owner = owner, startup = TRUE),
       error = function(error) promises::promise_reject(error))
     promises::then(request, function(blocked) {
       if (!is.logical(blocked) || length(blocked) != 1L || is.na(blocked))

@@ -7704,3 +7704,12 @@ The two messages reuse the existing finance totals and browser language
 preference. They introduce no API or database operations, cache changes,
 blocking work, timers, or Shiny redraws on language changes. The render does
 constant work for two short localized values within the existing mobile layout.
+
+
+## Database readiness after the PostgreSQL cutover · 2026-12-10
+
+Read-only Dokploy inspection found the Production REST gateway and PostgREST up for approximately 41 hours and PostgreSQL up for approximately 43 hours. The app replica had been replaced more recently. Available PostgREST logs contained startup events and lacked per-request records for the login policy GET. The December 8 cutover record also noted cold public probes timing out before a fresh session reached readiness. These observations do not attribute the reported intermittent failures to PostgreSQL, PostgREST, or the app queue.
+
+The socket regression held three normal requests for 900 ms. The startup GET completed in 378 ms on the final run, including a first-attempt HTTP 503 (PGRST002), the shared backoff, and a valid policy response on the second attempt. The ordinary policy read stayed queued. A 403 made one request and failed closed. The fixture checked that the diagnostics expose the status and an allowed PostgREST code without response details. Database probe, login gate, app access, transport priority, deployment and offline Shiny lifecycle tests passed (7, 5, 9, 11, 3 and 14 checks respectively, plus 10 rendered tabs).
+
+Performance review. A healthy startup still issues one indexed policy read. A retryable failure can add one GET, within the existing ten-second total deadline. The check takes the existing interactive slot, keeps the four-connection transport cap and releases the event loop during the request and backoff. There is no additional polling, cache, persistence, rendering or reactive invalidation. Failure diagnostics parse at most 8 KiB of an eligible response. The fixture measures local contention and transient recovery, while attribution of the historical production failures remains open.

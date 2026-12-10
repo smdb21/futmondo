@@ -3266,3 +3266,8 @@ Implemented and checked locally against the December 8 cutover snapshot. Recent 
 ## Squad investment subtitle localization (2026-12-10)
 
 - [x] Render purchases and sales using the shared bilingual currency messages. [Rivals summary](rivals_module.md#squad-investment-card)
+
+
+## Database readiness after the PostgreSQL cutover · 2026-12-10
+
+The login readiness read now uses the interactive transport slot and existing bounded transient retry. The durable application access policy remains the authority for every new browser session. Focused local verification covers contention and a transient gateway rejection. Production attribution remains open until a failed probe can be correlated with the new server diagnostics. [Login contract](login_module.md#startup-database-check--2026-11-17) · [Verification](data_review_results.md#database-readiness-after-the-postgresql-cutover--2026-12-10)

@@ -1,5 +1,7 @@
 #!/usr/bin/env Rscript
 # Only synthetic configuration and promises; no database or source API requests.
+source("data_contracts.R")
+source("data_service.R")
 source("app_access.R")
 db_url <- "https://database.invalid"
 db_key <- "synthetic-server-key"
@@ -12,9 +14,10 @@ resolve_response <- NULL
 delayed <- FALSE
 cancelled <- character()
 fm_transport_cancel <- function(owner) {cancelled <<- c(cancelled,owner); invisible(TRUE)}
-fm_async_http <- function(url, method="GET", body=NULL, headers=character(), owner="", timeout=15, ...) {
+fm_async_read_http <- function(url, method="GET", body=NULL, headers=character(), owner="",
+    timeout=15, priority="normal") {
   requests[[length(requests)+1L]] <<- list(url=url, method=method, body=body,
-    headers=headers, owner=owner, timeout=timeout)
+    headers=headers, owner=owner, timeout=timeout, priority=priority)
   if (!is.null(failure)) return(promises::promise_reject(failure))
   if (delayed) return(promises::promise(function(resolve, reject) resolve_response <<- resolve))
   promises::promise_resolve(list(content=charToRaw(response), status_code=200L))
@@ -46,7 +49,8 @@ check("healthy open and restricted policies both satisfy connectivity", {
       identical(parsed$query,list(id="eq.main",select="admin_only",limit="1")),
       identical(request$headers[["apikey"]],db_key),
       identical(request$headers[["Authorization"]],paste("Bearer",db_key)),
-      identical(request$owner,"startup-fixture"), identical(request$timeout,8))
+      identical(request$owner,"startup-fixture"), identical(request$timeout,8),
+      identical(request$priority,"interactive"))
   }
 })
 check("missing configuration fails without issuing a request", {
