@@ -1,5 +1,9 @@
 # Futmondo data architecture redesign plan
 
+## Market spacing and mobile average label · 2026-12-10
+
+The Market heading and balance card use matching insets. On phones, the Market and League Players average label uses the full card content width. [Local verification](data_review_results.md#market-spacing-and-mobile-average-label--2026-12-10)
+
 ## Desktop welcome animation · 2026-12-09
 
 The welcome animation grows to 540 CSS px on desktop and scales down on short windows. The phone layout keeps its 180 CSS px cap. [Local browser checks](data_review_results.md#desktop-welcome-animation--2026-12-09)

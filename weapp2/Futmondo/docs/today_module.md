@@ -2,6 +2,8 @@
 
 Today's market displays observed cash and current market listings. League transfers has its own sidebar entry and Home shortcut. It shares the same resource observations as the corresponding detailed screens.
 
+The page heading and Current balance card share a horizontal inset. The balance card has its own interior padding, including while the balance is loading or unavailable. The latest-round average control follows the [shared Players table layout](players_table_module.md#latest-round-average-control).
+
 The view contains no generated buy/sell advice, target bids, predicted points, or model scores. Missing financial evidence is shown as unavailable rather than replaced with guessed amounts. Manual actions remain in their explicit player/market controls.
 
 `today_UI(id)` creates the namespaced screen. `today_Server()` consumes reactive login, league/team context and refresh state. Hidden views must not start unrelated collection work.

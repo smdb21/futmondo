@@ -42,7 +42,7 @@ today_transfer_rows <- function(rows, teams=NULL, players=NULL,timezone=fm_displ
 today_UI <- function(id) {
   ns <- NS(id)
   tagList(h2(fm_msg("ui.today_s_market")),
-    fluidRow(uiOutput(ns("kpi_cash_box"))),
+    fluidRow(class = "today-market-balance", uiOutput(ns("kpi_cash_box"))),
     uiOutput(ns("market_status")),
     players_table_UI(ns("market_players"),box_title="Current market listings",filter_by_is_from_futmondo=TRUE,filter_by_value_under_available_funds=TRUE,default_free_agents=TRUE,filter_by_players_with_bid=TRUE))
 }

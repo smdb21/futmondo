@@ -1,5 +1,9 @@
 # Players Table Module Documentation
 
+## Latest-round average control
+
+The Market and League Players tables share the translated label and round-count input. On phones, the label can use the full width of the table card content so it stays on one line when it fits. Longer translations wrap naturally.
+
 ## Sorting player columns
 
 The shared table projection `players_table_sort_data()` converts availability, listing expiration, clause expiration and clause transfer dates to numeric instants. A date keeps its account-local label or countdown and missing dates sort last in either direction. Prices, bids, ratings, averages and counts use numeric values, including older rows that encode numbers as text. **In market** uses the listed asking price when available. **Latest 5** compares the first displayed score, then successive scores to break a tie, and keeps the original sequence visible and filterable. The widget uses a copy of the rows so player selection and manual actions retain their source data.

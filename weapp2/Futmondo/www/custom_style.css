@@ -1196,6 +1196,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--fm-text); }
 .player-average-control .col-sm-12 { display: block; min-width: 0; }
 .player-average-control .shiny-input-container { max-width: 100%; margin-bottom: 8px; }
 .player-average-control input[type="number"] { width: 180px; max-width: 100%; }
+@media (max-width: 767px) {
+  .player-average-control > .col-sm-12 { padding-inline: 0 !important; }
+}
 .player-round-progress {
   clear: both;
   min-height: 1.4em;
@@ -2003,6 +2006,9 @@ button.fm-offer-player-name:focus-visible {
 /* One native disclosure per page/dialog. Source nodes retain their bindings. */
 .fm-information-heading { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-width:0; margin-bottom:14px; }
 .fm-information-heading > h2, .fm-information-heading > .modal-title { margin:0; min-width:0; overflow-wrap:anywhere; }
+#shiny-tab-today .fm-information-heading { padding: 14px 15px 0; }
+.today-market-balance { margin-inline: 0; }
+.today-market-balance .small-box { padding: 4px; }
 .fm-information-heading > .fm-info-panel { display:contents; }
 .fm-information-heading > .fm-info-panel[hidden] { display:none !important; }
 .fm-information-heading > .fm-info-panel > summary { flex:0 0 28px; }

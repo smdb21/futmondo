@@ -1,5 +1,12 @@
 # Futmondo data review and implementation results
 
+## Market spacing and mobile average label · 2026-12-10
+
+Offline Chromium opened populated Market and League Players tables at 320, 360, 390 and 1440 CSS px. The Market heading and Current balance card had matching insets at all four widths. The English average-points label fit on one line at every width. Spanish fit on one line at 390 and 1440 px, and wrapped without overflow at 320 and 360 px. The recent-points fixtures and the offline Shiny lifecycle passed, including 14 checks and 10 tabs.
+
+The change adjusts only local layout and adds no API or database work, cache activity, reactive redraws, timers, or additional UI elements. Checks used the synthetic app in Chromium. Production and physical phones were outside the test scope.
+
+
 ## Desktop welcome animation · 2026-12-09
 
 Offline Chromium verified a 540 × 360 CSS px welcome animation at 1440 × 900 and at the 768 px desktop breakpoint. At 1024 × 480 the animation scaled to 384 × 256 CSS px. The 767, 390 and 320 px layouts kept a 180 × 120 CSS px animation. Log in stayed within the viewport at all seven tested sizes. The login feedback browser suite also passed its animation pause, resume and reduced-motion checks. The offline Shiny lifecycle passed 14 checks and rendered 10 tabs.
