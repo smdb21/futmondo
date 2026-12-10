@@ -1072,9 +1072,16 @@ add_recent_points_average <- function(players_df,history_df,n=5L) {
     if(length(numbered))latest <- max(numbered)
   }
   window <- recent_points_window(n,latest,attr(history_df,"calendar_order",exact=TRUE))
-  club_windows <- if(window$split && "teamId" %in% names(players_df))
+  club_windows <- if(window$split)
     lapply(attr(attr(history_df,"calendar_order"),"club_orders"),function(order)
       recent_points_window(n,tail(order$number,1L),order)$rounds)
+  if(length(club_windows)&&"id"%in%names(players_df)){
+    clubs <- if("teamId"%in%names(players_df))as.character(players_df$teamId)else rep(NA_character_,count)
+    missing <- is.na(clubs) | !nzchar(clubs)
+    catalog_clubs <- attr(history_df,"catalog_clubs",exact=TRUE)
+    if(any(missing)&&length(catalog_clubs))
+      clubs[missing] <- unname(catalog_clubs[as.character(players_df$id[missing])])
+  }
   if(count&&"id"%in%names(players_df)&&is.data.frame(history_df)&&nrow(history_df)&&
       all(c("player_id","round","points")%in%names(history_df))){
     history_df$round <- suppressWarnings(as.numeric(as.character(history_df$round)))
@@ -1089,7 +1096,7 @@ add_recent_points_average <- function(players_df,history_df,n=5L) {
         rows <- rows[!duplicated(rows$round,fromLast=TRUE),,drop=FALSE]
         wanted <- window$rounds
         if(length(club_windows)){
-          club <- as.character(players_df$teamId[i])
+          club <- clubs[i]
           if(club %in% names(club_windows))wanted <- club_windows[[club]]
         }
         values <- rows$points[match(wanted,rows$round)]
@@ -1222,6 +1229,17 @@ recent_points_fitness_values <- function(value) {
   values <- suppressWarnings(as.numeric(parts))
   if(any(is.infinite(values))||any(is.na(values)&!trimws(parts)%in%c("","NA","NaN","null","NULL")))return(numeric())
   values
+}
+
+# Market listings carry a display name for the club. Use the catalog's player
+# identity to supply the fixture club ID when the listing lacks it.
+recent_points_catalog_clubs <- function(players) {
+  if(!is.data.frame(players)||!all(c("id","teamId")%in%names(players)))return(character())
+  id <- as.character(players$id)
+  club <- as.character(players$teamId)
+  unique_id <- !duplicated(id) & !duplicated(id,fromLast=TRUE)
+  keep <- unique_id & !is.na(id) & nzchar(id) & !is.na(club) & nzchar(club)
+  head(stats::setNames(club[keep],id[keep]),2000L)
 }
 
 recent_points_fitness_rows <- function(players) {
@@ -1713,7 +1731,7 @@ new_shared_round_points_controller <- function(root,publish_interval=5,retry_del
       NULL
     })
     if(is.null(assembled))return(invisible(FALSE))
-    snapshot<-list(key=entry$key,points=assembled,context=context_for(entry))
+    snapshot<-list(key=entry$key,points=assembled,context=context_for(entry),catalog_clubs=entry$catalog_clubs)
     if(!identical(shiny::isolate(published()),snapshot))published(snapshot)
   }
   adopt_resolved_context <- function(entry,resolved){
@@ -1858,6 +1876,7 @@ new_shared_round_points_controller <- function(root,publish_interval=5,retry_del
           entry$catalog_loaded<-TRUE
           entry$catalog_ids<-head(unique(as.character(data$id)),2000L)
           entry$catalog_fitness<-recent_points_fitness_rows(data)
+          if(is.null(error))entry$catalog_clubs<-recent_points_catalog_clubs(data)
         }
         if(!any(entry$loading)&&identical(current_key,key)){
           update_fitness(entry);prepare_fitness(entry);publish(entry,TRUE)
@@ -1921,7 +1940,7 @@ new_shared_round_points_controller <- function(root,publish_interval=5,retry_del
     entry<-new.env(parent=emptyenv());entry$key<-key
     entry$context<-round_points_client_context(client);entry$context$session_id<-root$token
     entry$season<-entry$context$season;entry$scoring<-entry$context$scoring_version
-    entry$points<-data.frame();entry$checks<-data.frame();entry$catalog_ids<-character();entry$catalog_loaded<-FALSE
+    entry$points<-data.frame();entry$checks<-data.frame();entry$catalog_ids<-character();entry$catalog_loaded<-FALSE;entry$catalog_clubs<-character()
     entry$last_matrix_read<--Inf
     entry$saved_ids_cache<-NULL;entry$coverage_cache<-NULL;entry$latest_round_cache<-NULL
     entry$live<-list();entry$attempted<-list();entry$pending<-list();entry$forced<-character();entry$retry_reads<-0L;entry$request_sequence<-0L
@@ -2032,7 +2051,8 @@ new_shared_round_points_controller <- function(root,publish_interval=5,retry_del
           lineup=identical(paste0(normalize_league_rules(list(),saved,entry$context$championship_id)$scoring_version),entry$scoring),
           context=identical(unclass(saved)[fm_worker_fields],unclass(context_for(entry))[fm_worker_fields]),
           catalog=identical(head(unique(as.character(saved$id)),2000L),entry$catalog_ids)&&
-            identical(recent_points_fitness_rows(saved),entry$catalog_fitness),FALSE),error=function(e)FALSE))
+            identical(recent_points_fitness_rows(saved),entry$catalog_fitness)&&
+            identical(recent_points_catalog_clubs(saved),entry$catalog_clubs),FALSE),error=function(e)FALSE))
         if(unchanged){entry$worker_reads[[id]]$revision<-version;next}
         initial<-c(initial,read$type)
       }else{
@@ -2218,6 +2238,10 @@ recent_player_points_source <- function(session,login_token,championship_id,user
       active=active,ids=head(unique(ids[!is.na(ids)&nzchar(ids)]),2000L),
       fitness=recent_points_fitness_rows(rows),n=max(1L,min(20L,fm_number(value(required_rounds),5L))),
       catalog_scope=isTRUE(catalog_scope),window=if(is.function(required_window))sort(unique(as.numeric(required_window())))else numeric(),
+      missing_club_ids=if(length(ids)){
+        missing<-if("teamId"%in%names(rows))is.na(rows$teamId)|!nzchar(as.character(rows$teamId))else rep(TRUE,length(ids))
+        head(unique(ids[missing&!is.na(ids)&nzchar(ids)]),2000L)
+      }else character(),
       refresh=if(is.function(refresh_trigger))refresh_trigger()else 0L)
   })
   shiny::observe({
@@ -2236,6 +2260,10 @@ recent_player_points_source <- function(session,login_token,championship_id,user
     if(nrow(rows))rows<-rows[rows$player_id%in%client$ids,,drop=FALSE]
     if(!is.null(latest))attr(rows,"latest_round")<-latest
     if(!is.null(order))attr(rows,"calendar_order")<-order
+    if(length(attr(order,"club_orders",exact=TRUE))&&length(client$missing_club_ids)&&length(snapshot$catalog_clubs)){
+      clubs<-snapshot$catalog_clubs[client$missing_club_ids]
+      attr(rows,"catalog_clubs")<-clubs[!is.na(clubs)]
+    }
     if(!identical(shiny::isolate(history()),rows))history(rows)
   },priority=-10)
   list(history=history,status=shared$status,states=shiny::reactive(list()),sources=shared$sources,pending=shared$pending)

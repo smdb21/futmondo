@@ -128,3 +128,65 @@ shiny::testServer(server,{
   !any(reads=='get_player_recent_points'),writes==0L)
  cat('PASS a new session loads527 histories in one logical database read without per-player replay\n')
 })
+
+# Market responses omit teamId. Both tables must use the same saved split dates
+# and scores, even in a fresh session opened directly to Market.
+split_catalog <- data.frame(id=players$id[1:3],teamId=c('early','late-away','late'))
+market <- dplyr::bind_rows(lapply(split_catalog$id,function(id)
+  parse_player_json(list(id=id,name=id,team='Club display name',price=100,computer=TRUE))))
+stopifnot(!'teamId'%in%names(market))
+slots <- data.frame(number=c(1:4,6,5,6),begin=Sys.time()+86400*c(-6:-1,1))
+slots$round_id <- paste0('r',slots$number)
+slots$end <- slots$begin
+slots$groups <- ifelse(slots$number==6,2L,1L)
+slots$index <- c(rep(1L,6),2L)
+calendar <- data.frame(round_id=paste0('r',1:6),round_number=1:6)
+attr(calendar,'fixture_windows') <- slots
+attr(calendar,'fixture_calendar') <- list(matches=list(
+  rounds=data.frame(round_id='r6',complete=TRUE),
+  rows=data.frame(round_id='r6',kickoff=slots$begin[c(5,7)],
+    home_id=c('early','late'),away_id=c('early-away','late-away'))))
+dataset <- make_dataset(split_catalog$id)
+early <- dataset$points[dataset$points$player_id==split_catalog$id[1]&dataset$points$round==5,]
+early$round <- 6
+early$points <- 12
+dataset$points <- rbind(dataset$points,early)
+dataset$points <- dataset$points[!(dataset$points$player_id==split_catalog$id[3]&dataset$points$round==4),]
+invisible(restore('get_championship_players',catalog_args,split_catalog,'split-v1',stamp,expired=FALSE))
+reads <- character()
+db_reads <- 0L
+shiny::testServer(function(input,output,session){
+  market_active <- reactiveVal(TRUE)
+  session$userData$score_calendar_windows <- function(context) {
+    stopifnot(identical(context[names(ctx)[names(ctx)!='session_id']],ctx[names(ctx)[names(ctx)!='session_id']]))
+    recent_points_calendar_windows(calendar)
+  }
+  market_source <- recent_player_points_source(session,reactive(auth),reactive('league'),reactive('team'),
+    reactive(market),market_active,required_rounds=function()3L)
+  league_source <- recent_player_points_source(session,reactive(auth),reactive('league'),reactive('team'),
+    reactive(split_catalog),function()!market_active(),required_rounds=function()3L)
+},{
+  settle(session)
+  market_averages <- add_recent_points_average(market,market_source$history(),3)
+  stopifnot(identical(market_averages$recent_points_avg,c(7,5,NA_real_)),
+    market_averages$recent_points_count[3]==2L,db_reads==1L,
+    sum(reads=='get_championship_players')==1L)
+  market_active(FALSE)
+  settle(session)
+  league_averages <- add_recent_points_average(split_catalog,league_source$history(),3)
+  stopifnot(identical(market_averages$recent_points_avg,league_averages$recent_points_avg),
+    identical(market_averages$recent_points_details,league_averages$recent_points_details),
+    is.null(attr(league_source$history(),'catalog_clubs')),db_reads==1L)
+  market_active(TRUE)
+  settle(session)
+  updated <- split_catalog
+  updated$teamId[2] <- 'early-away'
+  restore('get_championship_players',catalog_args,updated,'split-v2',stamp+100,expired=FALSE)
+  version <- fm_worker_resource_revision(account,catalog$resource_key)
+  version(isolate(version())+1L)
+  settle(session)
+  stopifnot(is.na(add_recent_points_average(market,market_source$history(),3)$recent_points_avg[2]),
+    sum(reads=='get_championship_players')==2L,db_reads==1L,
+    !any(reads=='get_player_recent_points'),writes==0L)
+  cat('PASS Market and League Players share saved split averages; a club-only update republishes without another score read\n')
+})

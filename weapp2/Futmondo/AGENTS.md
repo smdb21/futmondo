@@ -51,6 +51,9 @@ Every time a feature is added or materially expanded, compare its actual behavio
 
 ## Verification
 
+Whenever you fix the Market or League Players table, check the same behavior in the other table.
+Apply the fix to both where they share the defect, and verify both tables.
+
 Keep every change as lightweight as possible. Reuse existing results, reads, queues, timers, and UI
 projections. Limit fresh work and redraws to affected data. Compare the expected responsiveness and
 resource cost with the previous path, and measure the affected path when it can materially change
