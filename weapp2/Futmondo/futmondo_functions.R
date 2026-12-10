@@ -3358,6 +3358,43 @@ get_classification_round_catalog <- function(login,championship_id) {
   catalog
 }
 
+# The general ranking publishes the official tiebreak order and a direction.
+# Keep only fields used by the standings, excluding the private envelope.
+classification_general_ranking_rows <- function(answer) {
+  records <- mvp_records(answer$ranking)
+  if (!identical(answer$type, "general") || !length(records) || length(records) > 500L ||
+      !all(vapply(records, is.list, logical(1)))) stop("Invalid overall standings")
+  rows <- dplyr::bind_rows(lapply(records, function(row) {
+    trend <- mvp_text(row$trend)
+    data.frame(team_id = mvp_text(row$id), team_name = mvp_text(row$name),
+      points = fm_number(row$points), rank = fm_number(row$position),
+      trend = if (trend %in% c("top", "flop", "equal")) trend else NA_character_)
+  }))
+  if (any(!nzchar(rows$team_id)) || anyDuplicated(rows$team_id) ||
+      any(!nzchar(rows$team_name)) || any(!is.finite(rows$points)) ||
+      !setequal(rows$rank, seq_len(nrow(rows)))) stop("Invalid overall standings")
+  rows
+}
+
+get_classification_general_ranking <- function(login, championship_id, user_team_id) {
+  context <- resource_context(login, championship_id, user_team_id)
+  get_cached_data(paste0("classification_general_ranking_", championship_id), {
+    payload <- list(header = list(token = login[["token"]], userid = login[["userid"]]),
+      query = list(championshipId = championship_id, userteamId = user_team_id),
+      answer = setNames(list(), character()))
+    response <- futmondo_post("https://api.futmondo.com/1/ranking/general",
+      body = toJSON(payload, auto_unbox = TRUE),
+      httr::add_headers("Content-Type" = "application/json; charset=utf-8"))
+    body <- httr::content(response)
+    if (!is.list(body) || !is.list(body$answer) || isTRUE(body$error) ||
+        (!is.null(body$code) && !identical(body$code, API_CODE_OK))) stop("Overall standings unavailable")
+    rows <- classification_general_ranking_rows(body$answer)
+    attr(rows, "observed_at") <- attr(response, "observed_at") %||% Sys.time()
+    attr(rows, "complete") <- all(!is.na(rows$trend))
+    rows
+  }, context = context)
+}
+
 classification_ranking_not_started <- function(answer) {
   tolower(mvp_text(answer$metadata$status))%in%c("next","future","pending","scheduled","not_started","upcoming")
 }

@@ -18,7 +18,18 @@ const {chooseLanguage} = require('./language_menu.cjs');
    await live.getByText('Total round points · 0',{exact:true}).waitFor();
    await live.getByText('Round in progress',{exact:true}).waitFor();
    assert.equal(await tabs.locator('li.active a').getAttribute('data-value'),'my_team');
-   const counts=async()=>JSON.parse(await page.locator('#fixture_counts').innerText());
+   // Sample after the latest UI action, instead of comparing timer-driven snapshots.
+   let sample = 0;
+   const counts = async () => {
+    const next = ++sample;
+    await page.evaluate(n => Shiny.setInputValue('fixture_counter_sample', n), next);
+    const result = await page.waitForFunction(n => {
+     const counters = JSON.parse(document.querySelector('#fixture_counts').textContent);
+     return counters.sample === n ? counters : null;
+    }, next);
+    const {sample: _, ...counters} = await result.jsonValue();
+    return counters;
+   };
    const before=await counts();
    assert.equal(before.editor,0); // Default viewing must not hydrate the editor.
    const round=async(value)=>page.locator(`#lineup-browse_round input[value="${value}"]`).check();
@@ -55,12 +66,24 @@ const {chooseLanguage} = require('./language_menu.cjs');
    await tabs.locator('a[data-value="general"]').click();
    await page.locator('#classification-round_range_slider').waitFor({state:'attached'});
    await page.waitForFunction(()=>document.querySelector('#classification-round_range_slider').closest('.shiny-input-container').getBoundingClientRect().height>0);
+   const movements = table.locator('.fm-standings-movement');
+   await movements.first().waitFor();
+   assert.deepEqual(await movements.locator('[aria-hidden="true"]').allTextContents(), ['↑1','↓1']);
+   assert.match(await movements.first().getAttribute('title'), /Positions gained since the previous round: 1/);
+   if (width === 390) {
+    const formerTeam = value => page.evaluate(value => Shiny.setInputValue('fixture_former_team', value), value);
+    await formerTeam(true);
+    await page.waitForFunction(() => document.querySelector('.fm-standings-movement [aria-hidden]')?.textContent === '↑');
+    assert.deepEqual(await movements.locator('[aria-hidden="true"]').allTextContents(), ['↑','↓']);
+    await formerTeam(false);
+    await page.waitForFunction(() => document.querySelector('.fm-standings-movement [aria-hidden]')?.textContent === '↑1');
+   }
    const status = page.locator('#classification-classification_status');
    await status.getByText('Position (round 2)', {exact:true}).waitFor({state:'attached'});
    await status.locator('summary').click();
    const noticeText = async () => (await status.innerText()).replace(/\s+/g, ' ');
    for (const expected of [
-     'Partial classification for the selected range of rounds.',
+     'Arrows show movement since the previous round.',
      'Point bonuses include installments credited so far for round 5. Final round bonuses are pending for round 5.',
      'Some bonus totals lack complete historical evidence: Position (round 2)',
      'Bonus totals use saved calculations from 2026-12-06 23:23 UTC',
@@ -68,8 +91,9 @@ const {chooseLanguage} = require('./language_menu.cjs');
    ]) assert.ok((await noticeText()).includes(expected), expected);
    const beforeLanguage = await counts();
    await chooseLanguage(page.locator('.fm-language-control'),'es-ES');
+   assert.match(await movements.last().getAttribute('title'), /Puestos perdidos desde la jornada anterior: 1/);
    for (const expected of [
-     'Clasificación parcial del intervalo de jornadas seleccionado.',
+     'Las flechas indican el cambio desde la jornada anterior.',
      'Las primas por puntos incluyen los pagos parciales ya abonados de la jornada 5. Quedan pendientes las primas definitivas de la jornada 5.',
      'Faltan datos históricos para calcular algunas primas: Posición (jornada 2)',
      'El total de primas se basa en los cálculos guardados del 2026-12-06 23:23 UTC',

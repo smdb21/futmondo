@@ -33,7 +33,7 @@ READ_PATHS = frozenset('''/1/user/information /2/user/activechampionships /2/cha
 /1/market/rosterbids /1/player/summary /1/player/fullprofile /2/player/matches
 /1/locker/pressroom /2/locker/news /5/league/championshipplayers
 /1/league/championshipteams /1/userteam/information /1/userteam/moneymovements
-/1/notification/list /1/notification/unread /1/ranking/round /1/league/rounds
+/1/notification/list /1/notification/unread /1/ranking/round /1/ranking/general /1/league/rounds
 /1/league/getdtconfig /1/championship/information /1/league/information
 /1/league/matches /1/league/players /1/userteam/availables /1/match/list /2/match/fetchmatch /2/league/list /2/league/matches /5/strategy/availables'''.split())
 # Database writes are prepared by the existing factual persistence functions only.
@@ -471,7 +471,8 @@ class Helper:
                         'get_championship_players|get_teams|get_lineup_from_team|get_roster_bids|get_my_market_players|'
                         'get_player_summary|get_player_full_profile|get_player_matches|get_player_card_history|'
                         'get_resolved_league_context|get_classification_round_catalog|get_classification_round_ranking|'
-                        'get_user_team_rounds|get_round_lineup_snapshot|classification_ranking|league_finances_calc|'
+                        'get_classification_general_ranking|get_user_team_rounds|get_round_lineup_snapshot|'
+                        'classification_ranking|league_finances_calc|'
                         'get_notifications|get_notification_unread|information|activechampionships|teams|roster|rounds|'
                         'dreamteam|nightmareteam|roundlineup|lineup|championshipplayers|championshipteams|players|summary|'
                         'fullprofile|matches|pressroom|news|moneymovements|rosterbids|myplayers|getdtconfig|unread|list|database|read|'

@@ -240,7 +240,8 @@ async_adapter_fetch<-function(fn,args=list(),context,owner=context$session_id,is
     if(identical(intent,'display')&&fm_worker_configured())stop('Display reads must use saved database observations')
     route<-tail(strsplit(url,"/",fixed=TRUE)[[1]],1)
     allowed<-c("information","activechampionships","teams","roster","rounds","dreamteam","nightmareteam","roundlineup","lineup","championshipplayers","championshipteams","players","summary","fullprofile","matches","pressroom","news","moneymovements","rosterbids","myplayers","list","unread","getdtconfig")
-    if(!route%in%allowed&&!identical(url,"https://api.futmondo.com/1/ranking/round"))stop("Mutation forbidden in asynchronous read")
+    if (!route %in% allowed && !url %in% c("https://api.futmondo.com/1/ranking/round",
+      "https://api.futmondo.com/1/ranking/general")) stop("Mutation forbidden in asynchronous read")
     dots<-list(...);need(url,"POST",dots$body,c(`Content-Type`="application/json; charset=utf-8"))
   }
   adapter_env$supabase_get<-function(table_name,query_params=list()){
@@ -280,7 +281,7 @@ fm_async_read_retry_allowed <- function(url,method) {
     "dreamteam","nightmareteam","roundlineup","lineup","championshipplayers","championshipteams",
     "players","summary","fullprofile","matches","pressroom","news","moneymovements",
     "rosterbids","myplayers","list","unread","getdtconfig","availables")||
-    identical(url,"https://api.futmondo.com/1/ranking/round")
+    url %in% c("https://api.futmondo.com/1/ranking/round", "https://api.futmondo.com/1/ranking/general")
 }
 fm_async_read_retryable <- function(error) {
   failure<-resource_failure(error)

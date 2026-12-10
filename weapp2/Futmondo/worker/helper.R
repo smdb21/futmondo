@@ -75,6 +75,7 @@ fm_worker_discover<-function(handler,value,context,auth,league_refresh=FALSE,sav
    add(fn,args[intersect(names(args),names(formals(get(fn))))],ctx)
   for(fn in c('get_market_players','get_players_from_team','get_user_team_info','get_financial_snapshot',
               'get_my_market_players','get_roster_bids','get_user_team_rounds','get_user_team_moneymovements','fm_worker_finances'))add(fn,args,ctx)
+  add('get_classification_general_ranking',args,ctx)
   add('get_team_acquisition_capacity',args,ctx,300L)
   add('get_lineup_match_details',list(championship_id=cid),ctx,60L)
   add('get_championship_pressroom',list(championship_id=cid),ctx)

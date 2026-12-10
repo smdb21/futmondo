@@ -152,7 +152,7 @@ period_mark_snapshot <- function(handler, context, value) {
 league_period_sensitive <- function(handler) {
   handler %in% c("get_championship_pressroom", "get_championship_transfer_amounts",
     "get_user_team_moneymovements", "get_user_team_rounds", "get_classification_round_catalog",
-    "get_classification_round_ranking", "get_teams", "get_user_team_info",
+    "get_classification_round_ranking", "get_classification_general_ranking", "get_teams", "get_user_team_info",
     "get_financial_snapshot", "get_acquisition_capacity", "get_team_acquisition_capacity",
     "get_league_standings_history", "get_league_finances_history", "fm_worker_finances",
     "get_rival_finance_saved", "get_rival_finance_seed", "get_rival_team_finance_observation",

@@ -558,6 +558,35 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         chunks=[i for i,x in enumerate(self.store.calls) if x[0]=='worker_chunks']
         publish=[i for i,x in enumerate(self.store.calls) if x[0]=='publish']
         self.assertLess(max(chunks),min(publish))
+    async def test_general_ranking_source_and_saved_replay(self):
+        calls = []
+        def transport(request):
+            calls.append(request.url.path)
+            self.assertEqual(json.loads(request.content), {
+                'header': {'userid': 'fixture', 'token': 'synthetic'},
+                'query': {'championshipId': 'l', 'userteamId': 't'}, 'answer': {}})
+            return httpx.Response(200, json={'answer': {'type': 'general', 'ranking': [
+                {'id': 'r', 'name': 'Rival', 'position': 1, 'points': 20, 'trend': 'top'},
+                {'id': 't', 'name': 'My team', 'position': 2, 'points': 20, 'trend': 'flop'}
+            ], 'me': {'id': 't'}}})
+        self.client._transport = httpx.MockTransport(transport)
+        handler = 'get_classification_general_ranking'
+        d = descriptor(handler, {'championship_id': 'l', 'user_team_id': 't'})
+        d['context'] = dict(d['context'], user_team_id='t')
+        d['resource_key'] = hashlib.sha256(canonical({k: v for k, v in d.items() if k != 'resource_key'}).encode()).hexdigest()
+        job = dict(self.job, descriptor=d, resource_key=d['resource_key'])
+        result = await self.worker.helpers[0].run(d, lambda m: self.worker.exchange(job, 'owner', m))
+        self.assertEqual(result['completeness'], 'complete')
+        await self.worker.publish(job, 'owner', result)
+        # A fresh worker consumes the acknowledged snapshot via the DB read path.
+        restarted = Worker(self.store, self.client, KEY, Path.cwd())
+        saved = await restarted.exchange(job, 'restart', {'type': 'resource', 'descriptor': d})
+        self.assertEqual([calls, plain(saved['value'])], [['/1/ranking/general'], [
+            {'team_id': 'r', 'team_name': 'Rival', 'points': 20, 'rank': 1, 'trend': 'top'},
+            {'team_id': 't', 'team_name': 'My team', 'points': 20, 'rank': 2, 'trend': 'flop'}
+        ]])
+        self.assertEqual(saved['observed_at'], result['observed_at'])
+
     async def test_expired_history_snapshot_reuses_only_acknowledged_fact_hashes(self):
         paths = []
         news = dict(_id='tx-one', created='2026-11-01T12:00:00Z', price=120,

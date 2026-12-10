@@ -163,6 +163,61 @@ classification_round_order <- function(numbers, rounds, by_latest_fixture=TRUE) 
   numbers[order(starts, numbers, decreasing = TRUE, na.last = TRUE)]
 }
 
+# Reconstruct the pre-round totals only if published history covers every
+# current participant and reconciles to the same official overall snapshot.
+classification_position_change <- function(standings, history, rounds, first_round = 1) {
+  unknown <- rep(NA_real_, nrow(standings))
+  observed <- classification_available_rounds(list(rounds = rounds), history, whole_rounds = FALSE)
+  published <- observed[observed == floor(observed)]
+  if (length(published) < 2L || published[1L] != first_round || any(diff(published) != 1) ||
+      anyDuplicated(rounds$round_number)) return(unknown)
+  latest <- tail(published, 1L)
+  previous <- head(published, -1L)
+  subrounds <- observed[observed != floor(observed)]
+  if (!all(previous %in% rounds$round_number[rounds$is_finished %in% TRUE]) ||
+      any(!floor(subrounds) %in% previous) ||
+      any(subrounds %in% classification_unsettled_numbers(rounds)) ||
+      classification_round_order(observed, rounds)[1L] != latest) return(unknown)
+  if (all(c("first_kickoff", "latest_fixture_at") %in% names(rounds))) {
+    starts <- as.numeric(fm_time(rounds$first_kickoff[match(latest, rounds$round_number)]))
+    previous_fixtures <- rounds$latest_fixture_at[match(previous, rounds$round_number)]
+    if (any(previous_fixtures >= starts, na.rm = TRUE)) return(unknown)
+  }
+
+  team <- match(history$team_id, standings$team_id)
+  round <- match(history$round, published)
+  rows <- !is.na(team) & !is.na(round)
+  index <- cbind(team[rows], round[rows])
+  if (nrow(index) != nrow(standings) * length(published) ||
+      anyDuplicated(as.data.frame(index)) || any(!is.finite(history$points[rows]))) return(unknown)
+  scores <- matrix(NA_real_, nrow(standings), length(published))
+  scores[index] <- history$points[rows]
+  if (any(abs(rowSums(scores) - standings$points) > 1e-8)) return(unknown)
+
+  previous_points <- rowSums(scores[, -length(published), drop = FALSE])
+  change <- rank(-previous_points, ties.method = "min") - standings$rank
+  tied <- duplicated(previous_points) | duplicated(previous_points, fromLast = TRUE)
+  expected <- c(flop = -1, equal = 0, top = 1)[standings$trend]
+  change[tied | is.na(expected) | sign(change) != expected] <- NA_real_
+  change
+}
+
+classification_rank_cell <- function(rank, trend, change) {
+  if (is.na(trend)) return(rank)
+  key <- switch(trend, top = "standings.movement_up", flop = "standings.movement_down",
+    equal = "standings.movement_equal")
+  glyph <- switch(trend, top = "↑", flop = "↓", equal = "–")
+  has_count <- trend != "equal" && is.finite(change)
+  args <- if (has_count) list(count = abs(change)) else list()
+  if (has_count) key <- paste0(key, "_count")
+  tags$span(class = "fm-standings-rank", rank,
+    tags$span(class = paste0("fm-standings-movement fm-standings-movement-", trend),
+      title = fm_message_text(key, args), `data-fm-title` = key,
+      `data-fm-args` = if (has_count) as.character(jsonlite::toJSON(args, auto_unbox = TRUE)),
+      tags$span(`aria-hidden` = "true", paste0(glyph, if (has_count) abs(change))),
+      tags$span(class = "sr-only", do.call(fm_msg, c(list(key), args)))))
+}
+
 classification_merge_ranking <- function(history, ranking, teams) {
   if (is.null(ranking) || !is.data.frame(ranking$rows) || !nrow(ranking$rows)) {
     return(history)
@@ -702,28 +757,47 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         partial_view_RV() && (!length(numbers) || length(window) != 2L ||
         (window[1] <= min(numbers) && window[2] >= max(numbers)))
     })
-    standings_RV <- reactive({
-      req(is_module_active() == TRUE)
-      rows <- filtered_rows_RV()
-      if (general_selection_RV()) {
-        teams <- teams_RV()
-        # Live-only rows cannot stand in for official cumulative standings.
-        if (!nrow(teams) || !"points" %in% names(teams)) {
-          return(data.frame())
+    bind_factual_reads("get_classification_general_ranking", session, login_token, championship_id,
+      user_team_id, is_active = function() isTRUE(is_module_active()) && general_selection_RV(),
+      refresh_trigger = refresh_trigger)
+    general_ranking_state_RV <- reactive({
+      req(general_selection_RV(), user_team_id())
+      classification_read_state(function() get_classification_general_ranking(
+        login_token(), championship_id(), user_team_id()))
+    })
+    general_rows_RV <- reactive({
+      rows <- general_ranking_state_RV()$data
+      if (is.data.frame(rows) && nrow(rows)) {
+        period <- league_play_period(championship_id())
+        history <- round_rows_RV()
+        rounds <- rounds_RV()
+        rows$position_change <- classification_position_change(rows, history, rounds,
+          first_round = period$first_round %||% 1)
+        if (any(is.finite(rows$position_change) & rows$position_change != 0)) {
+          previous <- max(classification_available_rounds(catalog_RV(), history)) - 1
+          round_id <- mvp_text(rounds$round_id[match(previous, rounds$round_number)])
+          baseline <- if (nzchar(round_id)) classification_read_state(function() {
+            get_classification_round_ranking(login_token(), championship_id(), user_team_id(), round_id, previous)
+          })$data
+          prior <- history[history$round == previous, , drop = FALSE]
+          recorded <- baseline$rows
+          if (!is.data.frame(recorded) || !setequal(rows$team_id, recorded$team_id) ||
+              !isTRUE(all(recorded$points == prior$points[match(recorded$team_id, prior$team_id)]))) {
+            rows$position_change[] <- NA_real_
+          }
         }
-        # The official cumulative source remains authoritative when historical
-        # team-round lists omit whole rounds; never label a partial sum General.
-        if ("points" %in% names(teams)) {
-          rows <- data.frame(
-            team_id = as.character(teams$teamid), team_name = teams$teamname,
-            points = suppressWarnings(as.numeric(teams$points)),
-            rank = rank(-suppressWarnings(as.numeric(teams$points)), ties.method = "min", na.last = "keep")
-          )
-        }
-      }
-      if (!nrow(rows)) {
         return(rows)
       }
+      teams <- teams_RV()
+      if (!nrow(teams) || !"points" %in% names(teams)) return(data.frame())
+      points <- suppressWarnings(as.numeric(teams$points))
+      data.frame(team_id = as.character(teams$teamid), team_name = teams$teamname,
+        points = points, rank = rank(-points, ties.method = "min", na.last = "keep"))
+    })
+    standings_RV <- reactive({
+      req(is_module_active() == TRUE)
+      rows <- if (general_selection_RV()) general_rows_RV() else filtered_rows_RV()
+      if (!nrow(rows)) return(rows)
       rows <- classification_bonus_table(rows, round_rows_RV(), finance_data_RV(), round_window_RV(), single_round_RV(), round_numbers_RV(), rounds_RV())
       classification_remaining_table(rows, round_rows_RV(), single_round_RV(), rounds_RV())
     })
@@ -759,9 +833,10 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       teams <- teams_state_RV()
       history <- historical_state_RV()
       failures <- Filter(Negate(is.null), c(list(catalog$error, ranking$error, finances_state_RV()$error), history$errors))
+      general <- if (general_selection_RV()) general_ranking_state_RV()
       rows <- standings_RV()
       if (!nrow(rows)) {
-        return(fm_info(empty_standings_message_RV(), error = length(failures) > 0L))
+        return(fm_info(empty_standings_message_RV(), error = length(failures) > 0L || !is.null(general$error)))
       }
       stale <- isTRUE(ranking$stale)
       finances <- finance_data_RV()
@@ -770,9 +845,14 @@ classification_Server <- function(id, is_module_active, login_token, championshi
       fm_info(
         p(if (single_round_RV() != "all") {
           fm_msg("standings.round_lineup_hint")
-        } else {
+        } else if (is.null(general)) {
           fm_msg("standings.partial_range")
+        } else {
+          fm_msg("standings.movement_hint")
         }),
+        if (isTRUE(general$loading)) p(fm_msg("standings.movement_loading")),
+        if (is.null(general$data) && !is.null(general$error)) p(fm_msg("standings.movement_pending")),
+        if (identical(attr(general$data, "fetch_status"), "stale")) p(fm_msg("standings.movement_saved")),
         if (partial_view_RV() && length(attr(rows, "bonus_pending_rounds"))) {
           pending <- attr(rows, "bonus_pending_rounds")
           credited <- attr(rows, "bonus_credited_rounds")
@@ -1031,6 +1111,8 @@ classification_Server <- function(id, is_module_active, login_token, championshi
         NULL
       }
       remaining <- rows$players_left
+      trend <- rows$trend
+      movement <- rows$position_change
       rows <- rows[, intersect(c("rank", "team_name", "points", "rounds", "points_bonus", "mvp_bonus", "best_xi_bonus", "position_bonus"), names(rows)), drop = FALSE]
       fm_reactable(rows,
         compact = TRUE, striped = TRUE, highlight = single_round_RV() != "all", onClick = click, defaultSorted = "rank", defaultColDef = colDef(na = "Unavailable", sortNALast = TRUE, vAlign = "center", headerVAlign = "center"),
@@ -1046,7 +1128,10 @@ classification_Server <- function(id, is_module_active, login_token, championshi
             list(rounds = colDef(show = FALSE))
           },
           list(
-            rank = colDef(name = "Rank", minWidth = 65, na = "-"), team_name = colDef(name = "Team", minWidth = 150, cell = function(value, index) {
+            rank = colDef(name = "Rank", minWidth = if (is.null(trend)) 65 else 78, na = "-",
+              cell = if (!is.null(trend)) function(value, index) {
+                classification_rank_cell(value, trend[index], movement[index])
+              }), team_name = colDef(name = "Team", minWidth = 150, cell = function(value, index) {
               if (single_round_RV() == "all") {
                 return(value)
               }

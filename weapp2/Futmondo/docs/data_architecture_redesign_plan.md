@@ -3275,3 +3275,8 @@ The login readiness read now uses the interactive transport slot and existing bo
 ## Market player averages during split rounds (2026-12-10)
 
 Implemented and verified offline. Market and League Players use the same club fixture window. Market rows without a club ID use the persisted championship catalog by player ID. [Table contract](players_table_module.md) · [Verification](data_review_results.md#market-player-averages-during-split-rounds-2026-12-10)
+
+## Overall rank movement · 2026-12-10
+
+- [x] Implement source-backed Overall direction arrows and verified position counts with durable worker replay. [Source contract and comparison rules](classification_module.md#overall-rank-movement--2026-12-10)
+- [ ] Verify the first live worker publication and the numbers against a league’s current and previous standings after deployment.

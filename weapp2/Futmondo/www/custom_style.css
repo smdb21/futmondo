@@ -41,6 +41,10 @@
 .fm-team-trend-counts > div { display: flex; align-items: center; gap: 6px; }
 .fm-team-trend-up { color: var(--fm-text); }
 .fm-team-trend-down { color: var(--fm-danger); }
+.fm-standings-rank { display: inline-flex; align-items: baseline; gap: .4em; white-space: nowrap; }
+.fm-standings-movement { font-weight: 600; color: var(--fm-muted); }
+.fm-standings-movement-top { color: var(--fm-text); }
+.fm-standings-movement-flop { color: var(--fm-danger); }
 
 /* System monospace typography; no external font request. */
 .round-countdown-bar { position: sticky; top: 0; z-index: 1025; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 0 0 12px; padding: 9px 14px; border: 1px solid var(--fm-border); border-radius: 3px; background: var(--fm-bg); color: var(--fm-text); font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }

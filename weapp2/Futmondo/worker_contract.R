@@ -96,7 +96,7 @@ fm_worker_descriptor <- function(handler,args,context) {
 }
 fm_worker_interval <- function(handler){
   if(grepl('capacity',handler))15L else if(grepl('full_profile|matches',handler))21600L else if(grepl('summary|card_history|recent_points',handler))300L else
-    if(grepl('catalog|championship_players|finished_rounds|real_clubs|active_championship',handler))300L else 60L
+    if(grepl('catalog|championship_players|finished_rounds|real_clubs|active_championship|classification_general_ranking',handler))300L else 60L
 }
 
 # Read urgency is separate from source validity and explicit Refresh.
