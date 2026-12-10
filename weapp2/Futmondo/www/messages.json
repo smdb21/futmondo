@@ -4874,6 +4874,14 @@
     "en": "Starting cash (subtract)",
     "es-ES": "Saldo inicial (se resta)"
   },
+  "rivals.investment_spent": {
+    "en": "Spent: {amount}",
+    "es-ES": "Compras: {amount}"
+  },
+  "rivals.investment_sales": {
+    "en": "Sales: {amount}",
+    "es-ES": "Ventas: {amount}"
+  },
   "rivals.sales": {
     "en": "Completed sales",
     "es-ES": "Ventas completadas"

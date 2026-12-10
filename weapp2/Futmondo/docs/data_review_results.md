@@ -7691,3 +7691,16 @@ The ordinary calendar incurs no additional request. An unresolved split uses one
 The December 8 read-only snapshot contains ten dated J23 fixtures split between December and February. In the scoped score and club comparison, the league-wide J14/J23/J15 window covered 104 players, all at early clubs. Applying J13/J14/J15 to later clubs added 424 complete averages. Yuri's 4, 7 and 4 average 5.0. Vargas's 5, 11 and 19 average 11.7. These figures precede the user's filters and subsequent production writes.
 
 The recent-average regression replays both scores and covers home and away clubs, reopening, signed scores and missing observations. Hover and derived-metric suites passed. The offline Shiny lifecycle passed 14 checks and rendered ten tabs. The legacy async acquisition suite rejected its synthetic summary with a schema error at its third check, identically with the original and changed Players modules. The calculation reuses the existing durable calendar and score matrix, with no extra API or database requests, timers or changes to the mobile renderer. Three local runs on 500 synthetic players averaged 47 ms for the league window and 58 ms for club windows, filling 250 and 500 averages respectively. Hosted rendering was not exercised.
+
+## Squad investment subtitle localization (2026-12-10)
+
+Offline Chromium displayed the purchase and sale totals in Spanish at 360 and
+1440 px and reformatted both in English after switching languages. The Spanish
+subtitle fit within the card at both widths. The shared catalogue check passed
+for 1,737 bilingual messages. The offline Shiny lifecycle passed 14 checks
+and rendered 10 tabs. Hosted rendering was outside these checks.
+
+The two messages reuse the existing finance totals and browser language
+preference. They introduce no API or database operations, cache changes,
+blocking work, timers, or Shiny redraws on language changes. The render does
+constant work for two short localized values within the existing mobile layout.

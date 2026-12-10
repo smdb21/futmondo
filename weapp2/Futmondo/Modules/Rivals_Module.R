@@ -1010,7 +1010,6 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
       metric_details<-function(metric)rivals_calculation_details(summary,ledger,metric)
       cash <- fm_msg("number.value", value = fm_money_arg(summary$cash))
       money_out_fmt <- fm_msg("number.value", value = fm_money_arg(money_out))
-      money_in_fmt <- fm_msg("number.value", value = fm_money_arg(money_in))
       val_sum <- fm_msg("number.value", value = fm_money_arg(squad_val))
       profit_fmt <- fm_msg("number.value", value = fm_money_arg(trading_profit))
       wealth_fmt <- fm_msg("number.value", value = fm_money_arg(summary$wealth_gained))
@@ -1062,9 +1061,11 @@ rivals_Server <- function(id, is_module_active, login_token, championship_id, us
                    div(style = "text-align: center; padding: 10px;",
                        h3(style = "font-weight: 700; color: var(--fm-warning); margin: 0; font-size: 20px;", money_out_fmt),
                        p(style = "color: var(--fm-muted); font-size: 11px; text-transform: uppercase; margin-top: 5px;",
-                         tags$span(style = "color: var(--fm-danger); font-weight: 600;", paste0("Spent: ", money_out_fmt)),
-                         tags$span(style = "color: var(--fm-muted);", " . "),
-                         tags$span(style = "color: var(--fm-text); font-weight: 600;", paste0("Sales: ", money_in_fmt)))
+                         tags$span(style = "color: var(--fm-danger); font-weight: 600;",
+                           fm_msg("rivals.investment_spent", amount = fm_money_arg(money_out))),
+                         tags$span(style = "color: var(--fm-muted);", " · "),
+                         tags$span(style = "color: var(--fm-text); font-weight: 600;",
+                           fm_msg("rivals.investment_sales", amount = fm_money_arg(money_in))))
                        )
                  )
           ),

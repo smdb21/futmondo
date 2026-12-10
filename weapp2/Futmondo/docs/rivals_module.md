@@ -109,32 +109,19 @@ The module renders four summary boxes in a fluid row:
 |-------------------|-----------------|----------------------------|
 | Standings Position| `info$position` | `get_user_team_info()`     |
 | Money Left (Budget)| `budget` from `league_finances_RV()$team_finances` | Pressroom-driven `budget` column from `calculate_league_finances()`, which overrides the default `300000000 - total_spent` calculation. This ensures the summary box matches the main standings table and plot. |
-| Squad Investment  | `total_spent` (roster) / `money_out` (transactions) | Computed from roster `buyPrice` and transaction movements |
+| Squad Investment | `summary$purchases` and `summary$sales` | Purchases and sales from the selected team's shared finance row. |
 | Trading profit | `summary$trading_profit` | Completed shared-ledger sale/purchase cycles, less related fees; unresolved sold costs remain unavailable. |
 | Squad valuation | `summary$squad_value` | Observed directory valuation, with existing shared-finance/information fallback. |
 | Overall wealth gained | `summary$wealth_gained` | Reconstructed cash plus observed squad value minus starting cash; estimated where source/reward assumptions remain. |
 
-#### Squad Investment Card -- Money Out / Money In Calculation
+#### Squad Investment card
 
-The "Squad Investment" card displays the total money spent on squad acquisitions as the main metric, with a styled subtitle breaking down Money Out (purchases) and Money In (sales).
-
-**Calculation logic:**
-
-1. Fetch transaction movements via `rival_moneymovements_raw_RV()` wrapped in `tryCatch()` (returns `NULL` on error).
-2. If `tx_raw` is available and has rows:
-   - **Money Out**: Sum of `abs(money)` where `money < 0` or `type == "buy"`.
-   - **Money In**: Sum of `money` where `type == "sell"` or (`money > 0` and `type != "budget"`).
-3. If `tx_raw` is `NULL` or empty (fallback mode):
-   - **Money Out**: Falls back to `total_spent` (sum of `buyPrice` from the roster).
-   - **Money In**: `0`.
-
-The subtitle renders as a styled HTML snippet:
-
-```html
-<span style="color: #ef4444; font-weight: 600;">Out: EUR X</span>
-<span style="color: #94a3b8;">&bull;</span>
-<span style="color: #10b981; font-weight: 600;">In: EUR Y</span>
-```
+The headline shows total purchases. The subtitle shows purchases and sales, using
+the selected team's `total_spent` and `total_sales` from the shared finance
+row through `rivals_summary_values()`. Each subtitle item passes a numeric
+money argument to the shared message catalogue so the label and currency update
+together when switching between English and Spanish. Missing totals use the
+catalogue's unavailable label.
 
 ### League Buying Power Chart -- Mode Selector and Date Slider
 
@@ -204,14 +191,10 @@ When a rival team is selected, the "Historial de Transacciones y Finanzas" tab p
 
 ### 4.0 Money Out / Money In Volume Metrics and Budget Sync
 
-The same transaction data fetched by `rival_moneymovements_raw_RV()` feeds into the "Squad Investment" summary card (outside the tab, in the financial overview). The calculation mirrors the logic used in the Period Summary Cards but operates on the **unfiltered** raw dataset:
-
-- **Money Out (Spent)**: Sum of `abs(money)` for rows where `money < 0` or `type == "buy"`.
-- **Money In (Sold)**: Sum of `money` for rows where `type == "sell"` or (`money > 0` and `type != "budget"`).
-
-When the API returns no data, Money Out falls back to `total_spent` (sum of `buyPrice` from the roster) and Money In defaults to `0`.
-
-**Budget sync**: The "Money Left (Budget)" card now reads the `budget` column directly from `league_finances_RV()$team_finances` for the selected rival (via `rival_row$budget`). This value is computed by `calculate_league_finances()` using pressroom-driven purchase/sale data, ensuring the summary box matches the main standings table and the buying power plot. If the `budget` column is absent, non-numeric, or NA, the card falls back to the default `300000000 - total_spent` calculation.
+The [Squad Investment card](#squad-investment-card) uses league-wide finance
+data for the selected team. The transaction history's date or player filters
+apply only to the history view. The available balance card reads
+`estimated_cash` from the same team finance row.
 
 ### 4.1 Data Fetching
 

@@ -22,6 +22,12 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await page.locator('#rivals-league_finances_table').getByRole('button', {name:'Alpha'}).click();
       await page.getByText('Historial de operaciones y finanzas', {exact:true}).waitFor();
       await page.getByText('Equipo actual', {exact:true}).waitFor();
+      const investment = page.locator('.rivals-summary-grid .box').filter({
+        has: page.locator('[data-fm-msg="ui.squad_investment"]')
+      });
+      await investment.getByText('Compras: 50.000.136 €', {exact:true}).waitFor();
+      await investment.getByText('Ventas: 40.000.000 €', {exact:true}).waitFor();
+      assert.ok(await investment.evaluate(card => card.scrollWidth <= card.clientWidth + 2));
       const table = page.locator('#rivals-rival_transactions_table');
       const size = table.getByRole('combobox', {name:'Filas por página'});
       await size.waitFor();
@@ -34,6 +40,8 @@ const {chromium} = require(process.env.FUTMONDO_PLAYWRIGHT || 'playwright');
       await table.getByText(/^Filas 16–/).waitFor();
       const nextPage = await info.textContent();
       await chooseLanguage(control, 'en');
+      await investment.getByText('Spent: €50,000,136', {exact:true}).waitFor();
+      await investment.getByText('Sales: €40,000,000', {exact:true}).waitFor();
       await table.getByText(/^16–\d+ of \d+ rows$/).waitFor();
       assert.equal(await wrapper(), 'Show [15]');
       await chooseLanguage(control, 'es-ES');

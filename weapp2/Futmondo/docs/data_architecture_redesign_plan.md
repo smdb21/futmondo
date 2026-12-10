@@ -3262,3 +3262,7 @@ Implemented and replayed locally. The factual worker restores the numbered round
 ## Players table averages during split rounds (2026-12-09)
 
 Implemented and checked locally against the December 8 cutover snapshot. Recent averages use the saved fixture group for each identified club. See the Players table module and the corresponding data review for coverage.
+
+## Squad investment subtitle localization (2026-12-10)
+
+- [x] Render purchases and sales using the shared bilingual currency messages. [Rivals summary](rivals_module.md#squad-investment-card)
