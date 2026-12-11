@@ -29,6 +29,8 @@ fixture_official <- list(strategy = '4-4-2',
   starters = c('p17', 'p18', 'p9', 'p10', 'p11', 'p12', 'p3', 'p4', 'p5', 'p6', 'p1'),
   bench = c('p7', 'p13', 'p14', 'p19'), captain = 'p18')
 fixture_initial <- fixture_official
+language_fixture <- identical(Sys.getenv('FUTMONDO_EDITOR_LANGUAGE_FIXTURE'), 'true')
+if (language_fixture) fixture_initial$starters[1:2] <- c('former-player-one', 'former-player-two')
 fixture_reads <- fixture_submissions <- fixture_db_reads <- fixture_db_writes <- 0L
 fixture_current_wire <- NULL
 fixture_wire <- function(draft) {
@@ -124,6 +126,7 @@ if (scheduled_fixture) {
 
 ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$style(shiny::HTML(fm_theme_css())),
   shiny::includeCSS('www/custom_style.css')),
+  if(language_fixture)shiny::tagList(fm_language_assets(),fm_language_selector()),
   shiny::textOutput('fixture_counts'),
   if(scheduled_fixture)shiny::tabsetPanel(shiny::tabPanel('Home'),shiny::tabPanel('Lineup',
     fm_info_page_UI('Lineup',lineup_UI('lineup'))))else lineup_UI('lineup'))
@@ -138,6 +141,7 @@ server <- function(input, output, session) {
     shiny::reactive(c(userid = 'fixture-account', token = 'fixture-token')),
     shiny::reactive('fixture-league'), shiny::reactive('fixture-team'),
     shiny::reactive(fixture_rounds), history_refresh_trigger = shiny::reactive(0L),
+    coach_source = if(language_fixture)list(key=function()NULL,status=function()'Coach already hired'),
     clause_transfers_source = function()list(status='ok',records=fixture_arrivals,outgoing_status='ok',outgoing_records=outgoing_clause_empty()))
   output$fixture_counts <- shiny::renderText({
     shiny::invalidateLater(100, session)

@@ -6252,5 +6252,185 @@
   "ledger.player_sale": {
     "en": "Player sale",
     "es-ES": "Venta de jugador"
+  },
+  "lineup.coach_check": {
+    "en": "Coach check:",
+    "es-ES": "Comprobación del entrenador:"
+  },
+  "lineup.coach_preference_check": {
+    "en": "Checking preference…",
+    "es-ES": "Comprobando la preferencia…"
+  },
+  "lineup.coach_confirming": {
+    "en": "Confirming coach…",
+    "es-ES": "Confirmando la contratación del entrenador…"
+  },
+  "lineup.coach_hiring": {
+    "en": "Hiring coach…",
+    "es-ES": "Contratando al entrenador…"
+  },
+  "lineup.coach_hired": {
+    "en": "Coach hired",
+    "es-ES": "Entrenador contratado"
+  },
+  "lineup.coach_already_hired": {
+    "en": "Coach already hired",
+    "es-ES": "El entrenador ya está contratado"
+  },
+  "lineup.coach_unconfirmed": {
+    "en": "Hire could not be confirmed. Check in LigaRadar; no automatic retry.",
+    "es-ES": "No se ha podido confirmar la contratación. Compruébala en LigaRadar. No se volverá a intentar automáticamente."
+  },
+  "lineup.coach_disabled": {
+    "en": "Disabled",
+    "es-ES": "Desactivado"
+  },
+  "lineup.coach_sign_in": {
+    "en": "Sign in to check coach",
+    "es-ES": "Inicia sesión para comprobar el estado del entrenador"
+  },
+  "lineup.coach_login_league": {
+    "en": "Coach check runs for the league selected at login",
+    "es-ES": "El estado del entrenador se comprueba en la liga seleccionada al iniciar sesión"
+  },
+  "lineup.coach_unsupported": {
+    "en": "Coach mode is unsupported",
+    "es-ES": "El modo de entrenador de esta liga no es compatible"
+  },
+  "lineup.coach_unavailable": {
+    "en": "Coach status unavailable: the team response has no fresh, verified coach status. No hire sent.",
+    "es-ES": "No se ha podido verificar el estado actual del entrenador con los datos del equipo. No se ha enviado ninguna solicitud de contratación."
+  },
+  "lineup.coach_recent_check": {
+    "en": "Coach action already checked recently. Verify in LigaRadar.",
+    "es-ES": "La contratación del entrenador ya se ha comprobado recientemente. Verifícala en LigaRadar."
+  },
+  "lineup.coach_preference_unreadable": {
+    "en": "Saved preference could not be read. Automatic hiring is disabled for this login.",
+    "es-ES": "No se ha podido leer la preferencia guardada. La contratación automática está desactivada en esta sesión."
+  },
+  "lineup.coach_preference_unsaved": {
+    "en": "Your choice applies to this login, but this browser could not remember it.",
+    "es-ES": "Tu elección se aplica a esta sesión, pero el navegador no ha podido guardarla."
+  },
+  "lineup.next_round_deadline": {
+    "en": "Next scheduled round {round} · Lineup deadline {time}",
+    "es-ES": "Próxima jornada programada: {round} · Cierre de alineaciones: {time}"
+  },
+  "lineup.reopened_round_deadline": {
+    "en": "Reopened round {round} · Lineup deadline {time}",
+    "es-ES": "Jornada reabierta: {round} · Cierre de alineaciones: {time}"
+  },
+  "lineup.draft_kickoff": {
+    "en": "Draft for round {round} · First scheduled kickoff {time}",
+    "es-ES": "Borrador para la jornada {round} · Inicio del primer partido: {time}"
+  },
+  "lineup.xi_points": {
+    "en": "Expected XI points · {points}",
+    "es-ES": "Puntos estimados del once · {points}"
+  },
+  "lineup.xi_empty_one": {
+    "en": "(1 empty slot × −5)",
+    "es-ES": "(1 puesto vacío × −5)"
+  },
+  "lineup.xi_empty_many": {
+    "en": "({count} empty × −5)",
+    "es-ES": "({count} puestos vacíos × −5)"
+  },
+  "lineup.xi_missing_one": {
+    "en": "Expected XI points unavailable · missing average for 1 starter",
+    "es-ES": "Puntos estimados del once no disponibles · falta la media de 1 titular"
+  },
+  "lineup.xi_missing_many": {
+    "en": "Expected XI points unavailable · missing average for {count} starters",
+    "es-ES": "Puntos estimados del once no disponibles · falta la media de {count} titulares"
+  },
+  "lineup.formation_unavailable": {
+    "en": "Formation is not currently available",
+    "es-ES": "La formación no está disponible en este momento"
+  },
+  "lineup.select_eleven": {
+    "en": "Select all eleven starters",
+    "es-ES": "Selecciona a los once titulares"
+  },
+  "lineup.duplicate_player": {
+    "en": "A player occupies more than one place",
+    "es-ES": "Un jugador ocupa más de un puesto"
+  },
+  "lineup.player_not_in_squad": {
+    "en": "A selected player is no longer in your squad",
+    "es-ES": "Uno de los jugadores seleccionados ya no está en tu plantilla"
+  },
+  "lineup.ineligible_position": {
+    "en": "A player is assigned to an ineligible position",
+    "es-ES": "Hay un jugador en una posición en la que no puede jugar"
+  },
+  "lineup.substitutes_disabled": {
+    "en": "Substitutes are disabled in this league",
+    "es-ES": "Los suplentes están desactivados en esta liga"
+  },
+  "lineup.select_captain": {
+    "en": "Select a captain from the starting XI",
+    "es-ES": "Elige al capitán entre los once titulares"
+  },
+  "lineup.keep_opening_xi": {
+    "en": "This league keeps the XI saved at the first kickoff.",
+    "es-ES": "Esta liga conserva el once guardado al inicio del primer partido."
+  },
+  "lineup.await_postponed_edits": {
+    "en": "Waiting for confirmation that this league allows postponed-match edits.",
+    "es-ES": "A la espera de confirmar si la liga permite cambios en partidos aplazados."
+  },
+  "lineup.keep_opening_formation": {
+    "en": "Keep the formation saved at the start of this round.",
+    "es-ES": "Mantén la formación guardada al inicio de esta jornada."
+  },
+  "lineup.captain_locked": {
+    "en": "A replacement captain cannot be assigned during a reopened round.",
+    "es-ES": "No se puede designar un nuevo capitán durante una jornada reabierta."
+  },
+  "lineup.refill_unavailable": {
+    "en": "Futmondo cannot refill an empty XI during this reopening.",
+    "es-ES": "Futmondo no permite completar un once vacío durante esta reapertura."
+  },
+  "lineup.departure_unverified": {
+    "en": "Departure eligibility is not verified.",
+    "es-ES": "Aún no se han podido verificar las salidas de jugadores."
+  },
+  "lineup.departure_await_details": {
+    "en": "Waiting for the current clause departure details.",
+    "es-ES": "A la espera de los datos actualizados sobre las salidas por cláusula."
+  },
+  "lineup.departure_await_short": {
+    "en": "Waiting for clause departure details.",
+    "es-ES": "A la espera de los datos sobre las salidas por cláusula."
+  },
+  "lineup.replace_departing_player": {
+    "en": "A selected player leaves by the next round start; replace them before saving",
+    "es-ES": "Un jugador seleccionado sale de tu plantilla antes del inicio de la próxima jornada. Sustitúyelo antes de guardar."
+  },
+  "lineup.await_editable_round": {
+    "en": "Saving opens when Futmondo confirms the editable round and deadline.",
+    "es-ES": "Podrás guardar cuando Futmondo confirme qué jornada puede editarse y el plazo."
+  },
+  "lineup.automatic_save_unavailable": {
+    "en": "Automatic saves are unavailable on this deployment.",
+    "es-ES": "El guardado automático no está disponible en esta instancia."
+  },
+  "lineup.editor_loading": {
+    "en": "Lineup is loading",
+    "es-ES": "Cargando la alineación"
+  },
+  "lineup.locked_formation_option": {
+    "en": "{formation} (locked)",
+    "es-ES": "{formation} (bloqueada)"
+  },
+  "lineup.empty_position": {
+    "en": "Empty position",
+    "es-ES": "Puesto vacío"
+  },
+  "lineup.bench_slot": {
+    "en": "Bench {slot}",
+    "es-ES": "Suplente {slot}"
   }
 }

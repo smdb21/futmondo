@@ -75,13 +75,13 @@ shiny::testServer(lineup_Server,args=args,{
 reset()
 shiny::testServer(lineup_Server,args=args,{
  settle(session)
- stopifnot(grepl('−5',output$expected_points,fixed=TRUE),grepl('-55',output$expected_points,fixed=TRUE))
+ stopifnot(grepl('−5',output$expected_points$html,fixed=TRUE),grepl('-55',output$expected_points$html,fixed=TRUE))
  value<-draft();value$starters[11]<-'p1';value$bench[1]<-'p20';edit(value)
  points<-full_history;points$points[points$player_id=='p1']<- -3
  history_data(points);settle(session)
- stopifnot(grepl('-53',output$expected_points,fixed=TRUE))
+ stopifnot(grepl('-53',output$expected_points$html,fixed=TRUE))
  history_data(points[points$player_id!='p1',]);settle(session)
- stopifnot(grepl('missing average for 1 starter',output$expected_points,fixed=TRUE),state$reads==1L,state$submits==0L)
+ stopifnot(grepl('missing average for 1 starter',output$expected_points$html,fixed=TRUE),state$reads==1L,state$submits==0L)
  cat('PASS empty slots, signed averages, missing starter history and bench exclusion in manual XI total\n')
 })
 reset()

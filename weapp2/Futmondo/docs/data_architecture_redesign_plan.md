@@ -3289,3 +3289,7 @@ Implemented and verified offline. Market and League Players use the same club fi
 
 - [x] Map the league formation flag into the selector and explicit lineup preflight. Verify worker replay and cross-session database reuse offline. [Source contract](lineup_module.md#league-wide-formation-unlocks-2026-12-11) · [Verification](data_review_results.md#league-wide-formation-unlocks-2026-12-11)
 - [ ] Confirm the editable formation selector for the affected league in the hosted app after deployment.
+
+## Lineup editor language · 2026-12-11
+
+Localized the editor feedback reported on the Spanish screen and verified client-side language switching in the offline browser. [Editor behavior](lineup_module.md#lineup-editor-language--2026-12-11) · [Verification](data_review_results.md#lineup-editor-language--2026-12-11)
