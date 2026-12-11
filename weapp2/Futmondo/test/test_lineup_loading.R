@@ -15,7 +15,7 @@ answers<-list(
   players=list(list(id='p1',position=10,buyPrice=100,role='portero')),
   bench=list(enabled=TRUE,players=list())),
  roster=list(list(id='p1',name='Keeper',points=0,role='portero',team='Fixture Club',buyPrice=100,value=200)),
- information=list(configuration=list(cpt=FALSE),season='fixture-season'),
+ information=list(configuration=list(cpt=FALSE,aes=TRUE),season='fixture-season'),
  availables=strategies)
 # A new session knows its active season/scoring context independently. Unknown
 # context must not hydrate arbitrary known-context snapshots (covered separately).
@@ -55,16 +55,22 @@ shiny::testServer(lineup_Server,args=args,{
  stopifnot(!loading(),notice()=='',cache_issue()=='',!is.null(source()),!is.null(draft()),
   draft()$strategy=='3-5-2',draft()$starters[11]=='p1',
   !is.object(source()$scoring_version),
-  identical(source()$rules$allowed,lineup_formations()[1:7]),
+  identical(source()$rules$allowed,lineup_formations()),
   lineup_roster_frame(source())$points==0,api_reads==4L,db_reads==1L,db_writes==1L,
   grepl('Keeper',as.character(output$pitch$html),fixed=TRUE))
 })
-cat('PASS omitted premium flags load the pitch through all four real read/parser boundaries and save one snapshot\n')
+cat('PASS league-wide configuration enables premium formations through the real read boundary and saves one snapshot\n')
 observation<-jsonlite::fromJSON(stored,simplifyVector=FALSE)$payload$observed_at
 shiny::testServer(lineup_Server,args=args,{
  settle(session)
  stopifnot(!loading(),notice()=='',cache_issue()=='',draft()$starters[11]=='p1',
-  lineup_roster_frame(source())$points==0,identical(source()$observed_at,observation),api_reads==4L,db_reads==2L,db_writes==1L)
+  lineup_roster_frame(source())$points==0,identical(source()$observed_at,observation),
+  identical(source()$rules$allowed,lineup_formations()),
+  !grepl('disabled',as.character(output$formation_control$html),fixed=TRUE))
+ session$setInputs(formation='3-5-2')
+ session$setInputs(formation='3-6-1')
+ settle(session)
+ stopifnot(draft()$strategy=='3-6-1',api_reads==4L,db_reads==2L,db_writes==1L)
 })
 cat('PASS a new session reuses the persisted fresh snapshot with zero additional Futmondo reads or writes\n')
 # Omission/null has source-defined meaning; malformed non-null flags still fail.

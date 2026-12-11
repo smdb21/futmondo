@@ -3284,3 +3284,8 @@ Implemented and verified offline. Market and League Players use the same club fi
 
 - [x] Implement source-backed Overall direction arrows and verified position counts with durable worker replay. [Source contract and comparison rules](classification_module.md#overall-rank-movement--2026-12-10)
 - [ ] Verify the first live worker publication and the numbers against a league’s current and previous standings after deployment.
+
+## League-wide formation unlocks (2026-12-11)
+
+- [x] Map the league formation flag into the selector and explicit lineup preflight. Verify worker replay and cross-session database reuse offline. [Source contract](lineup_module.md#league-wide-formation-unlocks-2026-12-11) · [Verification](data_review_results.md#league-wide-formation-unlocks-2026-12-11)
+- [ ] Confirm the editable formation selector for the affected league in the hosted app after deployment.

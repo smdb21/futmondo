@@ -79,6 +79,8 @@ active$championships[[1]]$ps<-'custom';active$championships[[1]]$custom<-custom
 publish_active_league_contexts(auth,active);ctx<-resource_context(auth,'league','team')
 current_scoring<-ctx$scoring_version
 answers$lineup$pointSystem<-'';answers$lineup$custom<-list(stats='fixture',ps=NULL,media=list(list(pct=100,media='official')))
+answers$strategies$configuration<-list(aes=TRUE)
+answers$strategies$strategies[[2L]]<-list(st='3-6-1',pro=TRUE)
 for(blank in list(NULL,character(),'')){
  raw<-answers$lineup;raw$pointSystem<-blank
  resolved<-lineup_resolve_scoring(raw,ctx)
@@ -139,6 +141,7 @@ shiny::testServer(lineup_Server,args=args,{
  settle(session)
  stopifnot(!nzchar(cache_issue()),!nzchar(notice()),writes==1L,reads==1L,worker_reads==4L,live_reads==0L,
   identical(source()$scoring_version,current_scoring),isTRUE(source()$source$worker_replay),
+  identical(source()$rules$allowed,c('4-4-2','3-6-1')),
   abs(as.numeric(fm_time(source()$observed_at))-as.numeric(now-10))<.00001,
   abs(as.numeric(fm_time(source()$expires_at))-as.numeric(now+60))<.00001,
   metadata_calls==0L,identical(league_context_metadata('league',auth[['userid']],allow_stale=TRUE)$observed_at,metadata_clock))
@@ -148,7 +151,8 @@ observation<-stored$observed_at;deadline<-stored$expires_at
 shiny::testServer(lineup_Server,args=args,{
  settle(session)
  stopifnot(!nzchar(cache_issue()),reads==2L,writes==1L,worker_reads==4L,live_reads==0L,
-  identical(source()$observed_at,observation),identical(source()$expires_at,deadline))
+  identical(source()$observed_at,observation),identical(source()$expires_at,deadline),
+  identical(source()$rules$allowed,c('4-4-2','3-6-1')))
 })
 cat('PASS second session reuses the fresh worker-derived persisted lineup without worker/source reacquisition or duplicate writes\n')
 
@@ -171,6 +175,7 @@ cat('PASS failed/partial source evidence and missing/future clocks cannot become
 prior_worker_reads<-worker_reads
 live<-resolve(lineup_fetch_bundle(auth,ctx,NULL,'fixture',worker_live=TRUE))
 stopifnot(is.null(live$error),live_reads==4L,worker_reads==prior_worker_reads,!isTRUE(live$value$source$worker_replay),
+ identical(live$value$rules$allowed,c('4-4-2','3-6-1')),
  lineup_snapshot_fresh(live$value),fm_time(live$value$observed_at)>=now,
  as.numeric(difftime(fm_time(live$value$expires_at),fm_time(live$value$observed_at),units='secs'))<=30.001,
  identical(league_context_metadata('league',auth[['userid']],allow_stale=TRUE)$observed_at,metadata_clock))

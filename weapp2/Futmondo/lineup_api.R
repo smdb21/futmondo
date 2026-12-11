@@ -250,9 +250,9 @@ lineup_normalize_bundle <- function(answers,context,target) {
 lineup_available_formations <- function(answer,current,configuration=list()) {
   if(!is.list(answer)||!is.list(answer$strategies))stop('Formation availability is missing')
   bought<-vapply(answer$bought %||% list(),function(x)fm_scalar(x$st,''),character(1))
-  # League admin setting (official client: configuration.allowExtraStrategies)
-  # unlocks paid formations for every team in the league.
-  extra<-isTRUE(configuration$allowExtraStrategies)
+  # The strategy response carries the selector's league flag. Market-type
+  # team information carries the same flag when the strategy response omits it.
+  extra<-isTRUE(answer[["configuration"]][["aes"]] %||% configuration[["aes"]])
   allowed<-vapply(answer$strategies,function(strategy){
     st<-fm_scalar(strategy$st,'');pro<-strategy$pro
     # The source omits pro for standard formations; its client checks pro ===

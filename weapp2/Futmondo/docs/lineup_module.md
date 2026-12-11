@@ -664,3 +664,11 @@ The official match model’s `Im` method uses the published `s.po` entries. Its 
 ## Combined page · 2026-12-02
 
 Lineup now appears in the single **Lineup & standings** destination. My team includes current/past formations and Next round editing; Rounds and Overall retain their separate standings selections. See [combined-page behavior and interfaces](lineup_standings_module.md). Earlier descriptions of separate menu pages are superseded by this navigation contract.
+
+## League-wide formation unlocks (2026-12-11)
+
+`lineup_available_formations()` uses the Boolean `answer.configuration.aes` from `POST /5/strategy/availables`. If that field is absent or null, it uses `answer.configuration.aes` from `POST /1/userteam/information` with `type: "market"`. Both reads use the existing authenticated envelope and scope `championshipId` and `userteamId` to the active fantasy league and team. An explicit `false` in the strategy response takes precedence. Standard formations, individually bought formations and the current formation retain their existing eligibility. The same normalization feeds the selector and explicit save preflight.
+
+The official web bundle inspected on 2026-12-11 (SHA-256 `08202076259d1678c7557478771d3aa38b5099f42044630569c704fdb7a7cd1c`) passes the strategy response through `cAt`, which parses `strategies[].st`, `strategies[].pro`, `bought[].st` and `configuration`. The shared `uN` parser reads the short `aes` field used by the formation selector. The admin editor writes `allowExtraStrategies` in its update data. Local team-information captures corroborate the Boolean `configuration.aes` read field. The strategy-response mapping is based on the public client and offline fixtures. [Official Futmondo client](https://app.futmondo.com/main.dart.js)
+
+The existing worker replay reads the same four stored responses. The normalized allowed list is saved in `team_lineup_snapshots` with its existing account, league, team, round, season and scoring scope and the original source clocks. Previously produced lists are recomputed on the existing refresh path or after their normal expiry.
