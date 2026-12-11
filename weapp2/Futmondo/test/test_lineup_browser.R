@@ -19,7 +19,7 @@ fixture_matches <- league_fixture_matches(list(list(`_id`='r6',matches=lapply(1:
     a=list(`_id`=paste0('away-',i),logo=paste0(TEAM_LOGO_URL,'fixture-away.png'),name=if(i==1)'A very long visiting football club name'else paste('Away Club',i)),
     info=list(date=if(i==10)''else format(Sys.time()+3600+i*1800,'%Y-%m-%dT%H:%M:%SZ',tz='UTC')))))))
 attr(fixture_rounds,'fixture_calendar') <- list(matches=fixture_matches,
-  scope=list(account_id='fixture-account',championship_id='fixture-league',competition_id='unknown',season='unknown'),
+  scope=list(account_id='fixture-account',championship_id='fixture-league',competition_id='unknown',season='2025-2026'),
   status='ok',observed_at=Sys.time()-60,valid_until=as.numeric(Sys.time())+3600)
 fixture_history <- expand.grid(player_id = fixture_roster$id, round = 1:5, stringsAsFactors = FALSE)
 fixture_history$points <- as.numeric(sub('p', '', fixture_history$player_id))
@@ -30,7 +30,10 @@ fixture_official <- list(strategy = '4-4-2',
   bench = c('p7', 'p13', 'p14', 'p19'), captain = 'p18')
 fixture_initial <- fixture_official
 language_fixture <- identical(Sys.getenv('FUTMONDO_EDITOR_LANGUAGE_FIXTURE'), 'true')
-if (language_fixture) fixture_initial$starters[1:2] <- c('former-player-one', 'former-player-two')
+if (language_fixture) {
+  fixture_initial$starters[1:2] <- c('former-player-one', 'former-player-two')
+  fixture_roster$status[c(22,23)] <- c('redcard','yellowcard')
+}
 fixture_reads <- fixture_submissions <- fixture_db_reads <- fixture_db_writes <- 0L
 fixture_current_wire <- NULL
 fixture_wire <- function(draft) {

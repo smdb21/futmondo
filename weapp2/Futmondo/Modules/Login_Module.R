@@ -18,6 +18,7 @@ login_feature_tiers <- function() {
         feature("lineup_optimizer"),
         feature("scheduled_lineups"),
         feature("scheduled_clauses"),
+        feature("lineup_status"),
         feature("standings_movement"),
         feature("price_efficiency"),
         feature("rival_cash"),

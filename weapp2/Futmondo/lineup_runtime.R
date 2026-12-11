@@ -20,6 +20,19 @@ lineup_positions <- function(roster,multiposition=TRUE) {
   # Source role/role2 are positions; the API's position field is a pitch index.
   fields<-intersect(c('role','role2'),names(roster));analytics_player_positions(roster[,fields,drop=FALSE],multiposition)
 }
+lineup_position_fit <- function(role,positions) {
+  if(length(positions))role%in%positions else NA
+}
+lineup_starter_fit <- function(draft,roster,multiposition) {
+  roles<-lineup_slot_roles(draft$strategy)
+  selected<-roster[match(draft$starters,roster$id),,drop=FALSE]
+  primary<-lineup_positions(selected,FALSE)
+  positions<-if(isTRUE(multiposition))lineup_positions(selected,TRUE)else primary
+  vapply(seq_along(positions),function(i){
+    fit<-lineup_position_fit(roles[i],positions[[i]])
+    if(isFALSE(fit)&&!length(primary[[i]]))NA else fit
+  },logical(1))
+}
 lineup_target <- function(rounds,now=Sys.time()) {
   if(!is.data.frame(rounds)||!all(c('round_id','round_number','begin_process')%in%names(rounds)))return(NULL)
   active <- attr(rounds,'lineup_active',exact=TRUE)
@@ -297,10 +310,14 @@ lineup_reform <- function(draft,strategy,roster,multiposition) {
   for(id in ids[ids%in%roster$id])place(id,rep(FALSE,11L))
   new$starters<-slots;new$captain<-if(draft$captain%in%slots)draft$captain else '';new
 }
-lineup_assign <- function(draft,roster,rules,bench,index,id) {
+lineup_assign <- function(draft,roster,rules,bench,index,id,require_matching_roles=FALSE) {
   if(!is.character(id)||length(id)!=1L||(!id%in%roster$id&&nzchar(id)))stop('Player is no longer in your squad')
-  roles<-lineup_slot_roles(draft$strategy);positions<-lineup_positions(roster,rules$multiposition)
-  valid<-function(player,is_bench,slot)!nzchar(player)||is_bench||roles[slot]%in%positions[[match(player,roster$id)]]
+  valid<-function(player,is_bench,slot){
+    if(!require_matching_roles||!nzchar(player)||is_bench)return(TRUE)
+    row<-match(player,roster$id)
+    !is.na(row)&&isTRUE(lineup_position_fit(lineup_slot_roles(draft$strategy)[slot],
+      lineup_positions(roster[row,,drop=FALSE],rules$multiposition)[[1L]]))
+  }
   target<-if(bench)'bench'else'starters';old<-draft[[target]][index]
   if(!valid(id,bench,index))stop('Player cannot play in this position')
   for(kind in c('starters','bench')){
@@ -313,16 +330,18 @@ lineup_assign <- function(draft,roster,rules,bench,index,id) {
   if(!draft$captain%in%draft$starters)draft$captain<-''
   draft
 }
-lineup_validate <- function(draft,roster,rules) {
+lineup_validate <- function(draft,roster,rules,require_matching_roles=TRUE) {
   issues<-character()
   if(!is.list(draft)||!draft$strategy%in%rules$allowed)return('Formation is not currently available')
   if(length(draft$starters)!=11L||any(!nzchar(draft$starters)))issues<-c(issues,'Select all eleven starters')
   ids<-c(draft$starters,draft$bench);ids<-ids[nzchar(ids)]
   if(anyDuplicated(ids))issues<-c(issues,'A player occupies more than one place')
   if(any(!ids%in%roster$id))issues<-c(issues,'A selected player is no longer in your squad')
-  positions<-lineup_positions(roster,rules$multiposition);roles<-lineup_slot_roles(draft$strategy)
-  if(length(draft$starters)==11L)for(i in seq_len(11L))if(nzchar(draft$starters[i])&&draft$starters[i]%in%roster$id&&
-    !roles[i]%in%positions[[match(draft$starters[i],roster$id)]])issues<-c(issues,'A player is assigned to an ineligible position')
+  if(require_matching_roles&&length(draft$starters)==11L){
+    selected<-nzchar(draft$starters)&draft$starters%in%roster$id
+    if(any(!lineup_starter_fit(draft,roster,rules$multiposition)[selected]%in%TRUE))
+      issues<-c(issues,'A player is assigned to an ineligible position')
+  }
   if(!rules$bench_enabled&&any(nzchar(draft$bench)))issues<-c(issues,'Substitutes are disabled in this league')
   if(rules$captain_enabled&&!draft$captain%in%draft$starters)issues<-c(issues,'Select a captain from the starting XI')
   unique(issues)

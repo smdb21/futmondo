@@ -6432,5 +6432,81 @@
   "lineup.bench_slot": {
     "en": "Bench {slot}",
     "es-ES": "Suplente {slot}"
+  },
+  "lineup.squad_players": {
+    "en": "Squad players",
+    "es-ES": "Jugadores de la plantilla"
+  },
+  "lineup.no_squad_players": {
+    "en": "No squad players are available.",
+    "es-ES": "No hay jugadores disponibles en la plantilla."
+  },
+  "lineup.out_of_position": {
+    "en": "{player} is out of position at {position}. Futmondo awards 0 points for this assignment.",
+    "es-ES": "{player} está fuera de posición como {position}. Futmondo le asignará 0 puntos en este puesto."
+  },
+  "lineup.position_unconfirmed": {
+    "en": "Eligibility for {player} at {position} could not be verified.",
+    "es-ES": "No se ha podido verificar si {player} puede jugar como {position}."
+  },
+  "lineup.ready_position": {
+    "en": "{player} is ready to play at {position}.",
+    "es-ES": "{player} está en condiciones de jugar como {position}."
+  },
+  "lineup.ready_bench": {
+    "en": "{player} is ready to play as a substitute.",
+    "es-ES": "{player} está en condiciones de jugar como suplente."
+  },
+  "lineup.player_doubtful": {
+    "en": "{player} is doubtful according to Futmondo.",
+    "es-ES": "Futmondo indica que {player} es duda."
+  },
+  "lineup.player_injured": {
+    "en": "{player} is listed as injured by Futmondo.",
+    "es-ES": "Futmondo indica que {player} tiene una lesión."
+  },
+  "lineup.player_injured2": {
+    "en": "{player} is listed with a long-term injury by Futmondo.",
+    "es-ES": "Futmondo indica que {player} tiene una lesión de larga duración."
+  },
+  "lineup.player_redcard": {
+    "en": "Futmondo shows a red-card status for {player}.",
+    "es-ES": "Futmondo muestra una tarjeta roja para {player}."
+  },
+  "lineup.player_yellowcard": {
+    "en": "Futmondo shows a two-yellow-card status for {player}.",
+    "es-ES": "Futmondo muestra dos tarjetas amarillas para {player}."
+  },
+  "lineup.player_suspended": {
+    "en": "{player} is listed as suspended by Futmondo.",
+    "es-ES": "Futmondo indica que {player} está sancionado."
+  },
+  "lineup.player_unavailable": {
+    "en": "Futmondo lists {player} as unavailable.",
+    "es-ES": "Futmondo indica que {player} no está disponible."
+  },
+  "lineup.player_unconfirmed": {
+    "en": "Futmondo has no confirmed availability status for {player}.",
+    "es-ES": "Futmondo no ha confirmado la disponibilidad de {player}."
+  },
+  "lineup.join_tooltip": {
+    "en": "{first} {second}",
+    "es-ES": "{first} {second}"
+  },
+  "lineup.xi_position_unknown": {
+    "en": "Expected XI points unavailable · starter position eligibility is unverified",
+    "es-ES": "Puntos estimados del once no disponibles · hay titulares cuya posición aún no se ha podido verificar"
+  },
+  "lineup.reopened_role_required": {
+    "en": "In a reopened round, a replacement must match the position.",
+    "es-ES": "Si la jornada está reabierta, el jugador que entre debe ocupar una posición que le corresponda."
+  },
+  "feature.lineup_status.title": {
+    "en": "Lineup position and player status",
+    "es-ES": "Posición y estado en la alineación"
+  },
+  "feature.lineup_status.description": {
+    "en": "Review position, injury and card details directly on each player in your lineup.",
+    "es-ES": "Consulta la posición, las lesiones y las tarjetas directamente en cada jugador de tu alineación."
   }
 }

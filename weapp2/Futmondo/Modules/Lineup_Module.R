@@ -1,5 +1,58 @@
 
-lineup_status_icon <- function(status) player_status_icon(status, 'fm-lineup-status')
+lineup_position_message <- function(role) {
+  list(type='message',key=c(GK='filter.gk',DEF='filter.def',MID='filter.mid',FWD='filter.fwd')[[role]])
+}
+
+lineup_status_code <- function(row) {
+  code<-tolower(trimws(fm_scalar(row[['status']],'')))
+  available<-row[['available']]
+  if(code%in%c('doubt','doubtful'))return('doubtful')
+  if(code%in%c('injured','injured2','redcard','yellowcard','suspended','unavailable'))return(code)
+  if(identical(available,FALSE))return('unavailable')
+  if(code%in%c('ok','fit')||(!nzchar(code)&&isTRUE(available)))return('fit')
+  'unconfirmed'
+}
+
+lineup_player_status_message <- function(code,player) {
+  list(type='message',key=paste0('lineup.player_',code),args=list(player=player))
+}
+
+lineup_status_icon <- function(row) {
+  code<-lineup_status_code(row)
+  icon<-player_status_icon(code,'fm-lineup-status')
+  if(is.null(icon))return(NULL)
+  message<-lineup_player_status_message(code,row$name)
+  label<-fm_message_text(message$key,message$args)
+  attributes<-list(title=label,`data-fm-title`=message$key,
+    `aria-label`=label,`data-fm-aria-label`=message$key,
+    `data-fm-args`=as.character(jsonlite::toJSON(message$args,auto_unbox=TRUE)))
+  icon$attribs[names(attributes)]<-attributes
+  icon
+}
+
+lineup_pitch_info <- function(row,role,fit,bench,leaving) {
+  code<-lineup_status_code(row)
+  player<-row$name
+  position<-if(!bench)lineup_position_message(role)
+  position_issue<-if(!bench&&!isTRUE(fit))list(type='message',
+    key=if(isFALSE(fit))'lineup.out_of_position'else'lineup.position_unconfirmed',
+    args=list(player=player,position=position))
+  status_issue<-if(code!='fit')lineup_player_status_message(code,player)
+  departure<-if(leaving)list(type='message',key='lineup.leaves_by_kickoff')
+  messages<-Filter(Negate(is.null),list(position_issue,status_issue,departure))
+  message<-if(length(messages))Reduce(function(first,second)
+    list(type='message',key='lineup.join_tooltip',args=list(first=first,second=second)),messages)else
+    list(type='message',key=if(bench)'lineup.ready_bench'else'lineup.ready_position',
+      args=if(bench)list(player=player)else list(player=player,position=position))
+  status_icon<-if(!is.null(status_issue))player_status_icon(code,'fm-lineup-status')
+  if(!is.null(status_icon))status_icon$attribs[c('title','aria-label','role')]<-NULL
+  list(message=message,icons=shiny::span(`aria-hidden`='true',
+    if(!is.null(position_issue))shiny::icon('triangle-exclamation',class='fm-lineup-position-alert'),
+    status_icon,
+    if(is.null(position_issue)&&is.null(status_issue))
+      shiny::icon(if(leaving)'circle-exclamation'else'circle-check',
+        class=if(leaving)'fm-lineup-position-alert'else'fm-lineup-position-ready')))
+}
 
 lineup_match_event_icons <- function(stats) {
   symbols<-c(goals='⚽',goal_assist='👟',att_pen_goal='Ⓟ✓',att_pen_miss='Ⓟ×',
@@ -22,6 +75,7 @@ lineup_UI <- function(id, browse_history = FALSE) {
   ns<-shiny::NS(id)
   shiny::tagList(
     htmltools::singleton(shiny::tags$head(shiny::tags$script(src="match-player-stats.js"))),
+    htmltools::singleton(shiny::tags$head(shiny::includeScript("www/lineup-player-info.js"))),
     shiny::tags$style(shiny::HTML("
       .fm-lineup-picker-list{max-height:60vh;overflow-y:auto}
       .fm-lineup-choice,.fm-lineup-picker-heading{display:grid;grid-template-columns:26px minmax(0,1fr) 58px 78px;gap:8px;align-items:center;padding:10px 8px}
@@ -38,7 +92,6 @@ lineup_UI <- function(id, browse_history = FALSE) {
       .fm-lineup-status-warning{color:var(--fm-warning,#b38012)}
       .fm-lineup-status-danger{color:var(--fm-danger,#c63c4a)}
       .fm-lineup-status-muted{color:var(--fm-muted,#647067)}
-      .fm-lineup-editor .fm-lineup-portrait>.fm-lineup-status{position:absolute;right:0;bottom:2px;width:18px;height:18px;border-radius:50%;background:var(--fm-surface,#fff)}
       .fm-lineup-departure{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#ffd978;color:#3d2800;font-weight:700;font-size:13px;line-height:1}
       .fm-lineup-portrait>.fm-lineup-departure{position:absolute;left:0;bottom:2px}
       .fm-lineup-departure-legend{display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem}
@@ -559,15 +612,22 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     edit<-function(value){
       editor_touched<<-TRUE
       best_request(NULL);best_note('')
-      plan<-preview()
-      if(!is.null(plan)&&identical(value,displayed()))return(invisible(NULL))
+      plan<-preview();previous<-displayed();owned<-roster()
+      if(!is.null(plan)&&identical(value,previous))return(invisible(NULL))
       ids<-c(value$starters,value$bench)
-      if(any(!ids[nzchar(ids)]%in%roster()$id)){
+      # A stale squad slot stays visible for replacement. Only an actual
+      # incoming selection needs verified arrivals and scheduled staging.
+      signing_ids<-setdiff(ids[nzchar(ids)],owned$id)
+      if(length(signing_ids)){
+        stale<-setdiff(c(previous$starters,previous$bench),c(editor_rows()$id,plan$rows$id))
+        signing_ids<-setdiff(signing_ids,stale)
+      }
+      if(length(signing_ids)){
         incoming<-arrivals()
         if(!isTRUE(incoming$complete))stop('Verified arrival times are needed to edit this incoming lineup.')
+        rows<-lineup_arrival_roster(owned,incoming$rows)
+        if(any(!signing_ids%in%rows$id))stop('A selected signing is no longer eligible before kickoff.')
         stages<-lineup_schedule_stages(value,incoming$rows)
-        rows<-lineup_arrival_roster(roster(),incoming$rows)
-        if(any(!ids[nzchar(ids)]%in%rows$id))stop('A selected signing is no longer eligible before kickoff.')
         preview(list(id=fm_clause_id(),stages=stages,arrivals=incoming$rows,rows=rows,round=draft_round(),
           baseline=source()$official,manual=TRUE,request=list(include=isTRUE(input$include_doubtful)),
           departure=current_departures()$excluded_ids))
@@ -576,14 +636,23 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         preview(NULL);draft(value)
       }
     }
+    starter_fit<-shiny::reactive({
+      shiny::req(displayed(),source())
+      plan<-preview()
+      lineup_starter_fit(displayed(),if(is.null(plan))roster()else plan$rows,source()$rules$multiposition)
+    })
+    reopened_editor<-function()isTRUE(target()$reopened)||isTRUE(source()$source$reopened)
     output$expected_points<-shiny::renderUI({
       shiny::req(is_module_active(),displayed(),source())
       ids<-displayed()$starters
       occupied<-nzchar(ids)
       score<-scores()
       values<-score$average[match(ids[occupied],score$id)]
+      fit<-starter_fit()[occupied]
+      values[fit%in%FALSE]<-0
       missing<-sum(!is.finite(values))
-      if(missing)return(fm_count_msg("lineup.xi_missing",missing))
+      if(missing||anyNA(fit))return(shiny::tagList(if(missing)fm_count_msg("lineup.xi_missing",missing),
+        if(anyNA(fit))shiny::tagList(if(missing)" · ",fm_msg("lineup.xi_position_unknown"))))
       empty<-sum(!occupied)
       shiny::tagList(fm_msg("lineup.xi_points",points=fm_number_arg(round(sum(values)-5*empty,2))),
         if(empty)shiny::tagList(" ",fm_count_msg("lineup.xi_empty",empty)))
@@ -740,8 +809,12 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       pick<-selected();shiny::req(pick,source(),displayed())
       shiny::req(current(pick$generation,pick$key),identical(pick$plan_id,preview()$id),identical(pick$strategy,displayed()$strategy))
       rows<-editor_rows();positions<-lineup_positions(rows,!pick$bench&&source()$rules$multiposition);leaving<-departures()$excluded_ids
-      eligible<-if(pick$bench)rep(TRUE,nrow(rows))else vapply(positions,function(p)lineup_slot_roles(displayed()$strategy)[pick$index]%in%p,logical(1))
-      rows<-rows[eligible,,drop=FALSE];score<-scores();averages<-score$average[match(rows$id,score$id)];positions<-positions[eligible]
+      if(!pick$bench&&reopened_editor()){
+        role<-lineup_slot_roles(displayed()$strategy)[pick$index]
+        eligible<-vapply(positions,function(p)isTRUE(lineup_position_fit(role,p)),logical(1))
+        rows<-rows[eligible,,drop=FALSE];positions<-positions[eligible]
+      }
+      score<-scores();averages<-score$average[match(rows$id,score$id)]
       value<-displayed();old<-if(pick$bench)value$bench[pick$index]else value$starters[pick$index]
       membership_order<-ifelse(rows$id%in%value$bench,1L,ifelse(rows$id%in%value$starters,3L,2L))
       order_rows<-order(membership_order,-averages,rows$name,rows$id,na.last=TRUE)
@@ -755,10 +828,11 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
           marker('circle-check','Starting XI'),fm_msg('lineup.xi_short'),' · ',marker('chair','Bench'),fm_msg('lineup.subs_short'),' · ',
           marker('crosshairs','Current slot'),fm_msg("ui.current_including_unsaved_changes")),
         shiny::div(class='fm-lineup-picker-heading',`aria-hidden`='true',shiny::span(),shiny::span(fm_msg("ui.player")),shiny::span(fm_msg("ui.total_pts")),shiny::span(fm_msg('lineup.avg_rounds', rounds = n_rounds()))),
-        shiny::div(class='fm-lineup-picker-list',role='group',`aria-label`='Eligible players', `data-fm-aria-label` = "lineup.eligible",
-          if(!nrow(rows))shiny::div(class='fm-lineup-note',fm_msg("ui.no_squad_players_can_play_in_this_position")),
+        shiny::div(class='fm-lineup-picker-list',role='group',`aria-label`=fm_message_text("lineup.squad_players"),`data-fm-aria-label`="lineup.squad_players",
+          if(!nrow(rows))shiny::div(class='fm-lineup-note',
+            fm_msg(if(reopened_editor())"ui.no_squad_players_can_play_in_this_position"else"lineup.no_squad_players")),
           lapply(seq_len(nrow(rows)),function(i){
-            row<-rows[i,,drop=FALSE];url<-crest_url(row);unavailable<-analytics_known_unavailable(row)
+            row<-rows[i,,drop=FALSE];url<-crest_url(row)
             starter_slot<-match(row$id,value$starters);bench_slot<-match(row$id,value$bench)
             membership<-if(!is.na(starter_slot))'starter'else if(!is.na(bench_slot))'bench'else'none'
             membership_label<-if(membership=='starter')'Starting XI'else if(membership=='bench')paste('Bench',bench_slot)else'Not selected'
@@ -771,10 +845,10 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
                 loading='lazy',decoding='async',onerror="this.style.visibility='hidden'")else shiny::span(),
               shiny::span(class='fm-lineup-choice-name',
                 shiny::span(class='fm-lineup-choice-label',lineup_player_label(row$name),
-                  lineup_status_icon(row$status),
+                  lineup_status_icon(row),
                   if(membership!='none')marker(if(identical(row$id,old))'crosshairs'else if(membership=='starter')'circle-check'else'chair',
                     paste0(if(identical(row$id,old))'Current slot · 'else'',membership_label))),
-                shiny::tags$small(paste0(paste(positions[[i]],collapse='/'),if(unavailable)' · injured/suspended'else'',
+                shiny::tags$small(paste0(paste(positions[[i]],collapse='/'),
                   if(row$id%in%leaving)' · leaves by round start'else''))),
               shiny::span(class='fm-lineup-choice-total',`aria-label`='Total points', `data-fm-aria-label` = "ui.total_points",number(row$points)),
               shiny::span(class='fm-lineup-choice-average',`aria-label`=paste('Average points over',n_rounds(),'completed rounds'),number(averages[i])))
@@ -797,7 +871,8 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       shiny::req(is.list(choice),identical(choice$picker,pick$sequence),current(pick$generation,pick$key),identical(pick$plan_id,preview()$id),identical(pick$strategy,displayed()$strategy))
       tryCatch({
         if(choice$id%in%current_departures()$excluded_ids)stop('This player leaves by the next round start and cannot be selected.')
-        edit(lineup_assign(displayed(),editor_rows(),source()$rules,pick$bench,pick$index,choice$id));shiny::removeModal();selected(NULL)},
+        edit(lineup_assign(displayed(),editor_rows(),source()$rules,pick$bench,pick$index,choice$id,
+          require_matching_roles=reopened_editor()));shiny::removeModal();selected(NULL)},
         error=function(error)picker_notice(conditionMessage(error)))
     })
     shiny::observeEvent(input$captain,{shiny::req(displayed(),source(),!saving());captain<-input$captain
@@ -1193,7 +1268,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
           if((status$saving %||% 0L)>0L)' Saving acquired history…',if(!is.null(status$save_error))status$save_error))
     })
     departure_symbol<-function()shiny::span(class='fm-lineup-departure',`aria-hidden`='true','!')
-    tile<-function(id,role,index,bench=FALSE,plan=NULL,leaving=FALSE){
+    tile<-function(id,role,index,bench=FALSE,plan=NULL,leaving=FALSE,fit=NA){
       rows<-if(is.null(plan))roster()else plan$rows
       row<-rows[match(id,rows$id),,drop=FALSE];occupied<-nzchar(id)&&id%in%rows$id
       incoming<-occupied&&!is.null(plan)&&id%in%plan$arrivals$player_id&&!id%in%roster()$id
@@ -1201,6 +1276,10 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
       average<-scores()$average[match(id,scores()$id)]
       crest<-if(occupied)crest_url(row)else''
       position<-if(!occupied)''else if(bench)fm_scalar(lineup_positions(row,FALSE)[[1]],'')else role
+      info<-if(occupied)lineup_pitch_info(row,role,fit,bench,leaving)
+      message<-info$message
+      label<-if(occupied)fm_message_text(message$key,message$args)
+      arguments<-if(occupied)as.character(jsonlite::toJSON(message$args,auto_unbox=TRUE))
       # A direct event works as soon as a refreshed tile enters the DOM; dynamic
       # actionButton counters/bindings may not be ready when the first click lands.
       onclick<-paste0('Shiny.setInputValue(',jsonlite::toJSON(session$ns('slot_click'),auto_unbox=TRUE),',',
@@ -1211,7 +1290,6 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         shiny::div(class='fm-lineup-points',if(length(average)&&is.finite(average))format(round(average,2),trim=TRUE)else'—'),
         shiny::div(class='fm-lineup-portrait',if(occupied&&nzchar(row$photo)&&grepl('^[A-Za-z0-9_.-]+$',row$photo))
           shiny::tags$img(src=paste0(PHOTO_URL,'/',row$photo),alt='',loading='lazy',onerror="this.style.display='none'")else shiny::span(class='fm-lineup-silhouette',if(occupied)'●'else'+'),
-          if(occupied)lineup_status_icon(row$status),
           if(leaving)departure_symbol()),
         if(leaving)shiny::span(class='sr-only',fm_msg("lineup.leaves_by_kickoff")),
         shiny::div(class='fm-lineup-name',`data-position`=position,
@@ -1223,14 +1301,18 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(occupied&&!is.null(plan)&&identical(id,plan$stages[[1]]$lineup$captain))shiny::span(fm_msg("ui.captain")),
         if(incoming)shiny::span(class='fm-lineup-incoming-label',paste('Incoming ·',arrival)))
       classes<-paste('fm-lineup-player',if(!occupied)'fm-lineup-empty',if(incoming)'fm-lineup-incoming')
-      shiny::tags$button(id=session$ns(paste0(if(bench)'bench_'else'starter_',index)),type='button',onclick=onclick,
-        `data-player-id`=if(occupied)id else'',tile_contents,class=classes,disabled=if(saving())'disabled',
-        title=if(occupied)paste('Change',row$name)else paste('Select',role))
+      shiny::div(class='fm-lineup-slot',
+        shiny::tags$button(id=session$ns(paste0(if(bench)'bench_'else'starter_',index)),type='button',onclick=onclick,
+          `data-player-id`=if(occupied)id else'',tile_contents,class=classes,disabled=if(saving())'disabled',
+          title=if(occupied)label else fm_message_text("lineup.empty_position"),
+          `data-fm-title`=if(occupied)message$key else"lineup.empty_position",`data-fm-args`=arguments),
+        if(occupied)shiny::tags$button(type='button',class='fm-lineup-player-info',
+          `aria-label`=label,`data-fm-aria-label`=message$key,`data-fm-args`=arguments,info$icons))
     }
     output$pitch<-shiny::renderUI({
       shiny::req(is_module_active(),draft(),source())
       plan<-preview();value<-displayed()
-      roles<-lineup_slot_roles(value$strategy)
+      roles<-lineup_slot_roles(value$strategy);fit<-starter_fit()
       leaving<-departures()$excluded_ids
       covered<-lineup_bench_coverage(if(is.null(plan))roster()else plan$rows,value$bench)
       shiny::div(class='fm-round-lineup',
@@ -1243,7 +1325,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
             indices<-which(roles==role)
             shiny::div(class=lineup_pitch_row_class(role,length(indices)),`data-position`=role,
               style=paste0('--lineup-count:',length(indices)),lapply(indices,function(i)
-                tile(value$starters[i],role,i,plan=plan,leaving=value$starters[i]%in%leaving)))
+                tile(value$starters[i],role,i,plan=plan,leaving=value$starters[i]%in%leaving,fit=fit[i])))
           })),
         if(source()$rules$bench_enabled)shiny::div(class='fm-lineup-bench',shiny::h4(fm_msg("ui.substitutes_best_to_worst")),
           shiny::div(class='fm-lineup-bench-row',lapply(seq_len(4L),function(i)
@@ -1457,7 +1539,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         return(list(disabled=isTRUE(plan$confirmed)||schedule_busy()||saving()||loading()||length(issues)>0L,
           scheduled=TRUE,issues=issues))
       }
-      issues<-if(is.null(draft())||is.null(source()))'Lineup is loading'else lineup_validate(draft(),roster(),source()$rules)
+      issues<-if(is.null(draft())||is.null(source()))'Lineup is loading'else lineup_validate(draft(),roster(),source()$rules,require_matching_roles=FALSE)
       if(!is.null(draft()))issues<-c(issues,departure_issues(draft()),lineup_reopened_issues(source(),draft(),target()))
       issues<-c(issues,deadline_issue)
       list(disabled=saving()||loading()||length(issues)>0L||!dirty(),scheduled=FALSE,issues=issues)
@@ -1484,7 +1566,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
     })
     save_manual<-function(confirmed=NULL){
       shiny::req(source(),draft(),target(),!saving(),!loading(),!schedule_busy(),is.null(preview()),dirty());value<-draft();baseline<-source();ctx<-context();next_round<-target();key<-loaded_key;g<-generation;auth<-login_token()
-      issues<-c(lineup_validate(value,roster(),baseline$rules),departure_issues(value,current_departures()));if(length(issues)){notice(paste(issues,collapse=' · '),error=TRUE);return()}
+      issues<-c(lineup_validate(value,roster(),baseline$rules,require_matching_roles=FALSE),departure_issues(value,current_departures()));if(length(issues)){notice(paste(issues,collapse=' · '),error=TRUE);return()}
       best_request(NULL);saving(TRUE);notice('Checking the official lineup and current squad…')
       manual_request<-NULL
       release<-function(){
@@ -1512,7 +1594,7 @@ lineup_Server <- function(id,is_module_active,login_token,championship_id,user_t
         if(!identical(lineup_identity(fresh$official),lineup_identity(baseline$official))){source(fresh);return(fail('The official lineup changed in another session. Your draft is retained. Undo changes or review it before saving again.'))}
         if(is.null(shiny::isolate(target()))||!identical(shiny::isolate(target())$id,next_round$id)||next_round$starts_at<=Sys.time())return(fail('The round context changed before saving. Refresh the lineup.'))
         if(!identical(fresh$competition_id,baseline$competition_id)||!identical(fresh$season,baseline$season)||!identical(fresh$scoring_version,baseline$scoring_version))return(fail('The competition, season or scoring rules changed. Refresh before saving.'))
-        rows<-lineup_roster_frame(fresh);issues<-c(lineup_validate(value,rows,fresh$rules),lineup_reopened_issues(fresh,value,next_round),
+        rows<-lineup_roster_frame(fresh);issues<-c(lineup_validate(value,rows,fresh$rules,require_matching_roles=FALSE),lineup_reopened_issues(fresh,value,next_round),
           shiny::isolate(departure_issues(value,current_departures())))
         if(length(issues))return(fail(paste(issues,collapse=' · ')))
         locked<-lineup_locked_changes(fresh,value)

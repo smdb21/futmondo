@@ -9,7 +9,7 @@ const {chromium} = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES || '
   try {
     let previousWrites = 0;
     for (const width of [320, 390, 1440]) {
-      const page = await browser.newPage({viewport:{width, height:900}});
+      const page = await browser.newPage({viewport:{width, height:900}, hasTouch:width < 768});
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
@@ -51,8 +51,45 @@ const {chromium} = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES || '
       await chooseLanguage(control, 'en');
       await verify(false);
       assert.equal(await page.locator('#fixture_counts').textContent(), counters);
+
+      const badge = slot => page.locator('#lineup-starter_' + slot + ' + .fm-lineup-player-info');
+      const tooltip = page.getByRole('tooltip');
+      const inspect = async (slot, text) => {
+        const marker = badge(slot);
+        if (width < 768) await marker.tap();
+        else await marker.focus();
+        await tooltip.waitFor();
+        assert.match(await tooltip.innerText(), text);
+        const bounds = await tooltip.boundingBox();
+        assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+        await page.keyboard.press('Escape');
+        await tooltip.waitFor({state:'detached'});
+      };
+      await inspect(3, /Player 9 is ready to play at Midfielder/);
+      const place = async (slot, player) => {
+        await page.locator('#lineup-starter_' + slot).click();
+        await page.locator('.modal .fm-lineup-choice[data-player-id="' + player + '"]').click();
+        await page.locator('.modal').waitFor({state:'detached'});
+      };
+      await place(1, 'p22');
+      await inspect(1, /red-card status for Player 22/);
+      await place(2, 'p24');
+      await inspect(2, /Player 24 is listed as injured/);
+      await place(7, 'p23');
+      await badge(7).locator('.fm-lineup-position-alert').waitFor();
+      await badge(7).locator('.fm-status-card-pair').waitFor();
+      await inspect(7, /out of position at Defender.+0 points.+two-yellow-card status for Player 23/);
+      await page.locator('#lineup-captain').evaluate(node => node.selectize.setValue('p9'));
+      await page.locator('#lineup-save:enabled').waitFor();
+      assert.equal(await page.locator('#lineup-picker_error').count(), 0);
+      await chooseLanguage(control, 'es-ES');
+      await inspect(7, /fuera de posición como Defensa.+0 puntos.+dos tarjetas amarillas para Player 23/);
+      await inspect(1, /tarjeta roja para Player 22/);
+      await inspect(2, /Player 24 tiene una lesión/);
+      await inspect(3, /Player 9 está en condiciones de jugar como Centrocampista/);
+      assert.equal(await page.locator('#fixture_counts').textContent(), counters);
       assert.deepEqual(errors, []);
-      console.log('PASS English/Spanish lineup labels, draft, deadline and I/O at ' + width + 'px');
+      console.log('PASS bilingual lineup warnings, ready status, touch/focus controls and unchanged I/O at ' + width + 'px');
       await page.close();
     }
   } finally {

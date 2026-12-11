@@ -203,24 +203,27 @@ reset()
 shiny::testServer(lineup_Server,args=args,{
  settle(session);session$setInputs(best=1);settle(session);before<-draft();data<-source()
  ids<-c(before$starters[1:2],before$bench[1:3])
- codes<-c('injured','doubt','injured2','redcard','unavailable')
- labels<-c('Injured','Doubtful','Long-term injury','Red card','Unavailable')
+ codes<-c('injured','doubtful','injured2','redcard','yellowcard')
+ labels<-c('listed as injured','is doubtful','long-term injury','red-card status','two-yellow-card status')
  for(i in seq_along(ids))data$roster[[match(ids[i],vapply(data$roster,`[[`,character(1),'id'))]]$status<-codes[i]
  source(data);settle(session)
  pitch<-xml2::read_html(output$pitch$html)
  for(i in seq_along(ids)){
-  icon<-xml2::xml_find_first(pitch,paste0('.//button[@data-player-id="',ids[i],'"]//div[@class="fm-lineup-portrait"]//span[@data-status="',codes[i],'"]'))
-  stopifnot(xml2::xml_attr(icon,'title')==labels[i],xml2::xml_attr(icon,'aria-label')==labels[i])
+  badge<-xml2::xml_find_first(pitch,paste0('.//button[@data-player-id="',ids[i],'"]/following-sibling::button'))
+  icon<-xml2::xml_find_first(badge,paste0('.//span[@data-status="',codes[i],'"]'))
+  stopifnot(!inherits(icon,'xml_missing'),grepl(labels[i],xml2::xml_attr(badge,'aria-label'),fixed=TRUE))
  }
  session$setInputs(slot_click=slot_event(TRUE,1L));settle(session)
  picker<-xml2::read_html(output$picker_players$html)
  for(i in seq_along(ids)){
   icon<-xml2::xml_find_first(picker,paste0('.//button[@data-player-id="',ids[i],'"]//span[@data-status="',codes[i],'"]'))
-  stopifnot(xml2::xml_attr(icon,'title')==labels[i],xml2::xml_attr(icon,'role')=='img')
+  stopifnot(grepl(labels[i],xml2::xml_attr(icon,'title'),fixed=TRUE),xml2::xml_attr(icon,'role')=='img')
  }
- stopifnot(is.null(lineup_status_icon('ok')),is.null(lineup_status_icon(NA_character_)),is.null(lineup_status_icon('')),
-  grepl('Status unconfirmed',as.character(lineup_status_icon('new-source-code')),fixed=TRUE),
-  grepl('Doubtful',as.character(lineup_status_icon(' DOUBT ')),fixed=TRUE),
+ status_row<-function(status)list(name='Test player',status=status)
+ stopifnot(is.null(lineup_status_icon(status_row('ok'))),
+  grepl('no confirmed availability',as.character(lineup_status_icon(status_row(NA_character_))),fixed=TRUE),
+  grepl('no confirmed availability',as.character(lineup_status_icon(status_row('new-source-code'))),fixed=TRUE),
+  grepl('is doubtful',as.character(lineup_status_icon(status_row(' DOUBT '))),fixed=TRUE),
   !analytics_known_unavailable(data.frame(status='doubt')),
   identical(draft(),before),state$optimizes==1L,state$reads==1L,state$submits==0L)
  cat('PASS observed injury, doubt, long-term injury and suspension icons follow pitch/bench portraits and picker rows without I/O or eligibility changes\n')
@@ -423,12 +426,23 @@ shiny::testServer(lineup_Server,args=args,{
  session$setInputs(slot_click=slot_event(FALSE,2L));settle(session);pick<-selected()
  session$setInputs(player_choice=list(id='',picker=old$sequence));settle(session)
  stopifnot(identical(draft(),original),identical(selected(),pick))
- session$setInputs(player_choice=list(id='p1',picker=pick$sequence));settle(session)
- stopifnot(identical(draft(),original),!is.null(selected()),grepl('cannot play',output$picker_error$html))
- session$setInputs(player_choice=list(id=original$starters[1],picker=pick$sequence));settle(session)
- stopifnot(identical(draft()$starters[1:2],rev(original$starters[1:2])),is.null(selected()),
-  !anyDuplicated(c(draft()$starters,draft()$bench)),state$reads==1L,state$submits==0L)
- cat('PASS obsolete picker clicks are ignored; invalid roles retain the draft; eligible selections swap immediately\n')
+ stopifnot(grepl('data-player-id="p1"',output$picker_players$html,fixed=TRUE))
+ selected_gk<-original$starters[11L]
+ replaced<-original$starters[2L]
+ total_before<-sum(suppressWarnings(as.numeric(sub('p','',original$starters))))
+ session$setInputs(player_choice=list(id=selected_gk,picker=pick$sequence));settle(session)
+ expected<-total_before-sum(as.numeric(sub('p','',c(selected_gk,replaced))))
+ stopifnot(identical(draft()$starters[c(2L,11L)],c(selected_gk,replaced)),is.null(selected()),
+  grepl('out of position at Forward',output$pitch$html,fixed=TRUE),
+  grepl('out of position at Goalkeeper',output$pitch$html,fixed=TRUE),
+  grepl(paste('Expected XI points ·',expected),output$expected_points$html,fixed=TRUE),
+  !save_state()$disabled,state$reads==1L,state$submits==0L)
+ value<-draft()
+ history_data(full_history[!full_history$player_id%in%c(selected_gk,replaced),]);settle(session)
+ stopifnot(grepl(paste('Expected XI points ·',expected),output$expected_points$html,fixed=TRUE))
+ session$setInputs(save=1);settle(session)
+ stopifnot(state$submits==1L,identical(state$official$official,value),!dirty())
+ cat('PASS stale picker events are ignored; cross-position swaps warn on both players, contribute zero and save once on request\n')
 })
 reset()
 shiny::testServer(lineup_Server,args=args,{

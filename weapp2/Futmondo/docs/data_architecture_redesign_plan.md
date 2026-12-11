@@ -3293,3 +3293,7 @@ Implemented and verified offline. Market and League Players use the same club fi
 ## Lineup editor language · 2026-12-11
 
 Localized the editor feedback reported on the Spanish screen and verified client-side language switching in the offline browser. [Editor behavior](lineup_module.md#lineup-editor-language--2026-12-11) · [Verification](data_review_results.md#lineup-editor-language--2026-12-11)
+
+## Position and player status on the upcoming pitch · 2026-12-11
+
+Implemented manual out-of-position placements with persistent player warnings, source-backed zero scoring and localized status tooltips. Verified the manual request and readback in fixtures. [Lineup behavior](lineup_module.md#position-and-player-status-on-the-upcoming-pitch--2026-12-11) · [Verification](data_review_results.md#position-and-player-status-on-the-upcoming-pitch--2026-12-11)

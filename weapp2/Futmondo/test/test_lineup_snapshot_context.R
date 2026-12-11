@@ -221,6 +221,15 @@ changed <- manual
 changed$strategy <- '3-4-3'
 changed$captain <- 'b'
 stopifnot(length(lineup_reopened_issues(baseline,changed,reopened))==2L)
+baseline$roster <- list(list(id='gk',role='portero'),list(id='fwd',role='delantero'))
+baseline$rules <- list(multiposition=FALSE)
+replacement <- manual
+replacement$starters[1] <- 'gk'
+stopifnot(identical(lineup_reopened_issues(baseline,replacement,reopened),
+  'In a reopened round, a replacement must match the position.'))
+replacement$starters[1] <- 'fwd'
+stopifnot(!length(lineup_reopened_issues(baseline,replacement,reopened)))
+
 baseline$source$delayed_edits_allowed <- FALSE
 stopifnot(length(lineup_reopened_issues(baseline,manual,reopened))==1L,
   !length(lineup_reopened_issues(baseline,manual,target)))

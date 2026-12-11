@@ -5,7 +5,7 @@ const { assertLineupLayout } = require('./lineup_layout_helpers.cjs');
 const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES || '/tmp/futmondo-review-tools/node_modules', 'playwright'));
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.env.FUTMONDO_TEST_CHROMIUM, headless: true, args: ['--no-sandbox'] });
   let previousReads = 0;
   try {
     for (const width of [320, 390, 1440]) {
@@ -79,12 +79,11 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       await page.locator('.fm-lineup-fixture').nth(9).waitFor();
       assert.equal(await page.locator('#lineup-save').count(), 1);
       for (const id of ['p7', 'p17']) {
-        const status = page.locator(`.fm-lineup-player[data-player-id="${id}"] .fm-lineup-portrait > .fm-lineup-status`);
-        assert.equal(await status.getAttribute('title'), 'Doubtful');
-        assert.equal(await status.getAttribute('aria-label'), 'Doubtful');
+        const status = page.locator(`.fm-lineup-player[data-player-id="${id}"] + .fm-lineup-player-info`);
+        assert.match(await status.getAttribute('aria-label'), /is doubtful according to Futmondo/);
         const box = await status.boundingBox();
-        const portrait = await status.locator('..').boundingBox();
-        assert.ok(box.width >= 14 && box.x >= portrait.x && box.x + box.width <= portrait.x + portrait.width + 1, 'Status stays beside the portrait within the slot');
+        const tile = await status.locator('..').boundingBox();
+        assert.ok(box.width >= 24 && box.x >= tile.x && box.x + box.width <= tile.x + tile.width + 1, 'Status stays within the slot');
       }
       const options = page.locator('.fm-lineup-options');
       assert.equal(await options.getAttribute('open'), null);
@@ -114,8 +113,10 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       assert.equal(await fixtureCrests.count(), 20);
       for (const crest of await fixtureCrests.all()) {
         await crest.evaluate(el => el.scrollIntoView({block: "nearest"}));
-        await crest.evaluate(el => el.decode());
-        const size = await crest.boundingBox();
+        const size = await crest.evaluate(async el => {
+          await el.decode();
+          return {width: el.width, height: el.height};
+        });
         assert.equal(size.width, 24); assert.equal(size.height, 24);
         assert.equal(await crest.getAttribute('loading'), 'lazy');
         assert.equal(await crest.getAttribute('decoding'), 'async');
@@ -204,7 +205,7 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
 
       const selections = async () => page.locator('.fm-lineup-player').evaluateAll(nodes => nodes.map(n => n.title));
       const fiveRoundSelections = await selections();
-      assert.equal(fiveRoundSelections[10], 'Change Player 1');
+      assert.equal(fiveRoundSelections[10], 'Player 1 is ready to play at Goalkeeper.');
       assert.equal(await pitch.locator('.fm-lineup-points').nth(10).innerText(), '60');
       await page.locator('#lineup-recent_n').fill('2');
       await page.locator('#lineup-recent_n').blur();
@@ -221,7 +222,7 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       await page.locator('.fm-lineup-best-warning').waitFor();
       await page.locator('#lineup-best').click();
       await page.locator('#lineup-status').getByText(/Best XI \+ bench.*rounds 4, 5/).waitFor();
-      assert.equal((await selections())[10], 'Change Player 2');
+      assert.equal((await selections())[10], 'Player 2 is ready to play at Goalkeeper.');
       assert.equal(await page.locator('.fm-lineup-best-warning').count(), 0);
       assert.deepEqual((await page.locator('#fixture_counts').innerText()).split('/').map(Number), clearCounts);
 
@@ -259,15 +260,15 @@ const { chromium } = require(path.join(process.env.FUTMONDO_TEST_NODE_MODULES ||
       const pickerMs = performance.now() - pickerStarted;
       const choices = modal.locator('.fm-lineup-choice');
       await assertMembership();
-      assert.equal(await choices.count(), 8);
-      assert.ok((await choices.evaluateAll(nodes => nodes.map(n => n.dataset.position))).every(role => role === 'FWD'));
+      assert.equal(await choices.count(), 24);
+      assert.equal(await modal.locator('.fm-lineup-choice[data-position="GK"]').count(), 2);
       const player17 = modal.locator('.fm-lineup-choice[data-player-id="p17"]');
       assert.match(await player17.locator('.fm-lineup-choice-name').innerText(), /^P\.17\nFWD$/);
       assert.equal(await player17.getAttribute('title'), 'Player 17');
-      assert.equal(await player17.locator('.fm-lineup-status').getAttribute('title'), 'Doubtful');
+      assert.equal(await player17.locator('.fm-lineup-status').getAttribute('title'), 'Player 17 is doubtful according to Futmondo.');
       const injuredStatus = modal.locator('.fm-lineup-choice[data-player-id="p24"] .fm-lineup-status');
-      assert.equal(await injuredStatus.getAttribute('title'), 'Injured');
-      assert.equal(await injuredStatus.getAttribute('aria-label'), 'Injured');
+      assert.equal(await injuredStatus.getAttribute('title'), 'Player 24 is listed as injured by Futmondo.');
+      assert.equal(await injuredStatus.getAttribute('aria-label'), 'Player 24 is listed as injured by Futmondo.');
       assert.equal(await player17.locator('.fm-lineup-choice-total').innerText(), '117');
       assert.equal(await player17.locator('.fm-lineup-choice-average').innerText(), '17');
       assert.ok((await player17.locator('img').getAttribute('src')).endsWith('/fixture-club.png'));

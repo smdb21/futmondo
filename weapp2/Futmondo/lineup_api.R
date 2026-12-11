@@ -263,14 +263,11 @@ lineup_available_formations <- function(answer,current,configuration=list()) {
   intersect(lineup_formations(),allowed[nzchar(allowed)])
 }
 lineup_modified_wire <- function(draft,roster,rules) {
-  roles<-lineup_slot_roles(draft$strategy);pos<-lineup_positions(roster,rules$multiposition)
-  primary<-lineup_positions(roster,FALSE)
-  native<-c(GK='portero',DEF='defensa',MID='centrocampista',FWD='delantero')
   players<-list()
   for(bench in c(FALSE,TRUE)){
     ids<-if(bench)draft$bench else draft$starters
     for(i in which(nzchar(ids))){
-      row<-match(ids[i],roster$id);role<-if(bench)primary[[row]][1]else roles[i]
+      row<-match(ids[i],roster$id)
       players[[length(players)+1L]]<-list(`_id`=ids[i],position=as.integer(i-1L),mp=FALSE,
         pr=if('buyPrice'%in%names(roster)&&is.finite(fm_number(roster$buyPrice[row])))fm_number(roster$buyPrice[row])else if('value'%in%names(roster))fm_number(roster$value[row])else NA_real_,b=bench,cpt=!bench&&rules$captain_enabled&&identical(ids[i],draft$captain))
     }
@@ -305,6 +302,9 @@ lineup_reopened_issues <- function(snapshot,draft,target) {
     issues <- c(issues,'A replacement captain cannot be assigned during a reopened round.')
   if(!any(nzchar(snapshot$official$starters))&&any(nzchar(draft$starters)))
     issues <- c(issues,'Futmondo cannot refill an empty XI during this reopening.')
+  replaced<-which(nzchar(draft$starters)&draft$starters!=snapshot$official$starters)
+  if(length(replaced)&&any(!lineup_starter_fit(draft,lineup_roster_frame(snapshot),snapshot$rules$multiposition)[replaced]%in%TRUE))
+    issues<-c(issues,'In a reopened round, a replacement must match the position.')
   issues
 }
 lineup_locked_changes <- function(snapshot,draft) {

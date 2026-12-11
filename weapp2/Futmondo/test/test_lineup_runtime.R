@@ -164,6 +164,18 @@ check('departure exclusion always applies to XI and bench, including when doubtf
  stopifnot(!any(c(got$draft$starters,got$draft$bench)%in%departed),
   'p19'%in%got$draft$starters,all(c(got$draft$starters,got$draft$bench)%in%rows$id))
 })
+check('manual position feedback distinguishes allowed secondary, confirmed mismatch and missing primary',{
+  draft<-lineup_empty('4-4-2')
+  draft$starters[1:3]<-c('dual','secondary-only','primary-only')
+  rows<-data.frame(id=draft$starters[1:3],role=c('centrocampista','','defensa'),
+    role2=c('delantero','defensa',''))
+  rules<-list(allowed='4-4-2',multiposition=TRUE,bench_enabled=TRUE,captain_enabled=FALSE)
+  strict<-lineup_validate(draft,rows,rules)
+  manual<-lineup_validate(draft,rows,rules,require_matching_roles=FALSE)
+  stopifnot(identical(lineup_starter_fit(draft,rows,TRUE)[1:3],c(TRUE,NA,FALSE)),
+    identical(lineup_starter_fit(draft,rows,FALSE)[1:3],c(FALSE,NA,FALSE)),
+    identical(setdiff(strict,manual),'A player is assigned to an ineligible position'))
+})
 large<-roster[rep(seq_len(nrow(roster)),5),];large$id<-paste0('p',seq_len(nrow(large)))
 large_scores<-data.frame(id=large$id,average=seq_len(nrow(large)))
 time<-system.time(for(i in 1:20)lineup_optimize(large,large_scores,lineup_formations()))[['elapsed']]/20
