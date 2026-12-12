@@ -11,8 +11,7 @@ stopifnot(isTRUE(all.equal(last_three$recent_points_avg[1],22/3)),is.na(last_thr
 last_five <- add_recent_points_average(players,history,5)
 stopifnot(last_five$recent_points_avg[1]==9,last_five$recent_points_avg[2]==8,last_five$recent_points_avg[3]==7)
 revised <- rbind(history,data.frame(player_id="p1",round=4,points=14))
-# The matrix reader deduplicates revisions; the helper uses explicit rounds.
-revised <- revised[!duplicated(revised[c("player_id","round")],fromLast=TRUE),]
+# The last observation wins when a round has a correction.
 stopifnot(add_recent_points_average(players,revised,1)$recent_points_avg[1]==14)
 empty <- add_recent_points_average(players,data.frame(),4)
 stopifnot(all(is.na(empty$recent_points_avg)))
@@ -135,3 +134,31 @@ attr(known,"latest_round") <- 23
 attr(known,"calendar_order") <- recent_points_calendar_order(calendar,slots$begin[5],c(13:15,23))
 replay <- add_recent_points_average(data.frame(id=c("Yuri","Vargas"),teamId="late"),known,3)
 stopifnot(identical(round(replay$recent_points_avg,1),c(5,11.7)))
+
+# A normal round opens with the Friday match. Saturday clubs keep the previous
+# window until their own kickoff, even when Friday scores are already stored.
+weekend <- data.frame(round_id=paste0("r",14:16),round_number=14:16)
+friday <- as.POSIXct("2026-12-11 20:00:00",tz="UTC")
+saturday <- friday+20*3600
+attr(weekend,"fixture_windows") <- data.frame(round_id=weekend$round_id,
+  begin=c(friday-14*86400,friday-7*86400,friday),end=c(friday-11*86400,friday-4*86400,saturday),
+  index=1L,groups=1L)
+attr(weekend,"fixture_calendar") <- list(matches=list(
+  rounds=data.frame(round_id="r16",complete=TRUE),
+  rows=data.frame(round_id="r16",kickoff=c(friday,saturday),
+    home_id=c("elche","celta"),away_id=c("sevilla","espanyol"))))
+weekend_calendar <- recent_points_calendar_windows(weekend)
+weekend_players <- data.frame(id=c("a","b","c"),teamId=c("elche","espanyol","celta"),
+  average.fitness="1,2,3,40,50")
+weekend_scores <- data.frame(player_id=c("a","a","a","b","b","c"),
+  round=c(14,15,16,14,15,15),points=c(7,8,5,-2,0,3))
+attr(weekend_scores,"calendar_order") <- recent_points_calendar_order(weekend_calendar,friday+3600,14:16)
+friday_average <- add_recent_points_average(weekend_players,weekend_scores,2)
+stopifnot(identical(friday_average$recent_points_avg,c(6.5,-1,NA_real_)),
+  identical(friday_average$recent_points_count,c(2L,2L,1L)),
+  friday_average$recent_points_details[2]=="- round 15: 0\n- round 14: -2")
+
+weekend_scores <- rbind(weekend_scores,data.frame(player_id="b",round=16,points=4))
+attr(weekend_scores,"calendar_order") <- recent_points_calendar_order(weekend_calendar,saturday,14:16)
+stopifnot(identical(add_recent_points_average(weekend_players[1:2,],weekend_scores,2)$recent_points_avg,c(6.5,2)))
+cat("STAGGERED REGULAR ROUND: current and previous windows follow each club's kickoff\n")

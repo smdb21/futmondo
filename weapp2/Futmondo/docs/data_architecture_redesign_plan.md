@@ -3297,3 +3297,8 @@ Localized the editor feedback reported on the Spanish screen and verified client
 ## Position and player status on the upcoming pitch · 2026-12-11
 
 Implemented manual out-of-position placements with persistent player warnings, source-backed zero scoring and localized status tooltips. Verified the manual request and readback in fixtures. [Lineup behavior](lineup_module.md#position-and-player-status-on-the-upcoming-pitch--2026-12-11) · [Verification](data_review_results.md#position-and-player-status-on-the-upcoming-pitch--2026-12-11)
+
+## Recent averages during an in-progress matchday · 2026-12-11
+
+- [x] Use each club's current or previous round in Market and League Players. Verify the saved fixture and score replay for both tables. [Table contract](players_table_module.md) · [Verification](data_review_results.md#recent-averages-during-an-in-progress-matchday--2026-12-11)
+- [ ] Verify the affected Market and League Players views on the hosted build after rollout.

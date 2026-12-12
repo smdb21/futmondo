@@ -190,3 +190,37 @@ shiny::testServer(function(input,output,session){
     !any(reads=='get_player_recent_points'),writes==0L)
   cat('PASS Market and League Players share saved split averages; a club-only update republishes without another score read\n')
 })
+
+# The first fixture in an ordinary round must not blank the next club's form.
+slots <- data.frame(round_id=calendar$round_id,number=1:6,
+  begin=Sys.time()+86400*(-6:-1),index=1L,groups=1L)
+slots$end <- slots$begin
+slots$end[6] <- Sys.time()+3600
+attr(calendar,'fixture_windows') <- slots
+attr(calendar,'fixture_calendar')$matches$rows$kickoff <- c(slots$begin[6],slots$end[6])
+dataset <- make_dataset(split_catalog$id)
+dataset$points <- rbind(dataset$points,early)
+invisible(restore('get_championship_players',catalog_args,split_catalog,'weekend-v1',stamp+200,expired=FALSE))
+reads <- character()
+db_reads <- 0L
+shiny::testServer(function(input,output,session){
+  market_active <- reactiveVal(TRUE)
+  session$userData$score_calendar_windows <- function(context)recent_points_calendar_windows(calendar)
+  market_source <- recent_player_points_source(session,reactive(auth),reactive('league'),reactive('team'),
+    reactive(market),market_active,required_rounds=function()3L)
+  league_source <- recent_player_points_source(session,reactive(auth),reactive('league'),reactive('team'),
+    reactive(split_catalog),function()!market_active(),required_rounds=function()3L)
+},{
+  settle(session)
+  market_averages <- add_recent_points_average(market,market_source$history(),3)
+  stopifnot(identical(market_averages$recent_points_avg,c(7,5,5)),
+    market_averages$recent_points_details[2]=="- round 5: 8\n- round 4: 1\n- round 3: 6")
+  market_active(FALSE)
+  settle(session)
+  league_averages <- add_recent_points_average(split_catalog,league_source$history(),3)
+  stopifnot(identical(league_averages$recent_points_avg,market_averages$recent_points_avg),
+    identical(league_averages$recent_points_details,market_averages$recent_points_details),
+    db_reads==1L,sum(reads=='get_championship_players')==1L,
+    !any(reads=='get_player_recent_points'),writes==0L)
+  cat('PASS Market and League Players use the current or last round by club from the same durable reads\n')
+})

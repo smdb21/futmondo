@@ -11,7 +11,7 @@ ctx<-resource_context(auth,'league','team','p1',scoring_version=scoring)
 rows<-data.frame(id=paste0('p',1:63),average.fitness='2,5,12,12,6',observed_at=format(stamp,'%Y-%m-%dT%H:%M:%OS6Z',tz='UTC'))
 evidence<-recent_points_fitness_rows(rows)
 observations<-function(player,rounds=6:10,points=c(2,5,12,12,6),time=stamp+10){
- data.frame(player_id=rep(player,length(rounds)),championship_id=rep('league',length(rounds)),season=rep('unknown',length(rounds)),scoring_version=rep(scoring,length(rounds)),
+ data.frame(player_id=rep(player,length(rounds)),championship_id=rep('league',length(rounds)),season=rep(ctx$season,length(rounds)),scoring_version=rep(scoring,length(rounds)),
   round=rounds,points=points,score_status=ifelse(is.finite(points),'unknown','unavailable'),
   observed_at=rep(format(time,'%Y-%m-%dT%H:%M:%OS6Z',tz='UTC'),length(rounds)),occurred_at=rep(NA_character_,length(rounds)),round_start_at=rep(NA_character_,length(rounds)))
 }
@@ -49,6 +49,17 @@ check('an unaffected player cannot label other clubs during a split round',{
  stopifnot(nrow(recent_points_fitness_observations(evidence,anchor,windows))==0L,
    identical(unique(recent_points_fitness_observations(evidence,anchor)$player_id),'p1'),
    nrow(recent_points_fitness_observations(evidence,anchor,windows[1:5,]))==5L*nrow(evidence))
+})
+check('a Friday anchor cannot label Saturday clubs before kickoff',{
+ anchor <- recent_points_fitness_anchor(evidence[1,,drop=FALSE],payload(),ctx)
+ windows <- data.frame(round_id=paste0('r',6:10),number=6:10,begin=stamp-5:1,groups=1L)
+ windows$end <- windows$begin
+ windows$end[5] <- stamp+3600
+ attr(windows,'club_fixtures') <- data.frame(round_id='r10',kickoff=c(stamp-1,stamp+3600),
+   home_id=c('a','c'),away_id=c('b','d'))
+ stopifnot(nrow(recent_points_fitness_observations(evidence,anchor,windows))==0L)
+ after_kickoff <- transform(evidence,observed_at=rival_finance_stamp(stamp+3601))
+ stopifnot(nrow(recent_points_fitness_observations(after_kickoff,anchor,windows))==5L*nrow(evidence))
 })
 check('zero, negatives, NULL slots and season boundary keep their positions',{
  anchor<-recent_points_fitness_anchor(evidence[1,,drop=FALSE],payload(),ctx)
